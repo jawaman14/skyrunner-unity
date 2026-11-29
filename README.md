@@ -3,7 +3,8 @@
 The Unity version of Skyrunner: the simulation ported to plain C# and proved seed for seed against the Godot game, and a
 Unity URP project that draws it (owner decisions D-111 and D-113). The Godot game,
 [jawaman14/skyrunner](https://github.com/jawaman14/skyrunner), stays the reference until cutover. The plan, its phases
-and gates are in its [docs/UNITY_PORT.md](https://github.com/jawaman14/skyrunner/blob/main/docs/UNITY_PORT.md).
+and gates are in its [docs/UNITY_PORT.md](https://github.com/jawaman14/skyrunner/blob/main/docs/UNITY_PORT.md). This
+repository's work queue, slice by slice, is [ROADMAP.md](ROADMAP.md).
 
 ## Layout
 
