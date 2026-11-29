@@ -1,0 +1,4 @@
+[submodule "godot"]
+	path = godot
+	url = https://github.com/jawaman14/skyrunner.git
+	shallow = true

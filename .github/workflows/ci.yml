@@ -1,0 +1,37 @@
+name: ci
+
+# The Unity version's checks. The sim (sim/) is plain .NET: built for .NET Standard 2.1 / C# 9 and tested against the
+# Godot game's own fixtures, read from the godot/ submodule at its pinned commit. No Unity and no Godot needed. Linux is
+# the parity platform: the Godot fixtures are printed there.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sim:
+    name: sim (dotnet test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true   # godot/, the reference (shallow: fetch-depth 1 applies to it too)
+          fetch-depth: 1
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build and test
+        run: dotnet test sim/Skyrunner.Sim.sln --configuration Release

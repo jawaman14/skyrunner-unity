@@ -1,0 +1,14 @@
+* text=auto
+
+*.png binary
+*.jpg binary
+*.glb binary
+*.fbx binary
+*.ogg binary
+*.wav binary
+*.mp4 binary
+*.ttf binary
+*.otf binary
+
+# shell scripts run on Linux: always LF
+*.sh text eol=lf

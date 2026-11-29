@@ -1,35 +1,28 @@
-# sim-cs: the simulation in C#
+# Skyrunner on Unity
 
-The Unity port's engine-free half (D-111, [docs/UNITY_PORT.md](../docs/UNITY_PORT.md)): the Godot simulation
-transliterated to a plain .NET library and proved seed for seed against the same fixtures. Nothing here references
-Unity; the Unity project will use `Skyrunner.Sim` as a package.
+The Unity version of Skyrunner: the simulation ported to plain C# and proved seed for seed against the Godot game, and a
+Unity URP project that draws it (owner decisions D-111 and D-113). The Godot game,
+[jawaman14/skyrunner](https://github.com/jawaman14/skyrunner), stays the reference until cutover. The plan, its phases
+and gates are in its [docs/UNITY_PORT.md](https://github.com/jawaman14/skyrunner/blob/main/docs/UNITY_PORT.md).
+
+## Layout
 
 ```
-dotnet test sim-cs/Skyrunner.Sim.sln        # needs the .NET 10 SDK (sim-cs/global.json)
+godot/   the Godot game as a submodule, pinned to the commit the port is proved against. Its fixtures and data
+         files are read in place, never copied.
+sim/     the simulation in C#: Skyrunner.Sim (.NET Standard 2.1, C# 9, no Unity) and its NUnit tests (sim/README.md)
+unity/   the Unity project (URP), from the port's phase 1 graphics slice on
 ```
 
-- `Skyrunner.Sim/` targets .NET Standard 2.1 with C# 9, the ceiling Unity's player supports. Warnings are errors.
-- `Skyrunner.Sim.Tests/` (NUnit, .NET 10) reads the shared fixtures in `tests/fixtures/`.
-- Godot ignores this folder (`.gdignore`), so it never imports or exports it.
+## Getting started
 
-## What is ported
+```
+git clone --recurse-submodules --shallow-submodules https://github.com/jawaman14/skyrunner-unity.git
+cd skyrunner-unity
+dotnet test sim/Skyrunner.Sim.sln          # the .NET 10 SDK (global.json)
+```
 
-| C# | From | Proved against |
-|---|---|---|
-| `Util/PyRandom` | `scripts/util/py_random.gd` | CPython 3.11's values (the same ones `tests/test_rng.gd` uses), exactly |
-| `Util/NpRandom` | `scripts/util/np_random.gd` | numpy's `default_rng` values, exactly |
-| `Gd` (`Gd/`) | the engine's built-ins | `tests/fixtures/gd_semantics.json`, printed by Godot |
-| `GVec2`, `GVec3` (`Gd/GVec.cs`) | `Vector2`, `Vector3`: float32 components | the same table, bit for bit |
-| `GdRng` (`Gd/GdRng.cs`) | `RandomNumberGenerator` (PCG32), the map layout's parcels | the same table, bit for bit |
+In a clone made without submodules, `git submodule update --init --depth 1` fetches `godot/`.
 
-## Rules for the port
-
-- **A GDScript built-in becomes its `Gd` helper, never the nearest .NET call:** `Gd.Round` (not `Math.Round`, which rounds
-  halves to even), `Gd.Snappedf`, `Gd.Posmod`, `Gd.Fposmod`, `Gd.Wrapf`, `Gd.Int` (out of range is `long.MinValue`, as on
-  x86; .NET 9 saturates), `Gd.Clampf` (`Math.Clamp` throws when lo > hi), `Gd.Str` and `Gd.Format` (the engine's own float
-  printing as Linux glibc does it: the exact value, ties to even), `Gd.ToFloat` (the engine's parser is not correctly rounded and the
-  data files are read through it; never `double.Parse`) and `Gd.Hash` (`string.GetHashCode` is randomised per process).
-- **No ambient randomness or clock:** seeded streams only. `SimPurityTests` scans the library for the banned calls.
-- **Faithful first:** transliterate the structure as it is; refactor only after parity, under the same tests.
-- **New engine semantics get measured, not guessed:** add cases to `tools/export_gd_semantics.gd`, regenerate the
-  fixture with Godot, then write the helper until it matches.
+The Unity project needs the Unity 6 LTS editor with Windows Build Support (IL2CPP), installed through Unity Hub on a
+machine with a GPU. The sim needs neither Unity nor Godot.

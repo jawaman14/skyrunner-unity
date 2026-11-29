@@ -12,7 +12,7 @@ namespace Skyrunner.Sim.Tests
     {
         private static readonly (string pattern, string why)[] Banned =
         {
-            ("UnityEngine", "the sim knows nothing of Unity (UNITY_PORT.md section 4)"),
+            ("UnityEngine", "the sim knows nothing of Unity (the Godot repo's docs/UNITY_PORT.md section 4)"),
             ("System.Random", "seeded streams only: PyRandom, NpRandom"),
             ("new Random(", "seeded streams only: PyRandom, NpRandom"),
             ("DateTime.Now", "no clock reads in the sim"),
@@ -38,7 +38,7 @@ namespace Skyrunner.Sim.Tests
         [Test]
         public void The_sim_library_uses_no_ambient_or_runtime_dependent_calls()
         {
-            string src = Path.Combine(Repo.Root, "sim-cs", "Skyrunner.Sim");
+            string src = Path.Combine(Repo.Root, "sim", "Skyrunner.Sim");
             var files = Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories)
                 .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)
                     && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar))

@@ -1,5 +1,5 @@
 <Project>
-  <!-- Shared by every project in sim-cs/. Warnings are errors, as in the Godot project. -->
+  <!-- Shared by every project in sim/. Warnings are errors, as in the Godot project. -->
   <PropertyGroup>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
