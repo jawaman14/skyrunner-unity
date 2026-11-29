@@ -79,6 +79,12 @@ namespace Skyrunner.Sim
 
         public GVec2 Abs() => new GVec2(Math.Abs(X), Math.Abs(Y));
 
+        /// <summary><c>min(with)</c>, per component as the engine's MIN(a, b): a &lt; b ? a : b.</summary>
+        public GVec2 Min(GVec2 with) => new GVec2(X < with.X ? X : with.X, Y < with.Y ? Y : with.Y);
+
+        /// <summary><c>max(with)</c>, per component as the engine's MAX(a, b): a &gt; b ? a : b.</summary>
+        public GVec2 Max(GVec2 with) => new GVec2(X > with.X ? X : with.X, Y > with.Y ? Y : with.Y);
+
         /// <summary><c>orthogonal()</c>: rotated 90 degrees counter-clockwise, (y, -x).</summary>
         public GVec2 Orthogonal() => new GVec2(Y, -X);
 
@@ -121,6 +127,38 @@ namespace Skyrunner.Sim
         public override bool Equals(object? obj) => obj is GVec2 v && this == v;
 
         public override int GetHashCode() => BitConverter.SingleToInt32Bits(X) * 31 + BitConverter.SingleToInt32Bits(Y);
+    }
+
+    /// <summary>
+    /// Godot's <c>Vector2i</c>: two 32-bit ints. A GDScript int (64-bit) is cut to its low 32 bits on the way in, as the
+    /// engine does (2147483648 becomes -2147483648). The sim keys its grids by it.
+    /// </summary>
+    public readonly struct GVec2i : IEquatable<GVec2i>
+    {
+        public readonly int X;
+        public readonly int Y;
+
+        public GVec2i(int x, int y)
+        {
+            X = x;
+            Y = y;
+        }
+
+        /// <summary><c>Vector2i(x, y)</c> from GDScript ints: each truncated to 32 bits.</summary>
+        public GVec2i(long x, long y)
+        {
+            X = unchecked((int)x);
+            Y = unchecked((int)y);
+        }
+
+        public static bool operator ==(GVec2i a, GVec2i b) => a.X == b.X && a.Y == b.Y;
+        public static bool operator !=(GVec2i a, GVec2i b) => !(a == b);
+
+        public bool Equals(GVec2i other) => this == other;
+
+        public override bool Equals(object? obj) => obj is GVec2i v && this == v;
+
+        public override int GetHashCode() => unchecked(X * 31 + Y);
     }
 
     /// <summary>Godot's <c>Vector3</c>: three float32 components.</summary>

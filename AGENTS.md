@@ -14,9 +14,10 @@ Human gates stay the owner's: phase 1's "is the look worth the port?", the playt
 
 - A submodule pinned to one skyrunner commit. Read its fixtures (`godot/tests/fixtures/`) and data files (`godot/data/`)
   in place. Never copy them into this repository and never edit files inside `godot/`.
-- Fixes and new engine measurements land in the Godot repo first (with its own review and CI). Then bump the pin here in
-  a commit of its own that says why, and run the whole suite: `git -C godot fetch --depth 1 origin <sha>`,
-  `git -C godot checkout <sha>`, `git add godot`.
+- Fixes and new engine measurements land in the Godot repo first (with its own review and CI). Then bump the pin here
+  and run the whole suite: `git -C godot fetch --depth 1 origin <sha>`, `git -C godot checkout <sha>`, `git add godot`.
+  The bump goes in its own PR, or in the PR of the slice that needs the new fixtures. Either way the PR's description
+  names the old and new commits and what changed between them.
 - Pin to a commit on skyrunner's `main`. A PR branch's commit is acceptable only while that PR is open, and the pin moves
   to the merged commit as soon as it lands.
 - Paths in comments such as `scripts/util/py_random.gd` or `tests/fixtures/gd_semantics.json` are the Godot repo's.

@@ -13,7 +13,7 @@ namespace Skyrunner.Sim.Tests
     /// tools/export_gd_semantics.gd (and kept honest by tests/test_gd_semantics.gd on the Godot side). Exact: floats are
     /// compared bit for bit.
     /// </summary>
-    public class GdSemanticsTests
+    public partial class GdSemanticsTests
     {
         private static List<JsonElement> Cases(params string[] ops)
         {
@@ -176,7 +176,7 @@ namespace Skyrunner.Sim.Tests
         {
             string[] ops = { "v2_xy", "v2_length", "v2_length_squared", "v2_normalized", "v2_abs", "v2_orthogonal", "v2_mul_s",
                 "v2_div_s", "v2_limit_length", "v2_clamp", "v2_add", "v2_sub", "v2_mul", "v2_dot", "v2_cross", "v2_distance_to",
-                "v2_distance_squared_to", "v2_lerp", "v2_move_toward" };
+                "v2_distance_squared_to", "v2_lerp", "v2_move_toward", "v2_min", "v2_max" };
             Check((c, op) =>
             {
                 var a = c[1];
@@ -201,6 +201,8 @@ namespace Skyrunner.Sim.Tests
                     "v2_distance_to" => ShowAll(p.DistanceTo(V2(a, 2))),
                     "v2_distance_squared_to" => ShowAll(p.DistanceSquaredTo(V2(a, 2))),
                     "v2_lerp" => Of(p.Lerp(V2(a, 2), F(a[4]))),
+                    "v2_min" => Of(p.Min(V2(a, 2))),
+                    "v2_max" => Of(p.Max(V2(a, 2))),
                     _ => Of(p.MoveToward(V2(a, 2), F(a[4]))), // v2_move_toward
                 };
                 return (got, ShowWant(c[2]));
