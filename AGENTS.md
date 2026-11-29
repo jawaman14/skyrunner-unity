@@ -40,6 +40,7 @@ dotnet test sim/Skyrunner.Sim.sln            # the sim's suite (.NET 10 SDK, glo
   library's printf, and its CI prints the fixtures there.
 - **Determinism.** The sim is seeded and replayable. New random draws go on their own stream, as in Godot (its
   `docs/DESIGN.md` §56 stream table), never on an existing one.
+- **The work queue is `ROADMAP.md`:** take the next slice from it, and update it in the PR that finishes one.
 - **Work on a feature branch**, one slice per PR into `main`, branched from current `main`, with the parity evidence in
   the PR body. CI is `.github/workflows/ci.yml`. Merge once CI is green on the exact head and every review thread has a
   reply: `gh pr merge <n> --squash --match-head-commit <sha>`.
