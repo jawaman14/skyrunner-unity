@@ -19,7 +19,7 @@ namespace Skyrunner.Sim
         /// (none, and no point, for 0): a's exact value rounded to that many decimals, exact ties to even, as glibc's
         /// printf("%.*f") does.
         /// </summary>
-        private static string Fixed(double a, int decimals)
+        internal static string Fixed(double a, int decimals)
         {
             long bits = BitConverter.DoubleToInt64Bits(a);
             int exp = (int)((bits >> 52) & 0x7FF);

@@ -22,9 +22,16 @@ dotnet test sim/Skyrunner.Sim.sln        # from the repository root; needs the .
 | `Gd` (`Gd/`) | the engine's built-ins | `tests/fixtures/gd_semantics.json`, printed by Godot |
 | `GVec2`, `GVec3` (`Gd/GVec.cs`) | `Vector2`, `Vector3`: float32 components | the same table, bit for bit |
 | `GdRng` (`Gd/GdRng.cs`) | `RandomNumberGenerator` (PCG32), the map layout's parcels | the same table, bit for bit |
+| `GVec2i`, `GRect2` (`Gd/GVec.cs`, `Gd/GRect2.cs`) | `Vector2i` (32-bit ints), `Rect2` (float32) | the same table |
+| `GdSort` (`Gd/GdSort.cs`) | `SortArray`, the introsort behind `sort_custom` and `sort()`, line for line | tie orders over 0..257 elements |
+| `GdVariant` (`Gd/GdVariant.cs`) | Variant's `<` (code point strings, int/float mixes) and Dictionary key equality | the same table |
+| `GdDict` (`Gd/GdDict.cs`) | `Dictionary`: insertion order, erase and merge order, the engine's key equality | the same table |
+| `GdJson`, `Grisu2` (`Gd/GdJson.cs`, `Gd/Grisu2.cs`) | `JSON.parse_string`, `JSON.stringify` (core/io/json.cpp), `String::num`, and the engine's vendored Grisu2 for full precision | the same table, the 15-digit round trip included |
 
-Next (the port plan's phase 0, step 4): `Vector2i`, `Rect2`, `BigNat`/`PyMath`, the insertion-ordered dictionary and
-`sort_custom`; then the Godot trace exporter (`tools/trace_export.gd`, in the Godot repo).
+`GdJson` and `Grisu2` are transliterated from the engine's own source at 4.7.2-stable (the commit the official build
+names). Grisu2 is MIT-licensed (Florian Loitsch, by way of nlohmann/json); its notice is in the file.
+
+Next (the Unity version's `ROADMAP.md`, A3): `Py`, `PyMath` and `BigNat`, after the Godot repo prints their edge cases.
 
 ## Rules for the port
 
@@ -33,7 +40,8 @@ Next (the port plan's phase 0, step 4): `Vector2i`, `Rect2`, `BigNat`/`PyMath`, 
   x86; .NET 9 saturates), `Gd.Clampf` (`Math.Clamp` throws when lo > hi), `Gd.Str` and `Gd.Format` (the engine's own float
   printing as Linux glibc does it: the exact value, ties to even), `Gd.ToFloat` (the engine's parser is not correctly
   rounded and the data files are read through it; never `double.Parse`) and `Gd.Hash` (`string.GetHashCode` is randomised
-  per process).
+  per process). A GDScript `sort_custom` or `sort()` becomes `GdSort.Sort` (never `List.Sort` or LINQ's `OrderBy`, whose
+  ties fall differently), an untyped `Dictionary` a `GdDict`, and JSON goes through `GdJson` (never `System.Text.Json`).
 - **No ambient randomness or clock:** seeded streams only. `SimPurityTests` scans the library for the banned calls.
 - **Faithful first:** transliterate the structure as it is; refactor only after parity, under the same tests.
 - **New engine semantics get measured, not guessed:** add cases to the Godot repo's `tools/export_gd_semantics.gd`,

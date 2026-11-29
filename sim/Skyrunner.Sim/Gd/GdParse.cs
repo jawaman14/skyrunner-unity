@@ -19,7 +19,16 @@ namespace Skyrunner.Sim
         /// </summary>
         public static double ToFloat(string s)
         {
-            int p = 0;
+            return ToFloat(s, 0, out _);
+        }
+
+        /// <summary>
+        /// The same parser from <paramref name="start"/>, with where it stopped (the engine's end pointer): just past the
+        /// number, or <paramref name="start"/> itself when there was none. The JSON reader reads its numbers this way.
+        /// </summary>
+        internal static double ToFloat(string s, int start, out int end)
+        {
+            int p = start;
             int n = s.Length;
             while (p < n && (s[p] == ' ' || s[p] == '\t' || s[p] == '\n'))
                 p++;
@@ -66,7 +75,10 @@ namespace Skyrunner.Sim
                 fracExp = decPt - mantSize;
             }
             if (mantSize == 0)
+            {
+                end = start;
                 return sign ? -0.0 : 0.0;
+            }
 
             int frac1 = 0;
             for (; mantSize > 9; mantSize--)
@@ -88,6 +100,7 @@ namespace Skyrunner.Sim
 
             // The exponent field, if there is a valid one.
             p = pExp;
+            end = pExp;
             int exp = 0;
             bool expSign = false;
             if (p < n && (s[p] == 'E' || s[p] == 'e'))
@@ -111,11 +124,12 @@ namespace Skyrunner.Sim
                             exp = 1000000; // far past MaxExponent; keeps the int from overflowing
                         q++;
                     }
+                    end = q;
                 }
                 else
                 {
                     // An "e" with no digits after it: the engine jumps straight to the end, so the mantissa is
-                    // returned unscaled, point and all ignored ("1.5e" is 15.0).
+                    // returned unscaled, point and all ignored ("1.5e" is 15.0), and the "e" is not consumed.
                     return sign ? -fraction : fraction;
                 }
             }
