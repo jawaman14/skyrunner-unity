@@ -158,6 +158,106 @@ namespace Skyrunner.Sim.Tests
             Check((c, _) => (Gd.Hash(c[1][0].GetString()!).ToString(CultureInfo.InvariantCulture), c[2].GetRawText()), "string_hash", "hash");
         }
 
+        private static string ShowAll(params float[] xs) => string.Join(", ", xs.Select(x => Show(x)));
+
+        private static string ShowWant(JsonElement want) =>
+            want.ValueKind == JsonValueKind.Array ? string.Join(", ", want.EnumerateArray().Select(w => Show(F(w)))) : Show(F(want));
+
+        private static GVec2 V2(JsonElement a, int i) => new GVec2(F(a[i]), F(a[i + 1]));
+
+        private static GVec3 V3(JsonElement a, int i) => new GVec3(F(a[i]), F(a[i + 1]), F(a[i + 2]));
+
+        private static string Of(GVec2 v) => ShowAll(v.X, v.Y);
+
+        private static string Of(GVec3 v) => ShowAll(v.X, v.Y, v.Z);
+
+        [Test]
+        public void Vector2_matches_the_engine_in_float32()
+        {
+            string[] ops = { "v2_xy", "v2_length", "v2_length_squared", "v2_normalized", "v2_abs", "v2_orthogonal", "v2_mul_s",
+                "v2_div_s", "v2_limit_length", "v2_clamp", "v2_add", "v2_sub", "v2_mul", "v2_dot", "v2_cross", "v2_distance_to",
+                "v2_distance_squared_to", "v2_lerp", "v2_move_toward" };
+            Check((c, op) =>
+            {
+                var a = c[1];
+                GVec2 p = V2(a, 0);
+                string got = op switch
+                {
+                    "v2_xy" => Of(p),
+                    "v2_length" => ShowAll(p.Length()),
+                    "v2_length_squared" => ShowAll(p.LengthSquared()),
+                    "v2_normalized" => Of(p.Normalized()),
+                    "v2_abs" => Of(p.Abs()),
+                    "v2_orthogonal" => Of(p.Orthogonal()),
+                    "v2_mul_s" => Of(p * F(a[2])),
+                    "v2_div_s" => Of(p / F(a[2])),
+                    "v2_limit_length" => Of(p.LimitLength(F(a[2]))),
+                    "v2_clamp" => Of(p.Clamp(V2(a, 2), V2(a, 4))),
+                    "v2_add" => Of(p + V2(a, 2)),
+                    "v2_sub" => Of(p - V2(a, 2)),
+                    "v2_mul" => Of(p * V2(a, 2)),
+                    "v2_dot" => ShowAll(p.Dot(V2(a, 2))),
+                    "v2_cross" => ShowAll(p.Cross(V2(a, 2))),
+                    "v2_distance_to" => ShowAll(p.DistanceTo(V2(a, 2))),
+                    "v2_distance_squared_to" => ShowAll(p.DistanceSquaredTo(V2(a, 2))),
+                    "v2_lerp" => Of(p.Lerp(V2(a, 2), F(a[4]))),
+                    _ => Of(p.MoveToward(V2(a, 2), F(a[4]))), // v2_move_toward
+                };
+                return (got, ShowWant(c[2]));
+            }, ops);
+        }
+
+        [Test]
+        public void Vector3_matches_the_engine_in_float32()
+        {
+            string[] ops = { "v3_xyz", "v3_length", "v3_length_squared", "v3_normalized", "v3_mul_s", "v3_div_s", "v3_add", "v3_sub",
+                "v3_dot", "v3_cross", "v3_distance_to", "v3_lerp" };
+            Check((c, op) =>
+            {
+                var a = c[1];
+                GVec3 p = V3(a, 0);
+                string got = op switch
+                {
+                    "v3_xyz" => Of(p),
+                    "v3_length" => ShowAll(p.Length()),
+                    "v3_length_squared" => ShowAll(p.LengthSquared()),
+                    "v3_normalized" => Of(p.Normalized()),
+                    "v3_mul_s" => Of(p * F(a[3])),
+                    "v3_div_s" => Of(p / F(a[3])),
+                    "v3_add" => Of(p + V3(a, 3)),
+                    "v3_sub" => Of(p - V3(a, 3)),
+                    "v3_dot" => ShowAll(p.Dot(V3(a, 3))),
+                    "v3_cross" => Of(p.Cross(V3(a, 3))),
+                    "v3_distance_to" => ShowAll(p.DistanceTo(V3(a, 3))),
+                    _ => Of(p.Lerp(V3(a, 3), F(a[6]))), // v3_lerp
+                };
+                return (got, ShowWant(c[2]));
+            }, ops);
+        }
+
+        [Test]
+        public void RandomNumberGenerator_draws_what_the_engine_draws()
+        {
+            Check((c, _) =>
+            {
+                var rng = new GdRng();
+                rng.Seed(c[1][0].GetInt64());
+                var got = new List<string>();
+                for (int i = 0; i < 4; i++)
+                    got.Add(Show(rng.Randf()));
+                foreach (var (from, to) in new[] { (20.0, 24.0), (14.0, 20.0), (0.7, 1.0), (-3.5, 3.5) })
+                    got.Add(Show(rng.RandfRange(from, to)));
+                got.Add(rng.Randi().ToString(CultureInfo.InvariantCulture));
+                got.Add(rng.Randi().ToString(CultureInfo.InvariantCulture));
+                foreach (var (from, to) in new long[][] { new long[] { 0, 9 }, new long[] { 0, 9 }, new long[] { -5, 5 }, new long[] { 3, 3 },
+                    new long[] { 10, 1 }, new long[] { -2147483648, 2147483647 }, new long[] { 0, 1 } }.Select(r => (r[0], r[1])))
+                    got.Add(rng.RandiRange(from, to).ToString(CultureInfo.InvariantCulture));
+                got.Add(Show(rng.Randf()));
+                var want = c[2].EnumerateArray().Select(t => t[0].GetString() == "f" ? Show(F(t[1])) : t[1].GetInt64().ToString(CultureInfo.InvariantCulture));
+                return (string.Join(" ", got), string.Join(" ", want));
+            }, "rng_seq");
+        }
+
         [Test]
         public void Bad_formats_throw_with_the_engine_message()
         {

@@ -19,6 +19,8 @@ dotnet test sim-cs/Skyrunner.Sim.sln        # needs the .NET 10 SDK (sim-cs/glob
 | `Util/PyRandom` | `scripts/util/py_random.gd` | CPython 3.11's values (the same ones `tests/test_rng.gd` uses), exactly |
 | `Util/NpRandom` | `scripts/util/np_random.gd` | numpy's `default_rng` values, exactly |
 | `Gd` (`Gd/`) | the engine's built-ins | `tests/fixtures/gd_semantics.json`, printed by Godot |
+| `GVec2`, `GVec3` (`Gd/GVec.cs`) | `Vector2`, `Vector3`: float32 components | the same table, bit for bit |
+| `GdRng` (`Gd/GdRng.cs`) | `RandomNumberGenerator` (PCG32), the map layout's parcels | the same table, bit for bit |
 
 ## Rules for the port
 
