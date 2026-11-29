@@ -33,7 +33,7 @@ merged; then `godot/` is pinned to the merged commit here, and the C# follows (A
 
 | # | Slice | Where | Proved by |
 |---|---|---|---|
-| A0 | Pin `godot/` to skyrunner `main` once #573 is merged | here | the suite still 21/21 |
+| A0 | **Done.** `godot/` pinned to skyrunner `main` at 13ca749b, #573's merge | here | the suite still 21/21 |
 | A1 | **The second batch of engine semantics.** The sim uses `sort_custom` 21 times, `.sort()` 49, `Rect2` 29, `Vector2i` 12, `JSON.stringify` 13 and `JSON.parse_string` 15. Measure them: `sort_custom`'s tie order (Godot's introsort), `Array.sort()` across mixed types, `Dictionary` iteration and erase order, `Rect2`/`Vector2i` methods, and JSON numbers both ways (parse gives floats; `stringify` prints them its own way) | skyrunner: cases in `tools/export_gd_semantics.gd` | new rows in `gd_semantics.json`, checked on Linux CI |
 | A2 | `GdSort` (Godot's `SortArray`, transliterated), `GdDict` (insertion order, Godot's key equality), `GRect2`, `GVec2i`, `GdJson` (parse and stringify) | here | the A1 rows, bit for bit |
 | A3 | The prototype's helpers: `Py` (`scripts/util/py.gd`), `PyMath` (`py_math.gd`) and `BigNat` (`big_nat.gd`), 878 lines. They have no fixture of their own, so their edge cases get engine-printed rows first (skyrunner) | skyrunner, then here | those rows, and `core_ref.json`'s job boards (`boards`), which draw through them |
@@ -88,11 +88,10 @@ follow UNITY_PORT.md section 8 once phase 3 is under way.
 
 ## The next PRs, in order
 
-1. **here:** A0, the pin bump, as soon as #573 merges.
-2. **skyrunner:** A1, the second batch of engine cases.
-3. **here:** A2, the helpers for that batch.
-4. **here:** A3, `Py`, `PyMath`, `BigNat`.
-5. **skyrunner, then here:** A4 and A5, the trace exporter and its reader.
+1. **skyrunner:** A1, the second batch of engine cases.
+2. **here:** A2, the helpers for that batch.
+3. **skyrunner, then here:** A3, `Py`, `PyMath`, `BigNat`.
+4. **skyrunner, then here:** A4 and A5, the trace exporter and its reader.
 
 Meanwhile, on the owner's PC: B0, then B1 and B2.
 
