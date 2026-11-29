@@ -25,7 +25,7 @@ dotnet test sim-cs/Skyrunner.Sim.sln        # needs the .NET 10 SDK (sim-cs/glob
 - **A GDScript built-in becomes its `Gd` helper, never the nearest .NET call:** `Gd.Round` (not `Math.Round`, which rounds
   halves to even), `Gd.Snappedf`, `Gd.Posmod`, `Gd.Fposmod`, `Gd.Wrapf`, `Gd.Int` (out of range is `long.MinValue`, as on
   x86; .NET 9 saturates), `Gd.Clampf` (`Math.Clamp` throws when lo > hi), `Gd.Str` and `Gd.Format` (the engine's own float
-  printing: 17 significant digits, then halves up), `Gd.ToFloat` (the engine's parser is not correctly rounded and the
+  printing as Linux glibc does it: the exact value, ties to even), `Gd.ToFloat` (the engine's parser is not correctly rounded and the
   data files are read through it; never `double.Parse`) and `Gd.Hash` (`string.GetHashCode` is randomised per process).
 - **No ambient randomness or clock:** seeded streams only. `SimPurityTests` scans the library for the banned calls.
 - **Faithful first:** transliterate the structure as it is; refactor only after parity, under the same tests.

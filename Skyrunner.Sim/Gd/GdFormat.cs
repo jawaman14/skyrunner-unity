@@ -7,24 +7,19 @@ namespace Skyrunner.Sim
 {
     public static partial class Gd
     {
-        // How the engine prints a float, as measured (tests/fixtures/gd_semantics.json): the value is first rounded to
-        // 17 significant digits, exact ties to even, then to the decimals asked for with halves rounded up (away from
-        // zero), so "%.1f" % 0.25 is "0.3" where C's printf says "0.2", and 1e300 prints as 17 digits and zeros. The
-        // digits are generated here with BigInteger, not by .NET's formatting, which differs between .NET, Mono and
-        // IL2CPP; this way the message log and the saves read the same in every runtime.
-
-        private static readonly ulong[] Pow10U64 =
-        {
-            1UL, 10UL, 100UL, 1000UL, 10000UL, 100000UL, 1000000UL, 10000000UL, 100000000UL, 1000000000UL,
-            10000000000UL, 100000000000UL, 1000000000000UL, 10000000000000UL, 100000000000000UL,
-            1000000000000000UL, 10000000000000000UL, 100000000000000000UL, 1000000000000000000UL,
-        };
+        // How the engine prints a float. Godot's String::num hands the digits to the C library's printf ("%.Nlf"), so
+        // the answer is the platform's: on Linux (glibc, what CI and the parity runs use) the exact binary value
+        // correctly rounded, exact ties to even, so "%.1f" % 0.25 is "0.2" and 1e300 prints every digit; the official
+        // Windows build's msvcrt works from 17 significant digits and rounds ties up ("0.3"). The port follows Linux
+        // (tests/fixtures/gd_semantics.json is Linux's table). The digits are generated here with BigInteger, not by
+        // .NET's formatting, which differs between .NET, Mono and IL2CPP, so every runtime prints the same.
 
         /// <summary>
-        /// A positive finite a as q * 10^(k - 16), q a 17-digit integer, rounded from a's exact binary value with ties
-        /// to even; k is the decimal exponent of q's first digit.
+        /// A non-negative finite a in fixed notation with exactly <paramref name="decimals"/> digits after the point
+        /// (none, and no point, for 0): a's exact value rounded to that many decimals, exact ties to even, as glibc's
+        /// printf("%.*f") does.
         /// </summary>
-        private static void Digits17(double a, out ulong q, out int k)
+        private static string Fixed(double a, int decimals)
         {
             long bits = BitConverter.DoubleToInt64Bits(a);
             int exp = (int)((bits >> 52) & 0x7FF);
@@ -39,76 +34,21 @@ namespace Skyrunner.Sim
                 mant |= 1L << 52;
                 e2 = exp - 1075;
             }
-            BigInteger num = mant;
-            BigInteger den = BigInteger.One;
+            BigInteger r;
             if (e2 >= 0)
-                num <<= e2;
-            else
-                den <<= -e2;
-            k = (int)Math.Floor(Math.Log10(a));
-            BigInteger low = BigInteger.Pow(10, 16);
-            BigInteger high = low * 10;
-            while (true)
             {
-                int s = 16 - k;
-                BigInteger n = s >= 0 ? num * BigInteger.Pow(10, s) : num;
-                BigInteger d = s >= 0 ? den : den * BigInteger.Pow(10, -s);
-                BigInteger qq = BigInteger.DivRem(n, d, out BigInteger r);
-                if (qq < low)
-                {
-                    k--;
-                    continue;
-                }
-                if (qq >= high)
-                {
-                    k++;
-                    continue;
-                }
-                BigInteger twice = r * 2;
-                if (twice > d || (twice == d && !qq.IsEven))
-                    qq += 1;
-                if (qq == high)
-                {
-                    qq = low;
-                    k++;
-                }
-                q = (ulong)qq;
-                return;
-            }
-        }
-
-        /// <summary>
-        /// A non-negative finite a in fixed notation with exactly <paramref name="decimals"/> digits after the point
-        /// (none, and no point, for 0), from its 17 significant digits, halves rounded up.
-        /// </summary>
-        private static string Fixed(double a, int decimals)
-        {
-            string digits;
-            if (a == 0)
-            {
-                digits = "0";
+                r = (new BigInteger(mant) << e2) * BigInteger.Pow(10, decimals);
             }
             else
             {
-                Digits17(a, out ulong q, out int k);
-                int s = k - 16 + decimals;
-                if (s >= 0)
-                {
-                    digits = (new BigInteger(q) * BigInteger.Pow(10, s)).ToString(CultureInfo.InvariantCulture);
-                }
-                else if (-s > 17)
-                {
-                    digits = "0";
-                }
-                else
-                {
-                    ulong p = Pow10U64[-s];
-                    ulong r = q / p;
-                    if ((q % p) * 2 >= p)
-                        r++;
-                    digits = r.ToString(CultureInfo.InvariantCulture);
-                }
+                BigInteger num = new BigInteger(mant) * BigInteger.Pow(10, decimals);
+                BigInteger den = BigInteger.One << -e2;
+                r = BigInteger.DivRem(num, den, out BigInteger rem);
+                BigInteger twice = rem * 2;
+                if (twice > den || (twice == den && !r.IsEven))
+                    r += 1;
             }
+            string digits = r.ToString(CultureInfo.InvariantCulture);
             if (decimals <= 0)
                 return digits;
             if (digits.Length < decimals + 1)
@@ -120,7 +60,8 @@ namespace Skyrunner.Sim
         /// <c>str(x)</c> for a float, and the "%s" of one. A value that is an integer (as int64) prints with ".0"; any
         /// other with 14 decimals less one per power of ten above 10, trailing zeros dropped but one kept after the
         /// point. Where that leaves exactly 0 decimals the value is rounded to a whole number with no ".0"; where it goes
-        /// negative all 17 significant digits print. -0.0 prints as "0.0", a tiny negative as "-0.0".
+        /// negative (past 10^15) printf's default 6 decimals are used, which for such values is the exact value. -0.0
+        /// prints as "0.0", a tiny negative as "-0.0".
         /// </summary>
         public static string Str(double x)
         {
@@ -139,25 +80,13 @@ namespace Skyrunner.Sim
             if (decimals == 0)
                 return sign + Fixed(a, 0); // 10^14 to 10^15: rounded to a whole number, and no ".0"
             if (decimals < 0)
-            {
-                // past 10^15 the engine prints all 17 significant digits ("1000000000000000.2", "1e19" in full)
-                Digits17(a, out _, out int k);
-                decimals = Math.Max(0, 16 - k);
-            }
+                decimals = 6;
             string s = Fixed(a, decimals);
             int dot = s.IndexOf('.');
-            if (dot < 0)
-            {
-                s += ".0";
-            }
-            else
-            {
-                int end = s.Length;
-                while (end > dot + 2 && s[end - 1] == '0')
-                    end--;
-                s = s.Substring(0, end);
-            }
-            return sign + s;
+            int end = s.Length;
+            while (end > dot + 2 && s[end - 1] == '0')
+                end--;
+            return sign + s.Substring(0, end);
         }
 
         /// <summary>
