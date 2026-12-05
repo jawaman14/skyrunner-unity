@@ -14,6 +14,12 @@ namespace Skyrunner.Sim
         public const double CmpEpsilon = 0.00001;
 
         /// <summary>
+        /// Godot's NAN: the positive quiet NaN (0x7ff8000000000000). .NET's double.NaN has the sign bit set, which a
+        /// bit-for-bit comparison tells apart.
+        /// </summary>
+        public static readonly double Nan = BitConverter.Int64BitsToDouble(0x7ff8000000000000);
+
+        /// <summary>
         /// <c>round(x)</c>: halves away from zero, like C's round (Math.Round's default is banker's rounding).
         /// Written out rather than Math.Round(x, AwayFromZero) so it doesn't depend on the runtime's implementation.
         /// </summary>

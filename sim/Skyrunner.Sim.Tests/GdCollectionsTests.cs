@@ -219,6 +219,10 @@ namespace Skyrunner.Sim.Tests
             "rect2_xywh", "rect2_end", "rect2_center", "rect2_area", "rect2_has_area", "rect2_abs", "rect2_grow", "rect2_has_point",
             "rect2_intersects", "rect2_encloses", "rect2_merge", "rect2_intersection", "rect2_expand", "v2i_xy",
             "json_parse", "json_stringify", "json_stringify_f", "json_roundtrip",
+            "py_sorted_by", "py_min_by", "py_max_by", "py_sum_by", "py_idiv", "py_imod", "py_wrap180", "py_clamp", "py_degrees",
+            "py_radians", "py_round_n", "py_round_int", "py_f", "py_money", "py_f0", "pymath_repr", "py_float_repr",
+            "pymath_parse", "pymath_hypot", "pymath_hypot3", "pymath_log1p", "pymath_frexp", "py_truthy", "py_json",
+            "py_keep_last", "bignat", "bignat_pair",
         };
 
         [Test]
