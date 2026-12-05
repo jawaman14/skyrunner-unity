@@ -27,11 +27,14 @@ dotnet test sim/Skyrunner.Sim.sln        # from the repository root; needs the .
 | `GdVariant` (`Gd/GdVariant.cs`) | Variant's `<` (code point strings, int/float mixes) and Dictionary key equality | the same table |
 | `GdDict` (`Gd/GdDict.cs`) | `Dictionary`: insertion order, erase and merge order, the engine's key equality | the same table |
 | `GdJson`, `Grisu2` (`Gd/GdJson.cs`, `Gd/Grisu2.cs`) | `JSON.parse_string`, `JSON.stringify` (core/io/json.cpp), `String::num`, and the engine's vendored Grisu2 for full precision | the same table, the 15-digit round trip included |
+| `Util/Py`, `Util/PyMath`, `Util/BigNat` | `scripts/util/py.gd`, `py_math.gd`, `big_nat.gd`: stable sorts, first-wins min/max, Python's round, `%.nf`, repr, hypot, log1p, exact decimals | the same table's `py_*`, `pymath_*` and `bignat*` rows; `BigNat` also against `BigInteger` |
 
 `GdJson` and `Grisu2` are transliterated from the engine's own source at 4.7.2-stable (the commit the official build
 names). Grisu2 is MIT-licensed (Florian Loitsch, by way of nlohmann/json); its notice is in the file.
 
-Next (the Unity version's `ROADMAP.md`, A3): `Py`, `PyMath` and `BigNat`, after the Godot repo prints their edge cases.
+`Py` is the GDScript's, not CPython's: where the GDScript differs from Python (`PyMath.Repr` writes 10.0 as `1e+01`), so does the port. Its float literals go through `Gd.ToFloat`, as GDScript's do.
+
+Next (the Unity version's `ROADMAP.md`, A4 and A5): the trace exporter and its reader.
 
 ## Rules for the port
 

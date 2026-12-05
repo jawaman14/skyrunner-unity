@@ -5,12 +5,13 @@ repository's [docs/UNITY_PORT.md](https://github.com/jawaman14/skyrunner/blob/ma
 is this repository's work queue. It lists the slices in order, one PR each, with what proves each slice done. Update it in
 the PR that finishes a slice.
 
-## Where it stands (29 November 2026)
+## Where it stands (5 December 2026)
 
 - **Done:** this repository (D-113). `sim/` with a `dotnet test` CI lane on Linux, and the Godot game as the `godot/`
   submodule. `PyRandom` and `NpRandom` match CPython and numpy exactly. Godot's scalar semantics (`Gd`), its float32
   vectors (`GVec2`, `GVec3`, `GVec2i`, `GRect2`), `RandomNumberGenerator` (`GdRng`), its sort (`GdSort`), Dictionary
-  (`GdDict`) and JSON (`GdJson`) match all 1826 cases printed by the engine. 29 tests.
+  (`GdDict`) and JSON (`GdJson`) match all 1826 cases printed by the engine. The prototype's helpers (`Py`, `PyMath`,
+  `BigNat`) match the engine's 742 rows for them. 36 tests.
 - **Waiting on the owner:** a Unity Hub sign-in and the Unity editor install (B0 below). Phase 1 can't start without
   them.
 
@@ -37,7 +38,7 @@ merged; then `godot/` is pinned to the merged commit here, and the C# follows (A
 | A0 | **Done.** `godot/` pinned to skyrunner `main` at 13ca749b, #573's merge | here | the suite still 21/21 |
 | A1 | **Done** (skyrunner #574). **The second batch of engine semantics.** The sim uses `sort_custom` 21 times, `.sort()` 49, `Rect2` 29, `Vector2i` 12, `JSON.stringify` 13 and `JSON.parse_string` 15. Measure them: `sort_custom`'s tie order (Godot's introsort), `Array.sort()` across mixed types, `Dictionary` iteration and erase order, `Rect2`/`Vector2i` methods, and JSON numbers both ways (parse gives floats; `stringify` prints them its own way) | skyrunner: cases in `tools/export_gd_semantics.gd` | new rows in `gd_semantics.json`, checked on Linux CI |
 | A2 | **Done.** `GdSort` (Godot's `SortArray`, transliterated), `GdDict` (insertion order, Godot's key equality), `GRect2`, `GVec2i`, `GdJson` (parse and stringify) | here | the A1 rows, bit for bit |
-| A3 | The prototype's helpers: `Py` (`scripts/util/py.gd`), `PyMath` (`py_math.gd`) and `BigNat` (`big_nat.gd`), 878 lines. They have no fixture of their own, so their edge cases get engine-printed rows first (skyrunner) | skyrunner, then here | those rows, and `core_ref.json`'s job boards (`boards`), which draw through them |
+| A3 | **Done** (skyrunner #575). The prototype's helpers: `Py` (`scripts/util/py.gd`), `PyMath` (`py_math.gd`) and `BigNat` (`big_nat.gd`), 878 lines. They have no fixture of their own, so their edge cases get engine-printed rows first (skyrunner) | skyrunner, then here | those rows, 742 of them. `core_ref.json`'s job boards, which draw through these helpers, need `Jobs`, the airfields and `Loadout.Item` as well, so they move to the slice that ports `Jobs` (A10) |
 | A4 | **The trace exporter:** `tools/trace_export.gd` runs a scenario (seed, options, scripted or bot inputs). Every tick it writes one hash per system (police, economy, ground war, payroll, logistics...), and every N ticks the full state. The hash is defined over a canonical text form that both engines can produce (`Gd.Str` rules, sorted keys), not over Godot's binary serialisation | skyrunner | a trace file for the open game, 1 minute, committed as a fixture |
 | A5 | `Skyrunner.Trace`: reads a trace and reports the first tick and the first system that differ, with both states | here | **phase 0's exit gate:** the A4 trace read back in C# |
 
@@ -89,8 +90,7 @@ follow UNITY_PORT.md section 8 once phase 3 is under way.
 
 ## The next PRs, in order
 
-1. **skyrunner, then here:** A3, `Py`, `PyMath`, `BigNat`.
-2. **skyrunner, then here:** A4 and A5, the trace exporter and its reader.
+1. **skyrunner, then here:** A4 and A5, the trace exporter and its reader.
 
 Meanwhile, on the owner's PC: B0, then B1 and B2.
 
