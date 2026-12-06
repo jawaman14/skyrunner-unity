@@ -35,7 +35,7 @@ namespace Skyrunner.Sim.Empire
             "Moving:   go <place> | wait <hours> | run <hours> (let time pass; stops for encounters)",
             "Trade:    buy <good> <lb> | sell <good> <lb|all> | store <good> <lb|all> | take <good> <lb|all>",
             "Cash:     deposit <$|all> | withdraw <$> | collect | float <$> | borrow | repay",
-            "Men:      recruit <kid|soldier|veteran> <n> | hqrecruit <tier> <n> | hire | promote | guard <n>",
+            "Men:      recruit <kid|soldier|veteran> <n> | hqrecruit <tier> <n> | dismiss <tier> <n> | hire | promote | guard <n>",
             "Holdings: stash (buy the one here) | dealers <n> | front <business> | vehicle <kind> | garage | order <kind>",
             "Lieutenants: muster <person> <kids> [soldiers] [veterans] [cash] | merge <party>",
             "          send <party> supply <from> <to> <good> <lb> [sell] | collect | garrison <place> | patrol <district>",
@@ -141,6 +141,7 @@ namespace Skyrunner.Sim.Empire
                 case "repay": return Game.Repay(Me, pid).ToString();
                 case "recruit": return Game.Recruit(Me, pid, Tier(Arg(w, 1)), (int)Amount(w, 2, 1)).ToString();
                 case "hqrecruit": return Game.RecruitAtHq(Me, Tier(Arg(w, 1)), (int)Amount(w, 2, 1)).ToString();
+                case "dismiss": return Game.Dismiss(Me, Tier(Arg(w, 1)), (int)Amount(w, 2, 1)).ToString();
                 case "hire": return Game.HireLieutenant(Me, pid).ToString();
                 case "promote":
                 {

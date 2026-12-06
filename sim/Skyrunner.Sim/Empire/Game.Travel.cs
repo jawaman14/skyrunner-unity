@@ -200,10 +200,13 @@ namespace Skyrunner.Sim.Empire
                 return; // the player chooses to attack with Attack()
             if (a.Police)
             {
-                // Smugglers facing the law: fight if clearly stronger, run if faster, else give up.
+                // Smugglers facing the law: fight if clearly stronger, pay if they can, run if faster, else give up.
                 double sb = Strength(b), sa = Strength(a);
+                long bribe = BribeCost(b);
                 if (sb >= 1.4 * sa)
                     Battle(a, b, null);
+                else if (Org(b.Org).Heat < 80 && Cash(b) >= bribe)
+                    Bribed(b, a, bribe);
                 else if (FleeChance(b, a) >= 0.5 && Rng.Detect.Random() < FleeChance(b, a))
                     Escaped(b, a);
                 else
@@ -239,13 +242,24 @@ namespace Skyrunner.Sim.Empire
             Log(EventKind.Fight, runner.Name + " got away from " + chaser.Name + ".", mine);
         }
 
+        /// <summary>The law takes the money and looks the other way, for a while; the outfit's name gets warmer.</summary>
+        private void Bribed(Party mine, Party cop, long cost)
+        {
+            Ledger.Move(T, Ledger.Party(mine.Id), "outside:pockets", cost, "bribe", mine.Org);
+            AddHeat(mine.Org, 2);
+            mine.SafeUntil = T + 2 * Hour;
+            cop.SafeUntil = T + 2 * Hour;
+            bool player = mine.Id == PlayerParty;
+            Log(EventKind.Law, player ? "The officers pocket " + Money(cost) + " and wave you on." : mine.Name + " paid off the law (" + Money(cost) + ").", mine.Org == Orgs.Player);
+        }
+
         public long BribeCost(Party p)
         {
             long goods = 0;
             foreach (string g in Goods.Ids)
                 if (Goods.Get(g).Illegal)
                     goods += Carrying(p, g) * Goods.Get(g).Street;
-            return 500 + (long)(Org(p.Org).Heat * 80) + goods / 5;
+            return 300 + (long)(Org(p.Org).Heat * 40) + goods / 20;
         }
 
         private void OfferEncounter(Party mine, Party theirs, bool theyAttack)
@@ -302,11 +316,7 @@ namespace Skyrunner.Sim.Empire
                         Pending = e;
                         return Result.No("they want " + Money(e.BribeCost) + "; you carry " + Money(Cash(mine)));
                     }
-                    Ledger.Move(T, Ledger.Party(mine.Id), "outside:pockets", e.BribeCost, "bribe", mine.Org);
-                    AddHeat(mine.Org, 4);
-                    mine.SafeUntil = T + 2 * Hour;
-                    theirs.SafeUntil = T + 2 * Hour;
-                    Log(EventKind.Law, "The officers pocket " + Money(e.BribeCost) + " and wave you on.", true);
+                    Bribed(mine, theirs, e.BribeCost);
                     return Result.Done("bribed");
                 case Choice.Surrender:
                     if (!e.Law)

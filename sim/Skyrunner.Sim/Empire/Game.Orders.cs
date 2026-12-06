@@ -100,6 +100,11 @@ namespace Skyrunner.Sim.Empire
 
         private void Go(Party p, string site)
         {
+            if (p.At == site && p.State != PartyState.Moving)
+            {
+                p.Order.Blocked = "";
+                return; // already there: the order's next step runs on the next tick
+            }
             Result r = MoveTo(p.Org, p.Id, site, true);
             p.Order.Blocked = r.Ok ? "" : r.Reason;
             if (!r.Ok)
@@ -176,15 +181,44 @@ namespace Skyrunner.Sim.Empire
                     }
                     if (Cash(p) > 0)
                         Deposit(p.Org, p.Id, Cash(p));
+                    // No run while the target still holds two days of what its dealers sell: stock on a shelf earns nothing.
+                    StashState? dest = o.Sell ? null : Stash(o.Target);
+                    if (dest != null && Goods.Get(o.Good).DealerPerHour > 0
+                        && Stock.Weight(Ledger.Stash(o.Target)) > Math.Max(1, dest.Dealers) * Goods.Get(o.Good).DealerPerHour * 48)
+                    {
+                        o.Blocked = "the stash at " + Site(o.Target).Name + " is still stocked";
+                        p.State = PartyState.Waiting;
+                        Person? lw = FindPerson(p.Leader);
+                        if (lw != null)
+                            lw.OutUntil = Math.Max(lw.OutUntil, T + 6 * Hour);
+                        return;
+                    }
                     Site src = Site(o.From);
                     long want = Math.Min(o.Lb, MaxCapacity(p));
-                    long budget = (WholesaleCents(src, o.Good, FindPerson(p.Leader)) * want + 99) / 100 + 50;
+                    // The buy, and a purse for the road: enough to pay off a patrol on the way back with the load.
+                    long buy = (WholesaleCents(src, o.Good, FindPerson(p.Leader)) * want + 99) / 100;
+                    long budget = buy + 50 + RoadPurse(o.Good, want, p.Org);
                     long safe = Ledger.Balance(Ledger.Dirty(p.Org));
-                    long reserve = p.Org == Orgs.Player ? 0 : Orgs.Get(p.Org).Reserve / 2;
-                    long take = Math.Min(budget, Math.Max(0, safe - reserve));
-                    if (take < budget / 5)
+                    const long reserve = 0; // the run is the outfit's living: it isn't held back to keep a reserve
+                    if (safe - reserve < budget)
                     {
-                        Block(p, "not enough cash in the safe for the run (" + Money(budget) + ")");
+                        // The safe is short: the rest comes out of the bank, as cash (clean money buys anything).
+                        long bank = Ledger.Balance(Ledger.Clean(p.Org));
+                        long topUp = Math.Min(budget - Math.Max(0, safe - reserve), Math.Max(0, bank));
+                        if (topUp > 0)
+                        {
+                            Ledger.Move(T, Ledger.Clean(p.Org), Ledger.Dirty(p.Org), topUp, "withdraw", p.Org);
+                            safe += topUp;
+                        }
+                    }
+                    long take = Math.Min(budget, Math.Max(0, safe - reserve));
+                    // Short of the full budget, the run shrinks to what the cash buys (after the purse); too small a
+                    // load isn't worth the road.
+                    long cents = WholesaleCents(src, o.Good, FindPerson(p.Leader));
+                    long canBuy = Math.Max(0, take - 50 - RoadPurse(o.Good, want, p.Org)) * 100 / Math.Max(1, cents);
+                    if (take < budget && canBuy < Math.Min(want, Math.Max(10, want / 10)))
+                    {
+                        Block(p, "not enough cash in the safe or the bank for the run (" + Money(budget) + ")");
                         return;
                     }
                     Withdraw(p.Org, p.Id, take);
@@ -202,8 +236,11 @@ namespace Skyrunner.Sim.Empire
                     }
                     Site src = Site(o.From);
                     long cents = WholesaleCents(src, o.Good, FindPerson(p.Leader));
-                    long afford = Cash(p) * 100 / Math.Max(1, cents);
+                    long purse = RoadPurse(o.Good, Math.Min(o.Lb, MaxCapacity(p)), p.Org);
+                    long afford = Math.Max(0, Cash(p) - purse) * 100 / Math.Max(1, cents);
                     long lb = Math.Min(Math.Min(o.Lb, afford), MaxCapacity(p) - Cargo(p));
+                    if (!o.Sell && Stash(o.Target) != null)
+                        lb = Math.Min(lb, StoreCap(o.Target) - Stock.Weight(Ledger.Stash(o.Target))); // no more than will fit
                     if (lb > 0)
                     {
                         Result r = Buy(p.Org, p.Id, o.Good, lb);
@@ -249,6 +286,10 @@ namespace Skyrunner.Sim.Empire
                     }
                     if (Cash(p) > 0)
                         Deposit(p.Org, p.Id, Cash(p));
+                    // Whatever didn't fit at the target goes into the headquarters' store rather than riding around.
+                    foreach (string g in Goods.Ids)
+                        if (Carrying(p, g) > 0 && Stash(hq)?.Owner == p.Org)
+                            Store(p.Org, p.Id, g, Carrying(p, g));
                     o.Leg = 0;
                     // Rest a while before the next run.
                     Person? l = FindPerson(p.Leader);
@@ -260,12 +301,26 @@ namespace Skyrunner.Sim.Empire
         }
 
         /// <summary>A courier's loop: every stash with takings, then the safe.</summary>
+        /// <summary>A bribe's worth for a party carrying <paramref name="lb"/> of a good (BribeCost's terms, at today's heat).</summary>
+        private long RoadPurse(string good, long lb, string org) =>
+            Goods.Get(good).Illegal ? 300 + (long)(Org(org).Heat * 40) + lb * Goods.Get(good).Street / 20 : 0;
+
+        /// <summary>Whether the party's vehicles can get it there at all: an island needs a boat (or a plane to a strip).</summary>
+        internal bool CanReach(Party p, Site s)
+        {
+            if (Map.IsMainland(s.X, s.Y))
+                return true;
+            bool boat = Seats(p, Mode.Sea) >= p.Heads() && s.Def.Coastal;
+            bool plane = Seats(p, Mode.Air) >= p.Heads() && s.Kind == SiteKind.Strip;
+            return boat || plane;
+        }
+
         private void CollectLeg(Party p)
         {
             Order o = p.Order;
             var stops = new List<string>();
             foreach (StashState st in Stashes)
-                if (st.Owner == p.Org && Site(st.Site).Kind == SiteKind.Stash && Ledger.Balance(Ledger.Stash(st.Site)) >= 200)
+                if (st.Owner == p.Org && Site(st.Site).Kind == SiteKind.Stash && Ledger.Balance(Ledger.Stash(st.Site)) >= 200 && CanReach(p, Site(st.Site)))
                     stops.Add(st.Site);
             if (p.At.Length > 0 && Stash(p.At)?.Owner == p.Org && Site(p.At).Kind == SiteKind.Stash)
                 Collect(p.Org, p.Id);

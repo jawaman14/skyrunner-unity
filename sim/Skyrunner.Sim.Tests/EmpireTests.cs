@@ -263,5 +263,36 @@ namespace Skyrunner.Sim.Tests
             Assert.That(after, Is.GreaterThan(before), "the run delivered (blocked: " + (g.FindParty(pid)?.Order.Blocked ?? "party lost") + ")");
             AssertBooks(g);
         }
+
+        [Test]
+        public void Dismissing_men_cuts_the_wages_and_says_why_it_cannot()
+        {
+            Game g = Game.New(Map, 3);
+            OrgState o = g.Org(Orgs.Player);
+            long before = g.DailyWages(Orgs.Player);
+            int kids = o.Garrison[0];
+            Assert.That(kids, Is.GreaterThan(0));
+            Assert.That(g.Dismiss(Orgs.Player, 0, 1).Ok, Is.True);
+            Assert.That(g.DailyWages(Orgs.Player), Is.EqualTo(before - Tiers.All[0].Wage));
+            Result no = g.Dismiss(Orgs.Player, 0, kids + 5);
+            Assert.That(no.Ok, Is.False);
+            Assert.That(no.Reason, Is.Not.Empty);
+        }
+
+        [Test]
+        public void Sixty_days_leave_both_rivals_standing()
+        {
+            // E3's floor: with the AI alone, neither rival is wiped out in two months (districts may change hands) (seed 2).
+            Game g = Game.New(Map, 2);
+            for (int day = 0; day < 60; day++)
+                Run(g, 24);
+            AssertBooks(g);
+            foreach (string org in new[] { Orgs.Cuervos, Orgs.Morettis })
+            {
+                Assert.That(g.Org(org).Destroyed, Is.False, org);
+                TestContext.Out.WriteLine(org + ": men " + g.MenOf(org).Sum() + ", districts " + g.DistrictsHeld(org) + ", safe " + g.Ledger.Balance(Ledger.Dirty(org)) + ", bank " + g.Ledger.Balance(Ledger.Clean(org)));
+                Assert.That(g.MenOf(org).Sum(), Is.GreaterThan(0), org + " still has men");
+            }
+        }
     }
 }

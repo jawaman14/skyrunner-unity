@@ -295,7 +295,7 @@ namespace Skyrunner.Sim.Empire
         private void Arrest(Person l)
         {
             OrgState o = Org(l.Org);
-            long fee = 2000 + (long)(o.Heat * 50);
+            long fee = 600 + (long)(o.Heat * 25);
             Ledger.Move(T, Ledger.Clean(l.Org), "outside:lawyers", fee, "lawyer", l.Org);
             l.OutUntil = T + 6 * Hour;
             if (l.Org == Orgs.Player)
@@ -312,8 +312,14 @@ namespace Skyrunner.Sim.Empire
                 Ledger.Move(T, place, "outside:state", cash, "seizure", cop.Org);
             if (p.TravelMode == Mode.Air)
                 p.Vehicles.RemoveAll(v => Vehicles.Get(v).Mode == Mode.Air);
+            // The men are booked and turned loose: half find their way back to the headquarters, the rest scatter.
+            OrgState owner = Org(p.Org);
             for (int t = 0; t < Tiers.Count; t++)
+            {
+                if (!owner.Destroyed)
+                    owner.Garrison[t] += p.Troops[t] / 2;
                 p.Troops[t] = 0;
+            }
             AddHeat(p.Org, lb > 0 ? 4 : 0);
             Person? l = FindPerson(p.Leader);
             if (l != null)

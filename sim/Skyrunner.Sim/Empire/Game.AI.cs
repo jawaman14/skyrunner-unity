@@ -10,7 +10,7 @@ namespace Skyrunner.Sim.Empire
     /// </summary>
     public sealed partial class Game
     {
-        private int TargetMen(OrgState o) => o.Kind == OrgKind.Gang ? 30 : 20;
+        private int TargetMen(OrgState o) => o.Kind == OrgKind.Gang ? 20 : 14;
 
         private Party? PartyWithOrder(string org, OrderKind kind)
         {
@@ -29,6 +29,26 @@ namespace Skyrunner.Sim.Empire
             return r.Ok ? id : null;
         }
 
+        /// <summary>
+        /// Men from the garrison for a crew that fits its vehicle's seats (the lieutenant takes one): best men first, up to
+        /// <paramref name="seniors"/> above the lowest tier, never more than <paramref name="cap"/> per tier when given.
+        /// </summary>
+        private static int[] Crew(OrgState o, int seats, int seniors, int[]? cap = null)
+        {
+            var take = new int[Tiers.Count];
+            int room = Math.Max(0, seats - 1);
+            for (int t = Tiers.Count - 1; t >= 0 && room > 0; t--)
+            {
+                int limit = cap != null ? cap[t] : t == 0 ? room : seniors;
+                int n = Math.Min(Math.Min(o.Garrison[t], limit), room);
+                if (t > 0 && cap == null)
+                    seniors -= n;
+                take[t] = n;
+                room -= n;
+            }
+            return take;
+        }
+
         private void Note(OrgState o, string move, string why)
         {
             o.LastAiMove = move;
@@ -43,13 +63,40 @@ namespace Skyrunner.Sim.Empire
             int[] men = MenOf(org);
             int total = men[0] + men[1] + men[2];
 
+            // 0. A party home with nothing to do stands down, so its lieutenant and men are free for the next job.
+            foreach (Party p in Parties.ToArray())
+                if (p.Org == org && p.Order.Kind == OrderKind.None && p.At == o.Hq && p.State == PartyState.Idle && p.Chasing.Length == 0)
+                    StandDown(p);
+
             // 1. Men: hire into the garrison when short and the safe allows.
+            // Never more men than ten days of wages in the safe and the bank can carry: men who go unpaid walk off.
+            long funds0 = safe + Math.Max(0, Ledger.Balance(Ledger.Clean(org)));
             if (total < TargetMen(o) && safe > def.Reserve + 1000)
             {
                 int tier = o.Kind == OrgKind.Family ? 1 : 0;
-                int n = (int)Math.Min(4, (safe - def.Reserve) / RecruitPrice(tier, true));
+                long wages = DailyWages(org);
+                long room = (funds0 - def.Reserve) / 10 - wages; // daily wages the runway can still take on
+                int n = (int)Math.Min(Math.Min(4, (safe - def.Reserve) / RecruitPrice(tier, true)), Math.Max(0, room) / Tiers.All[tier].Wage);
                 if (n > 0 && RecruitAtHq(org, tier, n).Ok)
                     Note(o, "recruit", "short of men (" + total + ")");
+                safe = Ledger.Balance(Ledger.Dirty(org));
+            }
+
+            // 1b. Too many mouths: when the safe and the bank won't cover four days of wages, let street kids go first.
+            long wagesNow = DailyWages(org);
+            long fundsNow = Ledger.Balance(Ledger.Dirty(org)) + Math.Max(0, Ledger.Balance(Ledger.Clean(org)));
+            if (wagesNow > 0 && fundsNow < 4 * wagesNow)
+            {
+                long over = wagesNow - fundsNow / 4;
+                for (int t = 0; t < Tiers.Count && over > 0; t++)
+                {
+                    int n = (int)Math.Min(o.Garrison[t], (over + Tiers.All[t].Wage - 1) / Tiers.All[t].Wage);
+                    if (n > 0 && Dismiss(org, t, n).Ok)
+                    {
+                        over -= n * Tiers.All[t].Wage;
+                        Note(o, "dismiss", "wages outrun the money (" + n + " let go)");
+                    }
+                }
                 safe = Ledger.Balance(Ledger.Dirty(org));
             }
 
@@ -59,22 +106,25 @@ namespace Skyrunner.Sim.Empire
                 string? lt = FreeLieutenant(o);
                 if (lt != null)
                 {
-                    int[] take = new int[Tiers.Count];
-                    take[0] = Math.Min(3, o.Garrison[0]);
-                    take[1] = Math.Min(1, o.Garrison[1]);
                     List<string> garage = ParkedAt(o.Hq, org);
                     if (garage.Count == 0)
                     {
                         OrderVehicle(org, o.Kind == OrgKind.Family && Site(o.Hq).Def.Coastal ? "gofast" : "pickup");
                         garage = ParkedAt(o.Hq, org);
                     }
+                    int[] take = garage.Count > 0 ? Crew(o, Vehicles.Get(garage[0]).Seats, 1) : new int[Tiers.Count];
                     if (garage.Count > 0 && Muster(org, o.Hq, lt, take, new[] { garage[0] }, 0, out string pid).Ok)
                     {
                         bool boat = Vehicles.Get(garage[0]).Mode == Mode.Sea;
                         string store = MyStash(org, boat) ?? o.Hq;
+                        // Cocaine when the money is there (it pays several times what grass does), grass to get going.
+                        long funds = safe + Ledger.Balance(Ledger.Clean(org));
+                        bool coke = boat || funds > def.Reserve + 3500;
                         var order = boat
-                            ? new Order { Kind = OrderKind.SupplyRun, From = "src-isla", Target = store, Good = "coke", Lb = 80 }
-                            : new Order { Kind = OrderKind.SupplyRun, From = "src-finca", Target = store, Good = "grass", Lb = 600 };
+                            ? new Order { Kind = OrderKind.SupplyRun, From = "src-isla", Target = store, Good = "coke", Lb = 100 }
+                            : coke
+                                ? new Order { Kind = OrderKind.SupplyRun, From = "src-selva", Target = store, Good = "coke", Lb = 100 }
+                                : new Order { Kind = OrderKind.SupplyRun, From = "src-finca", Target = store, Good = "grass", Lb = 600 };
                         SetOrder(org, pid, order);
                         Note(o, "supply", "no run going");
                     }
@@ -104,8 +154,7 @@ namespace Skyrunner.Sim.Empire
                     OrderVehicle(org, "sedan");
                     garage = ParkedAt(o.Hq, org);
                 }
-                var take = new int[Tiers.Count];
-                take[0] = Math.Min(2, o.Garrison[0]);
+                int[] take = garage.Count > 0 ? Crew(o, Math.Min(3, Vehicles.Get(garage[0]).Seats), 0) : new int[Tiers.Count];
                 if (lt != null && garage.Count > 0 && Muster(org, o.Hq, lt, take, new[] { garage[0] }, 0, out string pid).Ok)
                     SetOrder(org, pid, new Order { Kind = OrderKind.Collect });
             }
@@ -121,15 +170,17 @@ namespace Skyrunner.Sim.Empire
                 string? lt = FreeLieutenant(o);
                 if (lt != null)
                 {
-                    var take = new int[Tiers.Count];
-                    for (int t = 0; t < Tiers.Count; t++)
-                        take[t] = o.Garrison[t] * 2 / 3;
                     List<string> garage = ParkedAt(o.Hq, org);
                     if (garage.Count == 0)
                     {
                         OrderVehicle(org, "van");
                         garage = ParkedAt(o.Hq, org);
                     }
+                    var take = new int[Tiers.Count];
+                    for (int t = 0; t < Tiers.Count; t++)
+                        take[t] = o.Garrison[t] * 2 / 3;
+                    if (garage.Count > 0)
+                        take = Crew(o, Vehicles.Get(garage[0]).Seats, Tiers.Count, take);
                     string[] vs = garage.Count > 0 ? new[] { garage[0] } : Array.Empty<string>();
                     if (Muster(org, o.Hq, lt, take, vs, 0, out string pid).Ok)
                     {
@@ -224,13 +275,23 @@ namespace Skyrunner.Sim.Empire
 
         private string? MyStash(string org, bool coastal)
         {
+            // A stash in a town, where dealers can work it, with the least on the shelves; else any that fits.
+            string? best = null, any = null;
+            long least = long.MaxValue;
             foreach (StashState st in Stashes)
             {
                 Site s = Site(st.Site);
-                if (st.Owner == org && s.Kind == SiteKind.Stash && (!coastal || s.Def.Coastal) && (coastal || Map.IsMainland(s.X, s.Y)))
-                    return s.Id;
+                if (st.Owner != org || s.Kind != SiteKind.Stash || (coastal && !s.Def.Coastal) || (!coastal && !Map.IsMainland(s.X, s.Y)))
+                    continue;
+                any ??= s.Id;
+                long w = Stock.Weight(Ledger.Stash(s.Id));
+                if (MarketIn(s.District) != null && w < least)
+                {
+                    least = w;
+                    best = s.Id;
+                }
             }
-            return null;
+            return best ?? any;
         }
 
         /// <summary>The outfits lie low for the first days (the murder brings the heat): no stash raids before this.</summary>
