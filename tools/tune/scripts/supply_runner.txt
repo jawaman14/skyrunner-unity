@@ -1,0 +1,10 @@
+# A small-time player for balance runs. The boss stays at the club. Tino Reyes and four kids walk grass from the
+# finca to Warehouse 7, where the dealers sell it, and the kids lost along the way are replaced each week.
+#   dotnet run --project sim/Skyrunner.Lab -c Release -- run --script tools/tune/scripts/supply_runner.txt
+# One shell command per line (`help` in the console client); @day or @day:hour runs it then, counted from 08:00 on day 0.
+muster tino 4
+send tino supply src-finca w7 grass 300
+@7 hqrecruit kid 2
+@14 hqrecruit kid 2
+@21 hqrecruit kid 2
+@28 hqrecruit kid 2
