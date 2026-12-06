@@ -101,7 +101,8 @@ namespace Skyrunner.Lab
                 {
                     if (!HasBalance && All.Count == 0)
                         return "this build of the sim has no Balance table (" + BalanceTypeName + ") and no switches, so " + kv.Key + " can't be set";
-                    return "no knob called " + kv.Key + " (see `skyrunner-lab knobs`)";
+                    return "no knob called " + kv.Key + " (see `skyrunner-lab knobs`)" +
+                           (HasBalance ? "" : "; this build of the sim has no Balance table (" + BalanceTypeName + "), only switches");
                 }
                 if (double.IsNaN(kv.Value) || double.IsInfinity(kv.Value))
                     return k.Name + " must be a finite number";

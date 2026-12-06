@@ -126,6 +126,9 @@ namespace Skyrunner.Sim.Empire
         public int[] Guards = new int[Tiers.Count];
         /// <summary>Vehicles left here.</summary>
         public List<string> Garage = new List<string>();
+        /// <summary>Works (E4d), levels 0 to 2: the hidden vault and the guard post.</summary>
+        public int Vault;
+        public int GuardPost;
     }
 
     public sealed class Market
