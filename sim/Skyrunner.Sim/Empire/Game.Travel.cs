@@ -25,7 +25,7 @@ namespace Skyrunner.Sim.Empire
                 }
                 if (p.State != PartyState.Moving || p.Chasing.Length > 0)
                     continue;
-                double left = p.Speed * Step;
+                double left = p.Speed * Pace * Step;
                 while (left > 0 && p.PathIndex < p.Path.Count)
                 {
                     var (tx, ty) = p.Path[p.PathIndex];
@@ -157,7 +157,7 @@ namespace Skyrunner.Sim.Empire
         {
             // Close the distance this step: hunters cut across country.
             VehicleKind? v = Slowest(a, a.TravelMode);
-            double sp = (v == null ? Vehicles.WalkSpeed : (a.TravelMode == Mode.Land ? (v.Speed + v.OffRoad) * 0.5 : v.Speed)) * Step;
+            double sp = (v == null ? Vehicles.WalkSpeed : (a.TravelMode == Mode.Land ? (v.Speed + v.OffRoad) * 0.5 : v.Speed)) * Pace * Step;
             double d = WorldMap.Dist(a.X, a.Y, b.X, b.Y);
             if (d <= ContactRange + sp)
             {

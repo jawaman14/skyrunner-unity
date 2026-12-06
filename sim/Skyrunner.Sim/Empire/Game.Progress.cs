@@ -12,7 +12,7 @@ namespace Skyrunner.Sim.Empire
     {
         public static readonly string[] Prologue =
         {
-            "Rafa: \"Pick up 200 lb of grass from the growers at Finca Morales, up on the plain, and bring it to Warehouse 7 on the docks. Take cash from the safe if you need it.\"",
+            "Rafa: \"Pick up 200 lb of grass from the growers at Finca Morales, up on the plain, and bring it to Warehouse 7 by the old port. Take cash from the safe if you need it.\"",
             "Rafa: \"Now sell 100 lb on the street in San Telmo Centro. Mind the patrols.\"",
             "Rafa: \"Bring $3,000 home to the club's safe. Then we talk about real work.\"",
         };
@@ -30,6 +30,14 @@ namespace Skyrunner.Sim.Empire
         }
 
         private long Base(string key) => Counter("base:" + key);
+
+        /// <summary>Settles what a command may have finished (a prologue step, a weekly goal) without moving time.</summary>
+        public void Settle()
+        {
+            CheckPrologue();
+            if (Phase == Phase.Boss)
+                UpdateGoals();
+        }
 
         private void CheckPrologue()
         {
@@ -79,6 +87,14 @@ namespace Skyrunner.Sim.Empire
             };
             People.Add(lalo);
             po.Succession.Insert(0, lalo.Id);
+            // Rafa's old driver stays on at the club: a second lieutenant to send out, and second in line.
+            var tino = new Person
+            {
+                Id = NewId("p"), Name = "Tino Reyes", Org = Orgs.Player, Leadership = 1, Tactics = 1, Trade = 2, Stealth = 3,
+                Wage = 110, Loyalty = 0.9, Party = "hq",
+            };
+            People.Add(tino);
+            po.Succession.Insert(1, tino.Id);
             foreach (StashState st in Stashes)
             {
                 if (st.Owner != Orgs.Player)
@@ -98,7 +114,7 @@ namespace Skyrunner.Sim.Empire
             Phase = Phase.Boss;
             Log(EventKind.Story, "Shots outside the Club Tropicana. Los Cuervos killed Rafa on his own doorstep.", true);
             Log(EventKind.Story, "Half the stock is gone and a quarter of the safe went with the killers. The seat is yours, boss.", true);
-            Log(EventKind.Story, "Lalo Duarte, your oldest friend, rides with you now. Buy fronts, send lieutenants out, take the districts. Los Cuervos owe you blood.", true);
+            Log(EventKind.Story, "Lalo Duarte, your oldest friend, rides with you now, and Tino Reyes, Rafa's driver, waits at the club. Buy fronts, send lieutenants out, take the districts. Los Cuervos owe you blood.", true);
             NewWeek();
         }
 

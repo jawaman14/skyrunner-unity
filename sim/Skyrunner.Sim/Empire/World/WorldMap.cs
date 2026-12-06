@@ -49,7 +49,9 @@ namespace Skyrunner.Sim.Empire
     /// </summary>
     public sealed class WorldMap
     {
+        /// <summary>The island's square, in metres: world coordinates run from -Half to +Half on both axes.</summary>
         public const double Size = 32000;
+        public const double Half = Size / 2;
         public readonly List<District> Districts = new List<District>();
         public readonly List<Site> Sites = new List<Site>();
         public readonly List<(double x, double y)> Nodes = new List<(double x, double y)>();

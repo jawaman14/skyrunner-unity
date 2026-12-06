@@ -11,6 +11,18 @@ namespace Skyrunner.Sim.Empire
     {
         // ---------------------------------------------------------------- helpers every command uses
 
+        /// <summary>
+        /// The strategic map's pace: parties cover ground at this share of their real speed, so the island plays bigger,
+        /// as Mount &amp; Blade's map does, and a crossing takes the hours a day's books are measured against.
+        /// </summary>
+        public const double Pace = 0.3;
+
+        public static string TravelTime(double seconds)
+        {
+            long min = Gd.Ceili(seconds / 60);
+            return min < 60 ? min + " min" : (min / 60) + " h " + (min % 60) + " min";
+        }
+
         public long Cash(Party p) => Ledger.Balance(Ledger.Party(p.Id));
         public long Cargo(Party p) => Stock.Weight(Ledger.Party(p.Id));
         public long Carrying(Party p, string good) => Stock.Get(Ledger.Party(p.Id), good);
@@ -180,14 +192,22 @@ namespace Skyrunner.Sim.Empire
                 p.PathIndex = 0;
                 p.Dest = siteId;
                 p.TravelMode = mode;
-                p.Speed = v?.Speed ?? Vehicles.WalkSpeed;
+                // The route's average speed (roads fast, tracks slow), so the journey takes the time it was quoted.
+                double length = 0, px = p.X, py = p.Y;
+                foreach (var (qx, qy) in p.Path)
+                {
+                    length += WorldMap.Dist(px, py, qx, qy);
+                    px = qx;
+                    py = qy;
+                }
+                p.Speed = route.Value.seconds > 0 && length > 0 ? length / route.Value.seconds : v?.Speed ?? Vehicles.WalkSpeed;
                 p.State = PartyState.Moving;
                 p.At = "";
                 if (!keepOrder)
                     p.Order = new Order { Kind = OrderKind.Move, Target = siteId };
                 if (mode == Mode.Air)
                     RadarCheck(p, here!, dest);
-                return Result.Done("travelling by " + ModeName(mode) + ", about " + Gd.Ceili(route.Value.seconds / 60) + " min");
+                return Result.Done("travelling by " + ModeName(mode) + ", about " + TravelTime(route.Value.seconds / Pace));
             }
             return Result.No(why.Length > 0 ? why : "no way to get there");
         }
