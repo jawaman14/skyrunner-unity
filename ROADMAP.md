@@ -13,7 +13,8 @@ retired. The engine semantics already ported (`Gd/`, `Util/`, 36 tests) stay as 
 
 - **Done:** the foundations (D-113: `sim/`, CI, the `godot/` submodule, the `Gd` and `Util` helpers matched to the engine).
 - **Done:** E1, the empire sim (#5). E2, the text shell and the console client.
-- **In progress:** the Unity project (U1).
+- **Done here, waiting on the owner's PC:** U1, the Unity project. It compiles against the editor's assemblies, in CI too;
+  the owner opens it, runs Skyrunner > Build Scenes and plays (`unity/README.md`).
 
 ## The slices
 
@@ -21,7 +22,7 @@ retired. The engine semantics already ported (`Gd/`, `Util/`, 36 tests) stay as 
 |---|---|---|
 | E1 | **Done (#5).** **The empire sim:** ledger, inventory, streams, the map and travel graph, parties, trade, stashes and dealers, detection and encounters, auto-resolve battles, recruiting, lieutenants and their orders, the books (wages, upkeep, fronts, laundering with a float, tribute), heat, patrols and raids, org AI on the same commands, the prologue and takeover, weekly goals, renown, succession and endings, and versioned saves | `EmpireTests`: the books balance after a 30-day soak, the same seed gives the same game, a save mid-day plus two days equals two days straight, a newer save is refused, every refusal has a reason, the prologue plays through, a front launders, fights have a winner, a lieutenant's supply run completes |
 | E2 | **Done.** **The console client** (`sim/Skyrunner.Play`): an ASCII map, menus as text commands, time that runs until arrival or an event, encounter prompts, save and load, and `--script` | `ShellTests`: the prologue played through the shell to the takeover, a lieutenant mustered and sent on a supply run, refusals with reasons, saves through the shell, the map |
-| U1 | **The Unity project** (`unity/`, 6000.3.30f1, URP): `Skyrunner.Sim` as a local package, and a map built from the district polygons with roads, sites and party tokens. It adds an RTS camera, click to move, IMGUI panels (party, place, encounter, empire, save and load), an editor data import and a scene builder, and `BuildPlayer.Build` for batch builds | `tools/unity_compile_check.sh`: the scripts compile against the editor's own assemblies with 0 warnings; the owner opens it and plays |
+| U1 | **Built; the owner's play test is next.** **The Unity project** (`unity/`, 6000.3.30f1, URP): `Skyrunner.Sim` as a local package, and a map built from the district polygons with roads, sites and party tokens. It adds an RTS camera, click to move, IMGUI panels (party, place, encounter, empire, save and load), an editor data import and a scene builder, and `BuildPlayer.Build` for batch builds | `tools/unity_compile_check.sh`: the scripts compile against the editor's own assemblies with 0 warnings; the owner opens it and plays |
 | U2 | **GameCI:** a workflow that builds the Windows and Linux players, and is skipped while there is no `UNITY_LICENSE` secret | a player build artifact on a PR |
 | E3 | **Balance pass:** seeds over 60 days with the AI only, plus scripted players. Measure the income curve, how often each org falls, raids per week and time to the first ending; tune the tables | a balance report in the PR body |
 | U3 | **The look:** terrain from the baked heights, district shading by control, period props at the sites, day and night | screenshots from the owner's PC |

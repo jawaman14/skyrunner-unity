@@ -1,0 +1,19 @@
+{
+    "name": "Skyrunner.Client.Editor",
+    "rootNamespace": "Skyrunner.Client.Editor",
+    "references": [
+        "Skyrunner.Client",
+        "Skyrunner.Sim"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -2,6 +2,9 @@
 sim/**/bin/
 sim/**/obj/
 sim/**/TestResults/
+sim/artifacts/
+# Unity writes .meta files into the local sim package; its assembly is referenced by name, so they need not be kept
+sim/**/*.meta
 
 # Unity's generated folders (unity/, once the project exists)
 unity/[Ll]ibrary/
@@ -15,6 +18,9 @@ unity/[Mm]emoryCaptures/
 unity/*.csproj
 unity/*.sln
 unity/*.slnx
+# the map data, copied from godot/ by Skyrunner > Import Data (Editor/DataImport.cs)
+unity/Assets/StreamingAssets/
+unity/Assets/StreamingAssets.meta
 
 # editors
 .vs/
