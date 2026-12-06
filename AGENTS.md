@@ -34,6 +34,7 @@ dotnet run -c Release --project sim/Skyrunner.MapGen   # regenerate data/maps/fo
 dotnet run --project sim/Skyrunner.Lab -c Release -- run --seeds 1-12 --days 60   # the headless soak report (tools/tune/README.md)
 python3 tools/tune/tune.py --study <name> --trials 150   # the Optuna balance search over the lab (tools/tune/requirements.txt)
 UNITY_EDITOR_DATA=<editor>/Editor/Data tools/unity_compile_check.sh   # the Unity scripts against the editor's assemblies
+python3 tools/assets/fetch_assets.py           # the CC0 textures and sky the look uses (gitignored, unity/Assets/Skyrunner/External)
 ```
 
 The Unity editor can't run in a cloud session (it needs a licence). `tools/unity_compile_check.sh` is the check there,

@@ -10,6 +10,9 @@ Unity 6.3 LTS (6000.3.30f1), URP. The game itself is the `Skyrunner.Sim` package
    `git submodule update --init --depth 1`.
 2. Menu **Skyrunner > Build Scenes**. This copies the map data from `godot/` into `Assets/StreamingAssets/`, sets up URP,
    and writes `Assets/Scenes/Main.unity` and the build settings.
+   For the new island and the realistic look (U3b), first fetch the CC0 textures and the sky (about 30 MB, from Poly
+   Haven, into the gitignored `Assets/Skyrunner/External/`): `python3 tools/assets/fetch_assets.py` from the repository
+   root, then **Skyrunner > Build Scenes (Isla Fortuna)**. Without them the ground is painted in plain palette colours.
 3. Open `Assets/Scenes/Main.unity` and press **Play**.
 4. Menu **Skyrunner > Build Player (current platform)** writes `Builds/<target>/`. In batch mode:
    `Unity -batchmode -quit -projectPath unity -buildTarget StandaloneWindows64 -executeMethod Skyrunner.Client.Editor.BuildPlayer.Build`
@@ -34,8 +37,11 @@ Unity 6.3 LTS (6000.3.30f1), URP. The game itself is the `Skyrunner.Sim` package
 
 ```
 Assets/Skyrunner/Runtime/   GameRunner (the sim in real time), MapView (districts, sea, roads, sites, party tokens),
-                            RtsCamera, Hud (the IMGUI interface)
-Assets/Skyrunner/Editor/    DataImport, SceneBuilder, BuildPlayer
+                            TerrainView (the ground and the sea from heights.r16), DayNight (sun, sky and haze by the
+                            game's hour), RtsCamera, Hud (the IMGUI interface)
+Assets/Skyrunner/Editor/    DataImport, SceneBuilder (also the terrain layers, sky, water and post-processing),
+                            ExternalAssetImport (import settings for the fetched textures), BuildPlayer
+Assets/Skyrunner/External/  the fetched CC0 assets (gitignored; tools/assets/manifest.json names them)
 Packages/manifest.json      URP 17.3 and the local sim package
 ```
 

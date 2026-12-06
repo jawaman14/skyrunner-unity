@@ -1,0 +1,74 @@
+{
+  "note": "CC0 assets the Unity client uses, fetched by tools/assets/fetch_assets.py into unity/Assets/Skyrunner/External/ (gitignored: this repository is public and keeps no third-party binaries). Every entry is CC0 from Poly Haven (https://polyhaven.com/license). Add an entry here and a row in THIRD_PARTY.md together. tint multiplies a texture's colour (TerrainLayer.diffuseRemapMax), to bring a photo into the period palette.",
+  "dir": "unity/Assets/Skyrunner/External",
+  "textures": [
+    {
+      "id": "aerial_beach_01",
+      "role": "terrain.sand",
+      "res": "2k",
+      "maps": [
+        "Diffuse",
+        "nor_gl"
+      ],
+      "tile_m": 120,
+      "tint": [
+        1.05,
+        1.0,
+        0.9
+      ]
+    },
+    {
+      "id": "forrest_ground_01",
+      "role": "terrain.grass",
+      "res": "2k",
+      "maps": [
+        "Diffuse",
+        "nor_gl"
+      ],
+      "tile_m": 60,
+      "tint": [
+        0.72,
+        0.92,
+        0.55
+      ]
+    },
+    {
+      "id": "dry_ground_rocks",
+      "role": "terrain.dry",
+      "res": "2k",
+      "maps": [
+        "Diffuse",
+        "nor_gl"
+      ],
+      "tile_m": 60,
+      "tint": [
+        1.0,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "rock_ground",
+      "role": "terrain.rock",
+      "res": "2k",
+      "maps": [
+        "Diffuse",
+        "nor_gl"
+      ],
+      "tile_m": 80,
+      "tint": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  ],
+  "hdris": [
+    {
+      "id": "kloofendal_48d_partly_cloudy_puresky",
+      "role": "sky.day",
+      "res": "2k",
+      "format": "hdr"
+    }
+  ]
+}

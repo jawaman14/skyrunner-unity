@@ -32,3 +32,6 @@ unity/Assets/StreamingAssets.meta
 # the tuner's studies and results (tools/tune/tune.py)
 tools/tune/out/
 __pycache__/
+# third-party assets fetched by tools/assets/fetch_assets.py (CC0, but this repository keeps no third-party binaries)
+unity/Assets/Skyrunner/External/
+unity/Assets/Skyrunner/External.meta
