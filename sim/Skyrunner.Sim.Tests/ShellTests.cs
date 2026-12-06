@@ -53,7 +53,7 @@ namespace Skyrunner.Sim.Tests
             Assert.That(Do(sh, "hqrecruit kid 2", t), Does.StartWith("ok"), string.Join("\n", t));
             Assert.That(Do(sh, "muster tino 3", t), Does.StartWith("ok"), string.Join("\n", t));
             string id = g.Parties.Find(p => p.Org == Orgs.Player && p.Leader != g.PlayerPerson)!.Id;
-            Assert.That(Do(sh, "send " + id + " supply finca w7 grass 100", t), Does.StartWith("ok"), string.Join("\n", t));
+            Assert.That(Do(sh, "send " + id + " supply finca barn grass 100", t), Does.StartWith("ok"), string.Join("\n", t));
             Do(sh, "wait 48", t);
             Assert.That(g.T, Is.GreaterThanOrEqualTo(2 * Game.Day), string.Join("\n", t));
             EmpireTests.AssertBooks(g);

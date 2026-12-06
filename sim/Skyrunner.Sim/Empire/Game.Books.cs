@@ -38,8 +38,9 @@ namespace Skyrunner.Sim.Empire
             o.Heat = Gd.Clampf(o.Heat + by, 0, 100);
         }
 
+        // Tier names per D-121: "Kingpin" is kept for the ending.
         public static readonly double[] RenownTiers = { 0, 60, 180, 450, 1000 };
-        public static readonly string[] RenownNames = { "Nobody", "Runner", "Known", "Feared", "Kingpin" };
+        public static readonly string[] RenownNames = { "Nobody", "A name on the street", "Known", "Feared", "A legend" };
 
         public static int RenownTier(double renown)
         {
@@ -59,7 +60,7 @@ namespace Skyrunner.Sim.Empire
             o.Renown = Math.Max(0, o.Renown + by);
             int after = RenownTier(o.Renown);
             if (after > before && org == Orgs.Player)
-                Log(EventKind.Goal, "Your name is getting around: " + RenownNames[after] + ". Bigger crews, better men and more attention.", true);
+                Log(EventKind.Goal, "Your name is getting around: " + RenownNames[after] + ". Bigger crews and better men.", true);
         }
 
         // ---------------------------------------------------------------- every hour
