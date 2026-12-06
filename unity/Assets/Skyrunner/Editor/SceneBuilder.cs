@@ -79,11 +79,13 @@ namespace Skyrunner.Client.Editor
                 var asset = (RenderPipelineAsset)create!.Invoke(null, new object[] { data })!;
                 AssetDatabase.CreateAsset(asset, SettingsDir + "/URP.asset");
                 GraphicsSettings.defaultRenderPipeline = asset;
+                int level = QualitySettings.GetQualityLevel();
                 for (int i = 0; i < QualitySettings.names.Length; i++)
                 {
                     QualitySettings.SetQualityLevel(i, false);
                     QualitySettings.renderPipeline = asset;
                 }
+                QualitySettings.SetQualityLevel(level, false);
                 AssetDatabase.SaveAssets();
             }
             catch (Exception e)
