@@ -34,7 +34,8 @@ names). Grisu2 is MIT-licensed (Florian Loitsch, by way of nlohmann/json); its n
 
 `Py` is the GDScript's, not CPython's: where the GDScript differs from Python (`PyMath.Repr` writes 10.0 as `1e+01`), so does the port. Its float literals go through `Gd.ToFloat`, as GDScript's do.
 
-Next (the Unity version's `ROADMAP.md`, A4 and A5): the trace exporter and its reader.
+Since D-116 the game itself is `Empire/`, a fresh design rather than a transliteration ([DESIGN.md](../DESIGN.md)); the
+helpers above stay as its tools. The rules below still hold for the helpers themselves.
 
 ## Rules for the port
 

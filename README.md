@@ -1,10 +1,8 @@
 # Skyrunner on Unity
 
-The Unity version of Skyrunner: the simulation ported to plain C# and proved seed for seed against the Godot game, and a
-Unity URP project that draws it (owner decisions D-111 and D-113). The Godot game,
-[jawaman14/skyrunner](https://github.com/jawaman14/skyrunner), stays the reference until cutover. The plan, its phases
-and gates are in its [docs/UNITY_PORT.md](https://github.com/jawaman14/skyrunner/blob/main/docs/UNITY_PORT.md). This
-repository's work queue, slice by slice, is [ROADMAP.md](ROADMAP.md).
+The Unity version of Skyrunner: a focused empire game in the manner of Mount & Blade (D-116). The simulation is plain
+C#, and a Unity URP project draws it (owner decisions D-111, D-113 and D-116). [DESIGN.md](DESIGN.md) describes the game. The Godot game,
+[jawaman14/skyrunner](https://github.com/jawaman14/skyrunner), stays the reference for the design, the numbers and the map data. This repository's work queue, slice by slice, is [ROADMAP.md](ROADMAP.md).
 
 ## Layout
 
