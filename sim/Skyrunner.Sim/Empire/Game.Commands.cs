@@ -676,7 +676,7 @@ namespace Skyrunner.Sim.Empire
             Site? s = Here(p);
             if (!OwnStore(actor, s))
                 return Result.No("men guard your stashes and your headquarters");
-            int[] pool = s!.Kind == SiteKind.Hq ? Org(actor).Garrison : Stash(s.Id)!.Guards;
+            int[] pool = IsHq(s!) ? Org(actor).Garrison : Stash(s!.Id)!.Guards;
             for (int t = 0; t < Tiers.Count; t++)
             {
                 if (troops[t] > p.Troops[t] || -troops[t] > pool[t])

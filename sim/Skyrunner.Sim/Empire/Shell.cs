@@ -372,7 +372,7 @@ namespace Skyrunner.Sim.Empire
                 }
                 sb.Append('\n');
             }
-            if (s.Kind == SiteKind.Hq && Game.OwnerOfHq(s.Id) == Me)
+            if (Game.OwnerOfHq(s.Id) == Me)
             {
                 OrgState o = Game.PlayerOrg;
                 sb.Append("  HQ: safe ").Append(Game.Money(Game.Ledger.Balance(Ledger.Dirty(Me))))
