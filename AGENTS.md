@@ -29,7 +29,8 @@ Human gates stay the owner's: "is the look worth it?" (now after the sim), the p
 ```
 git submodule update --init --depth 1        # once per clone, and after a pin bump
 dotnet test sim/Skyrunner.Sim.sln            # the sim's suite (.NET 10 SDK, global.json); seconds
-dotnet run --project sim/Skyrunner.Play      # the console client; --script <file|-> for a scripted playtest
+dotnet run --project sim/Skyrunner.Play      # the console client; --script <file|-> for a scripted playtest; --map fortuna
+dotnet run -c Release --project sim/Skyrunner.MapGen   # regenerate data/maps/fortuna (deterministic; commit the result)
 UNITY_EDITOR_DATA=<editor>/Editor/Data tools/unity_compile_check.sh   # the Unity scripts against the editor's assemblies
 ```
 
@@ -71,6 +72,8 @@ the rules: every action goes through `Game` or `Shell` commands.
   order (`godot/AGENTS.md`, Layout).
 - `sim/Skyrunner.Sim.Tests/`: NUnit, one file per system, plus `Repo` for paths and `SimPurityTests`.
 - `sim/Skyrunner.Play/`: the console client, over `Empire/Shell.cs`.
+- `sim/Skyrunner.MapGen/`: the map generator (a tool on .NET 10, never in the player). `data/maps/<id>/`: its output, a map
+  folder `WorldMap.LoadDir` reads. Costa Brava, the test map, stays in `godot/data/maps/costa_brava`.
 - `unity/`: the Unity 6.3 project (URP). `Skyrunner.Sim` is a local package (`package.json`, `Skyrunner.Sim.asmdef` and
   `csc.rsp` in `sim/Skyrunner.Sim/`; build output goes to `sim/artifacts/` so Unity never sees `obj/`). Runtime and editor
   scripts are under `unity/Assets/Skyrunner/`.

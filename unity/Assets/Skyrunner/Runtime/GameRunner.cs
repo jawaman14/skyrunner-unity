@@ -16,6 +16,8 @@ namespace Skyrunner.Client
 
         public int seed = 1;
         public int speedIndex = 1;
+        /// <summary>The map folder: costa_brava (the Godot repo's approved layout, the test map) or fortuna (data/maps/fortuna).</summary>
+        public string mapId = "costa_brava";
 
         public WorldMap? Map { get; private set; }
         public Game? Game => Shell?.Game;
@@ -33,29 +35,34 @@ namespace Skyrunner.Client
         {
             try
             {
-                string dir = DataDir();
-                Map = WorldMap.Load(File.ReadAllText(Path.Combine(dir, "districts.json")),
-                    File.ReadAllText(Path.Combine(dir, "strips.json")), File.ReadAllText(Path.Combine(dir, "roads_plan.json")));
+                string dir = DataDir(mapId);
+                Map = WorldMap.LoadDir(f => File.Exists(Path.Combine(dir, f)) ? File.ReadAllText(Path.Combine(dir, f)) : null);
                 NewGame(seed);
             }
             catch (Exception e)
             {
                 LoadError = "Can't load the map data: " + e.Message +
-                            "\nIn the editor, run Skyrunner > Import Data (it copies godot/data/maps/costa_brava into StreamingAssets).";
+                            "\nIn the editor, run Skyrunner > Import Data (it copies the maps into StreamingAssets).";
                 Debug.LogError(LoadError);
             }
         }
 
-        /// <summary>The map data: StreamingAssets in a player, or the godot/ submodule when running in the editor.</summary>
-        public static string DataDir()
+        /// <summary>
+        /// A map's folder: StreamingAssets in a player, or in the editor the repository's data/maps (generated maps) or
+        /// the godot/ submodule's data/maps (Costa Brava).
+        /// </summary>
+        public static string DataDir(string mapId)
         {
-            string dir = Path.Combine(Application.streamingAssetsPath, "costa_brava");
-            if (File.Exists(Path.Combine(dir, "districts.json")))
-                return dir;
-            string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "godot", "data", "maps", "costa_brava"));
-            if (File.Exists(Path.Combine(repo, "districts.json")))
-                return repo;
-            throw new FileNotFoundException("no districts.json in " + dir + " or " + repo);
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            string[] dirs =
+            {
+                Path.Combine(Application.streamingAssetsPath, mapId), Path.Combine(root, "data", "maps", mapId),
+                Path.Combine(root, "godot", "data", "maps", mapId),
+            };
+            foreach (string dir in dirs)
+                if (File.Exists(Path.Combine(dir, "districts.json")))
+                    return dir;
+            throw new FileNotFoundException("no districts.json for the map " + mapId + " in " + string.Join(", ", dirs));
         }
 
         public void NewGame(int newSeed)

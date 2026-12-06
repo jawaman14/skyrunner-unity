@@ -8,10 +8,10 @@ namespace Skyrunner.Sim.Empire
     {
         public static readonly (string id, string text, string district, string good, double mul, int days)[] Calendar =
         {
-            ("carnival", "Carnival in San Telmo Centro: the streets want everything", "D1", "", 1.7, 3),
-            ("tourists", "Tourist season on Airport Coast: the hotels are full", "D4", "", 1.5, 4),
-            ("fiesta", "The Valle Verde fiesta", "D6", "", 1.6, 2),
-            ("fleet", "The fishing fleet is in at the Docks", "D3", "grass", 1.8, 3),
+            ("carnival", "Carnival in {d}: the streets want everything", "D1", "", 1.7, 3),
+            ("tourists", "Tourist season in {d}: the hotels are full", "D4", "", 1.5, 4),
+            ("fiesta", "The {d} fiesta", "D6", "", 1.6, 2),
+            ("fleet", "The fishing fleet is in at {d}", "D3", "grass", 1.8, 3),
             ("drought", "Dry streets: a seizure up north has the whole island short of cocaine", "", "coke", 1.6, 4),
             ("crackdown", "A task-force crackdown: every case moves faster", "", "", 1.0, 3),
         };
@@ -369,7 +369,11 @@ namespace Skyrunner.Sim.Empire
             EventId = e.id;
             EventDistrict = e.district;
             EventUntil = T + e.days * Day;
-            Log(EventKind.Info, "News: " + e.text + " (" + e.days + " days).", true);
+            // The place names come from the map, so the news reads right on any island.
+            string text = e.district.Length > 0 && Map.Districts.Exists(d => d.Id == e.district)
+                ? e.text.Replace("{d}", Map.District(e.district).Name) : e.text.Replace("{d}", "town");
+            text = Places(text);
+            Log(EventKind.Info, "News: " + text + " (" + e.days + " days).", true);
         }
 
         private void CheckLoans()
@@ -406,6 +410,12 @@ namespace Skyrunner.Sim.Empire
 
         // ---------------------------------------------------------------- property by phone (open to everyone)
 
+        private string HangarName()
+        {
+            string id = "s-" + Sites.HangarStrip.ToLowerInvariant();
+            return Map.HasSite(id) ? Map.Site(id).Name : "the airport";
+        }
+
         /// <summary>Orders a vehicle delivered to the headquarters' garage, from the bank, at a tenth more.</summary>
         public Result OrderVehicle(string actor, string kind)
         {
@@ -415,7 +425,7 @@ namespace Skyrunner.Sim.Empire
             OrgState o = Org(actor);
             Site hq = Site(o.Hq);
             if (v.Mode == Mode.Air)
-                return Result.No("aircraft are bought at the hangar at San Telmo Intl");
+                return Result.No("aircraft are bought at the hangar at " + HangarName());
             if (v.Mode == Mode.Sea && !hq.Def.Coastal)
                 return Result.No("your headquarters has no water");
             long price = v.Price * 11 / 10;

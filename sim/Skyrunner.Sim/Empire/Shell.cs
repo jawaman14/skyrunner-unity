@@ -443,16 +443,17 @@ namespace Skyrunner.Sim.Empire
         {
             const int cols = 64, rows = 32;
             var grid = new char[rows, cols];
-            double cw = WorldMap.Size / cols, ch = WorldMap.Size / rows;
+            // Row 0 is the north edge, as the map is drawn everywhere else.
+            double half = _map.Half, cw = _map.Size / cols, ch = _map.Size / rows;
             for (int r = 0; r < rows; r++)
                 for (int c = 0; c < cols; c++)
                 {
-                    District? d = _map.DistrictAt(-WorldMap.Half + (c + 0.5) * cw, -WorldMap.Half + (r + 0.5) * ch);
+                    District? d = _map.DistrictAt(-half + (c + 0.5) * cw, half - (r + 0.5) * ch);
                     grid[r, c] = d == null ? '~' : DistrictChar(d);
                 }
             void Put(double x, double y, char ch2)
             {
-                int c = (int)Gd.Clampi(Gd.Floori((x + WorldMap.Half) / cw), 0, cols - 1), r = (int)Gd.Clampi(Gd.Floori((y + WorldMap.Half) / ch), 0, rows - 1);
+                int c = (int)Gd.Clampi(Gd.Floori((x + half) / cw), 0, cols - 1), r = (int)Gd.Clampi(Gd.Floori((half - y) / ch), 0, rows - 1);
                 grid[r, c] = ch2;
             }
             foreach (Site s in _map.Sites)

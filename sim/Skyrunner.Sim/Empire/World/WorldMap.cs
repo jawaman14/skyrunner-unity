@@ -13,6 +13,8 @@ namespace Skyrunner.Sim.Empire
         /// <summary>Reached only by sea or air (Cayo Largo).</summary>
         public bool Island;
         public bool Urban;
+        /// <summary>Has a street market (a town, its recruits and its businesses).</summary>
+        public bool Market;
     }
 
     public sealed class Site
@@ -42,16 +44,20 @@ namespace Skyrunner.Sim.Empire
     }
 
     /// <summary>
-    /// The island: the thirteen districts and the authored strips and roads of the approved 32 km layout
-    /// (godot/data/maps/costa_brava: districts.json, strips.json, roads_plan.json), the game's sites on top, and a travel
-    /// graph for each way of moving: roads and tracks and short cross-country hops on land, open water between coastal
-    /// places, and direct legs between strips in the air.
+    /// The island: its districts, strips and roads (districts.json, strips.json, roads_plan.json: Costa Brava's approved
+    /// 32 km layout in godot/data/maps/costa_brava, or a generated map in data/maps), the game's sites on top (sites.json
+    /// when the map has one, else Costa Brava's in Tables.cs), and a travel graph for each way of moving: roads and tracks
+    /// and short cross-country hops on land, open water between coastal places, and direct legs between strips in the air.
     /// </summary>
     public sealed class WorldMap
     {
-        /// <summary>The island's square, in metres: world coordinates run from -Half to +Half on both axes.</summary>
-        public const double Size = 32000;
-        public const double Half = Size / 2;
+        /// <summary>Costa Brava's square, the size when districts.json does not give one.</summary>
+        public const double DefaultSize = 32000;
+        /// <summary>The map's square, in metres: world coordinates run from -Half to +Half on both axes.</summary>
+        public double Size { get; private set; } = DefaultSize;
+        public double Half => Size / 2;
+        /// <summary>The map's name (districts.json map_name), Costa Brava when it has none.</summary>
+        public string Name { get; private set; } = "Costa Brava";
         public readonly List<District> Districts = new List<District>();
         public readonly List<Site> Sites = new List<Site>();
         public readonly List<(double x, double y)> Nodes = new List<(double x, double y)>();
@@ -61,19 +67,34 @@ namespace Skyrunner.Sim.Empire
         private readonly Dictionary<string, Site> _site = new Dictionary<string, Site>(StringComparer.Ordinal);
         private readonly List<List<int>> _adj = new List<List<int>>();
 
-        /// <summary>Districts reached only by sea or air.</summary>
+        /// <summary>Costa Brava's flags, used when districts.json does not carry urban, island and market itself.</summary>
         public static readonly string[] IslandDistricts = { "D13" };
         public static readonly string[] UrbanDistricts = { "D1", "D2", "D3", "D4", "D8" };
+        public static readonly string[] MarketDistricts = { "D1", "D2", "D3", "D4", "D6", "D8", "D12", "D13" };
 
         public Site Site(string id) => _site[id];
         public bool HasSite(string id) => _site.ContainsKey(id);
         public District District(string id) => Districts.Find(d => d.Id == id) ?? throw new ArgumentException("no district " + id);
 
-        /// <summary>Builds the map from the three JSON files' text.</summary>
-        public static WorldMap Load(string districtsJson, string stripsJson, string roadsJson)
+        /// <summary>
+        /// Builds the map from a map folder: districts.json, strips.json and roads_plan.json, and sites.json when there
+        /// is one. <paramref name="read"/> returns a file's text, or null when it is missing.
+        /// </summary>
+        public static WorldMap LoadDir(Func<string, string?> read)
+        {
+            string Need(string f) => read(f) ?? throw new ArgumentException("the map has no " + f);
+            return Load(Need("districts.json"), Need("strips.json"), Need("roads_plan.json"), read("sites.json"));
+        }
+
+        /// <summary>Builds the map from the JSON files' text; without sites.json, Costa Brava's sites (Tables.cs).</summary>
+        public static WorldMap Load(string districtsJson, string stripsJson, string roadsJson, string? sitesJson = null)
         {
             var map = new WorldMap();
             var dj = (GdDict)GdJson.Parse(districtsJson)!;
+            if (dj.Get("size") is double size && size > 0)
+                map.Size = size;
+            if (dj.Get("map_name") is string mapName && mapName.Length > 0)
+                map.Name = mapName;
             foreach (object? o in (List<object?>)dj["districts"]!)
             {
                 var d = (GdDict)o!;
@@ -84,12 +105,13 @@ namespace Skyrunner.Sim.Empire
                     dist.Polygon.Add(((double)xy[0]!, (double)xy[1]!));
                 }
                 (dist.Cx, dist.Cy) = Centroid(dist.Polygon);
-                dist.Island = Array.IndexOf(IslandDistricts, dist.Id) >= 0;
-                dist.Urban = Array.IndexOf(UrbanDistricts, dist.Id) >= 0;
+                dist.Island = d.Get("island") is bool isl ? isl : Array.IndexOf(IslandDistricts, dist.Id) >= 0;
+                dist.Urban = d.Get("urban") is bool urb ? urb : Array.IndexOf(UrbanDistricts, dist.Id) >= 0;
+                dist.Market = d.Get("market") is bool mkt ? mkt : Array.IndexOf(MarketDistricts, dist.Id) >= 0;
                 map.Districts.Add(dist);
             }
 
-            foreach (SiteDef def in Empire.Sites.Fixed)
+            foreach (SiteDef def in sitesJson != null ? ReadSites(sitesJson).ToArray() : Empire.Sites.Fixed)
                 map.AddSite(new Site { Def = def });
 
             var sj = (GdDict)GdJson.Parse(stripsJson)!;
@@ -126,6 +148,37 @@ namespace Skyrunner.Sim.Empire
 
             map.BuildGraph();
             return map;
+        }
+
+        /// <summary>The sites of a generated map (sites.json): the same fields as Tables.cs's SiteDef, snake_case.</summary>
+        public static List<SiteDef> ReadSites(string json)
+        {
+            var list = new List<SiteDef>();
+            var root = (GdDict)GdJson.Parse(json)!;
+            string[] Strs(object? v)
+            {
+                if (!(v is List<object?> l))
+                    return Array.Empty<string>();
+                var a = new string[l.Count];
+                for (int i = 0; i < l.Count; i++)
+                    a[i] = (string)l[i]!;
+                return a;
+            }
+            foreach (object? o in (List<object?>)root["sites"]!)
+            {
+                var d = (GdDict)o!;
+                string kind = (string)d["kind"]!;
+                if (!Enum.TryParse(kind, true, out SiteKind k) || k == SiteKind.Strip)
+                    throw new ArgumentException("sites.json: bad kind " + kind + " for " + d["id"]);
+                list.Add(new SiteDef
+                {
+                    Id = (string)d["id"]!, Name = (string)d["name"]!, Kind = k, X = (double)d["x"]!, Y = (double)d["y"]!,
+                    Owner = d.Get("owner") as string ?? "", Coastal = d.Get("coastal") is bool c && c, Ref = d.Get("ref") as string ?? "",
+                    Sells = Strs(d.Get("sells")), PriceMul = d.Get("price_mul") is double pm ? pm : 1.0, Shops = Strs(d.Get("shops")),
+                    Cap = d.Get("cap") is double cap ? (long)cap : 0, Upkeep = d.Get("upkeep") is double up ? (long)up : 0,
+                });
+            }
+            return list;
         }
 
         private void AddSite(Site s)

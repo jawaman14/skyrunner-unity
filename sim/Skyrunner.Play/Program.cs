@@ -8,8 +8,10 @@ namespace Skyrunner.Play
     /// <summary>
     /// The console client: the whole game through <see cref="Shell"/>'s text commands.
     /// <code>
-    /// dotnet run --project sim/Skyrunner.Play -- [--seed N] [--script file|-] [--saves dir] [--data dir]
+    /// dotnet run --project sim/Skyrunner.Play -- [--seed N] [--script file|-] [--saves dir] [--map id | --data dir]
     /// </code>
+    /// --map picks a map folder by name: costa_brava (the default, the Godot repo's approved layout) or fortuna (the
+    /// generated island in data/maps/fortuna); --data names any map folder directly.
     /// With --script, the commands come from the file (or stdin for -), one per line, and each is echoed with its answer.
     /// </summary>
     public static class Program
@@ -20,6 +22,7 @@ namespace Skyrunner.Play
             string? script = null;
             string saves = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "skyrunner", "saves");
             string? data = null;
+            string mapId = "costa_brava";
             for (int i = 0; i < args.Length; i++)
             {
                 string a = args[i];
@@ -30,24 +33,24 @@ namespace Skyrunner.Play
                     case "--script": script = Next(); break;
                     case "--saves": saves = Next(); break;
                     case "--data": data = Next(); break;
+                    case "--map": mapId = Next(); break;
                     case "-h":
                     case "--help":
-                        Console.WriteLine("skyrunner [--seed N] [--script file|-] [--saves dir] [--data dir]\n\n" + Shell.Help);
+                        Console.WriteLine("skyrunner [--seed N] [--script file|-] [--saves dir] [--map costa_brava|fortuna | --data dir]\n\n" + Shell.Help);
                         return 0;
                     default:
                         Console.Error.WriteLine("unknown argument " + a);
                         return 2;
                 }
             }
-            string? dir = data ?? FindData();
+            string? dir = data ?? FindData(mapId);
             if (dir == null)
             {
-                Console.Error.WriteLine("Can't find the map data (godot/data/maps/costa_brava). Run from the repository, " +
-                                        "after `git submodule update --init --depth 1`, or pass --data <dir>.");
+                Console.Error.WriteLine("Can't find the map data (data/maps/" + mapId + " or godot/data/maps/" + mapId + "). Run from the " +
+                                        "repository, after `git submodule update --init --depth 1`, or pass --data <dir>.");
                 return 1;
             }
-            WorldMap map = WorldMap.Load(File.ReadAllText(Path.Combine(dir, "districts.json")),
-                File.ReadAllText(Path.Combine(dir, "strips.json")), File.ReadAllText(Path.Combine(dir, "roads_plan.json")));
+            WorldMap map = WorldMap.LoadDir(f => File.Exists(Path.Combine(dir, f)) ? File.ReadAllText(Path.Combine(dir, f)) : null);
             var shell = new Shell(Game.New(map, seed));
             shell.WriteFile = (name, json) =>
             {
@@ -61,7 +64,7 @@ namespace Skyrunner.Play
             };
             if (script != null)
                 return RunScript(shell, script == "-" ? Console.In : new StreamReader(script));
-            Console.WriteLine("SKYRUNNER: Costa Brava, 1980. Type help for the commands, quit to stop.\n");
+            Console.WriteLine("SKYRUNNER: " + map.Name + ", 1980. Type help for the commands, quit to stop.\n");
             Console.WriteLine(shell.Do("look"));
             while (true)
             {
@@ -102,14 +105,14 @@ namespace Skyrunner.Play
         }
 
         /// <summary>The map data: next to the program (a published build), or in the repository's godot/ submodule.</summary>
-        private static string? FindData()
+        private static string? FindData(string mapId)
         {
             foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
             {
                 string? d = start;
                 while (d != null)
                 {
-                    foreach (string rel in new[] { Path.Combine("data", "maps", "costa_brava"), Path.Combine("godot", "data", "maps", "costa_brava") })
+                    foreach (string rel in new[] { Path.Combine("data", "maps", mapId), Path.Combine("godot", "data", "maps", mapId) })
                     {
                         string p = Path.Combine(d, rel);
                         if (File.Exists(Path.Combine(p, "districts.json")))

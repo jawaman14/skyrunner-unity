@@ -16,6 +16,12 @@ retired. The engine semantics already ported (`Gd/`, `Util/`, 36 tests) stay as 
 - **Started:** E3. E3a stopped the rivals' early collapse: runs fit the cash and the stash, bribes cost less, AI hiring
   keeps ten days of wages, and the AI can let men go (`dismiss`). Still open: the rivals shrink to a few men by day 30
   in most seeds, because dealing barely pays for a large crew. Look at the dealer throughput and the business rents next.
+- **U3a, the map, waiting on the owner's look:** `sim/Skyrunner.MapGen` generates the new Costa Brava (`data/maps/fortuna`: new terrain, the story bible's names; its
+  `preview.png`): a 40 km island with eroded relief, rivers, 14 districts, the game's 26 sites by role, 7 strips and a
+  ring road, in the same folder format as Costa Brava plus `sites.json` and a Unity height grid. The sim plays it
+  unchanged (`--map fortuna`); Costa Brava stays the test map and the default until the owner approves the new one.
+  Not yet: Unity terrain from the heights (U3b), and a balance pass on the bigger island (its trips run about twice
+  Costa Brava's).
 - **Done here, waiting on the owner's PC:** U1, the Unity project. It compiles against the editor's assemblies, in CI too;
   the owner opens it, runs Skyrunner > Build Scenes and plays (`unity/README.md`).
 
@@ -28,7 +34,8 @@ retired. The engine semantics already ported (`Gd/`, `Util/`, 36 tests) stay as 
 | U1 | **Built; the owner's play test is next.** **The Unity project** (`unity/`, 6000.3.30f1, URP): `Skyrunner.Sim` as a local package, and a map built from the district polygons with roads, sites and party tokens. It adds an RTS camera, click to move, IMGUI panels (party, place, encounter, empire, save and load), an editor data import and a scene builder, and `BuildPlayer.Build` for batch builds | `tools/unity_compile_check.sh`: the scripts compile against the editor's own assemblies with 0 warnings; the owner opens it and plays |
 | U2 | **Built (`players.yml`), waiting on the licence secret.** **GameCI:** `game-ci/unity-builder@v4` builds the Windows and Linux players through `BuildPlayer.Build`. The job is skipped while there is no `UNITY_LICENSE`/`UNITY_SERIAL` secret | a player build artifact on a PR |
 | E3 | **Started (E3a, this PR's soak below): the rivals no longer go broke in a week.** **Balance pass:** seeds over 60 days with the AI only, plus scripted players. Measure the income curve, how often each org falls, raids per week and time to the first ending; tune the tables | a balance report in the PR body |
-| U3 | **The look:** terrain from the baked heights, district shading by control, period props at the sites, day and night | screenshots from the owner's PC |
+| U3a | **Built, waiting on the owner's look.** **The map:** a seeded generator (`sim/Skyrunner.MapGen`: FastNoiseLite relief, droplet erosion, priority-flood rivers, geodesic Voronoi districts, sites by role, strips on flat ground, A* roads) writes the new terrain, under the story's names, to `data/maps/fortuna`; `WorldMap.LoadDir` reads any map folder (optional `sites.json`, district flags and size), and `MapCheck` says what the game needs of a map | `MapTests`: both maps pass `MapCheck`, Costa Brava reads as before, a 10-day game on Isla Fortuna keeps its books and saves exactly; the generator is deterministic (same seed, same bytes) |
+| U3b | **The look:** Unity terrain from `heights.r16`, CC0 materials fetched by manifest (Poly Haven, ambientCG), water, sky, district shading by control, period props at the sites, day and night | screenshots from the owner's PC |
 | E4 | **Depth from the Godot design, in priority order:** price wars and buyers' orders on the map; prisoners for ransom; lieutenant loyalty and betrayal; investments in districts; the casino and the club nights as events | each with its tests |
 
 ## Reuse (D-117)
@@ -46,6 +53,9 @@ Each slice checks this table first, and adds a row for any new candidate.
 | Org AI | [ashblue/fluid-behavior-tree](https://github.com/ashblue/fluid-behavior-tree) | MIT | **Not in the sim.** It is built for Unity, and the sim must not see Unity. Look for a plain C# tree when the AI outgrows its rule list (E4) |
 | Pathfinding | A* Pathfinding Project, roy-t/AStar | free tier with restrictions, and MIT (grid only) | **Not adopted.** The road graph is small, its A* is 60 lines and tested, and both libraries assume grids or navmeshes |
 | JSON | Newtonsoft (Unity package) | MIT | **Not in the sim.** `GdJson` keeps Godot's number semantics for the map data. The client may use either |
+| Map noise (U3a) | [FastNoiseLite](https://github.com/Auburn/FastNoiseLite) | MIT | **Adopted (vendored, generator only).** One file, OpenSimplex2, fractal and domain warp |
+| Map erosion (U3a) | [SebLague/Hydraulic-Erosion](https://github.com/SebLague/Hydraulic-Erosion); [Mapgen4](https://github.com/redblobgames/mapgen4) | MIT; Apache 2.0 | **The droplet method adopted** (rewritten for the grid). Mapgen4 is JavaScript on a mesh, and the game wants a height grid |
+| Map preview (U3a) | [StbImageWriteSharp](https://github.com/StbSharp/StbImageWriteSharp) | Public domain | **Adopted (generator only).** PNG out with no native code |
 
 ## The owner's calls
 
