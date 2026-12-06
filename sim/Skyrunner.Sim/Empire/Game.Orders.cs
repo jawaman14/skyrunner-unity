@@ -17,11 +17,7 @@ namespace Skyrunner.Sim.Empire
                     Party? t = FindParty(p.Chasing);
                     if (t == null || t.SafeUntil > T || p.SafeUntil > T || (t.TravelMode == Mode.Air && t.State == PartyState.Moving)
                         || WorldMap.Dist(p.X, p.Y, t.X, t.Y) > SightRange(t) * 1.4)
-                    {
-                        p.Chasing = "";
-                        p.State = PartyState.Idle;
-                        p.At = "";
-                    }
+                        EndChase(p);
                     else
                     {
                         ChaseStep(p, t);
@@ -181,6 +177,20 @@ namespace Skyrunner.Sim.Empire
                     }
                     if (Cash(p) > 0)
                         Deposit(p.Org, p.Id, Cash(p));
+                    // An outfit's own runner picks the good again each trip, by today's prices (the player's orders stand as given).
+                    if (p.Org != Orgs.Player && !o.Sell)
+                        PickRun(p.Org, p.Vehicles.Exists(v => Vehicles.Get(v).Mode == Mode.Sea), o,
+                            Ledger.Balance(Ledger.Dirty(p.Org)) + Math.Max(0, Ledger.Balance(Ledger.Clean(p.Org))));
+                    // An outfit the law is looking at lies low: no new run until the heat is back under 30.
+                    if (p.Org != Orgs.Player && Org(p.Org).Heat > Bal.LieLowHeat)
+                    {
+                        o.Blocked = "lying low (heat " + Gd.Roundi(Org(p.Org).Heat) + ")";
+                        p.State = PartyState.Waiting;
+                        Person? ll = FindPerson(p.Leader);
+                        if (ll != null)
+                            ll.OutUntil = Math.Max(ll.OutUntil, T + 12 * Hour);
+                        return;
+                    }
                     // No run while the target still holds two days of what its dealers sell: stock on a shelf earns nothing.
                     StashState? dest = o.Sell ? null : Stash(o.Target);
                     if (dest != null && Goods.Get(o.Good).DealerPerHour > 0
@@ -303,7 +313,7 @@ namespace Skyrunner.Sim.Empire
         /// <summary>A courier's loop: every stash with takings, then the safe.</summary>
         /// <summary>A bribe's worth for a party carrying <paramref name="lb"/> of a good (BribeCost's terms, at today's heat).</summary>
         private long RoadPurse(string good, long lb, string org) =>
-            Goods.Get(good).Illegal ? 300 + (long)(Org(org).Heat * 40) + lb * Goods.Get(good).Street / 20 : 0;
+            Goods.Get(good).Illegal ? (long)(Bal.BribeBase + Org(org).Heat * Bal.BribeHeat + lb * Goods.Get(good).Street * Bal.BribeShare) : 0;
 
         /// <summary>Whether the party's vehicles can get it there at all: an island needs a boat (or a plane to a strip).</summary>
         internal bool CanReach(Party p, Site s)
