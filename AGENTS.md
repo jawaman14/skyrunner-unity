@@ -29,7 +29,14 @@ Human gates stay the owner's: "is the look worth it?" (now after the sim), the p
 ```
 git submodule update --init --depth 1        # once per clone, and after a pin bump
 dotnet test sim/Skyrunner.Sim.sln            # the sim's suite (.NET 10 SDK, global.json); seconds
+dotnet run --project sim/Skyrunner.Play      # the console client; --script <file|-> for a scripted playtest
+UNITY_EDITOR_DATA=<editor>/Editor/Data tools/unity_compile_check.sh   # the Unity scripts against the editor's assemblies
 ```
+
+The Unity editor can't run in a cloud session (it needs a licence). `tools/unity_compile_check.sh` is the check there,
+and CI's `unity-compile` job runs it. Rendering and player builds are checked on the owner's PC (`unity/README.md`).
+Unity scripts follow the sim's rules where they can (nullable on, no warnings), but they read the sim and never change
+the rules: every action goes through `Game` or `Shell` commands.
 
 ## Conventions
 
@@ -57,5 +64,7 @@ dotnet test sim/Skyrunner.Sim.sln            # the sim's suite (.NET 10 SDK, glo
   the prototype's random streams (`PyRandom`, `NpRandom`). The Session chain and the systems follow, in the Godot layer
   order (`godot/AGENTS.md`, Layout).
 - `sim/Skyrunner.Sim.Tests/`: NUnit, one file per system, plus `Repo` for paths and `SimPurityTests`.
-- `unity/`: the Unity project (URP), once the editor is installed on the owner's PC. It uses `Skyrunner.Sim` as a local
-  package and reads the sim's state the way the network seats do.
+- `sim/Skyrunner.Play/`: the console client, over `Empire/Shell.cs`.
+- `unity/`: the Unity 6.3 project (URP). `Skyrunner.Sim` is a local package (`package.json`, `Skyrunner.Sim.asmdef` and
+  `csc.rsp` in `sim/Skyrunner.Sim/`; build output goes to `sim/artifacts/` so Unity never sees `obj/`). Runtime and editor
+  scripts are under `unity/Assets/Skyrunner/`.
