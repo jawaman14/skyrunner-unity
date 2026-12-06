@@ -27,8 +27,8 @@ namespace Skyrunner.Sim.Empire
     {
         public static readonly Good[] All =
         {
-            new Good { Id = "grass", Name = "Grass", Illegal = true, Street = 6, Wholesale = 2, HeatPerLb = 0.01, DemandPerDay = 300, DealerPerHour = 4 },
-            new Good { Id = "coke", Name = "Cocaine", Illegal = true, Street = 55, Wholesale = 22, HeatPerLb = 0.12, DemandPerDay = 40, DealerPerHour = 0.6 },
+            new Good { Id = "grass", Name = "Grass", Illegal = true, Street = 6, Wholesale = 2, HeatPerLb = 0.01, DemandPerDay = 300, DealerPerHour = 6 },
+            new Good { Id = "coke", Name = "Cocaine", Illegal = true, Street = 55, Wholesale = 22, HeatPerLb = 0.12, DemandPerDay = 40, DealerPerHour = 1.0 },
             new Good { Id = "guns", Name = "Guns", Illegal = true, Street = 45, Wholesale = 25, HeatPerLb = 0.08, DemandPerDay = 30, DealerPerHour = 0 },
             new Good { Id = "groceries", Name = "Groceries", Illegal = false, Street = 4, Wholesale = 2, HeatPerLb = 0, DemandPerDay = 500, DealerPerHour = 0 },
         };

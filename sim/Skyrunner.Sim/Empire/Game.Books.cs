@@ -222,6 +222,10 @@ namespace Skyrunner.Sim.Empire
                     Ledger.Move(T, Ledger.Clean(org), "outside:payroll", pay, "wages", "books");
                 return;
             }
+            // The dealers working the headquarters hand their takings straight to the safe.
+            long till = Ledger.Balance(Ledger.Stash(o.Hq));
+            if (till > 0 && Stash(o.Hq)?.Owner == org)
+                Ledger.Move(T, Ledger.Stash(o.Hq), Ledger.Dirty(org), till, "collect", "books");
             long wages = DailyWages(org);
             long paid = PayFromSafe(org, wages, "wages");
             if (paid < wages)
@@ -269,7 +273,17 @@ namespace Skyrunner.Sim.Empire
         private void Unpaid(OrgState o, long shortBy)
         {
             // Men walk off when they aren't paid: street kids first, from the garrison and the parties.
-            int walk = (int)Math.Max(1, shortBy / 60);
+            LetGo(o, (int)Math.Max(1, shortBy / 60));
+            foreach (Person p in People)
+                if (p.Org == o.Id && p.Alive && !p.Boss)
+                    p.Loyalty = Math.Max(0, p.Loyalty - 0.2);
+            if (o.Id == Orgs.Player)
+                Log(EventKind.Warning, "Payday came up " + Money(shortBy) + " short. Men walked off.", true);
+        }
+
+        /// <summary>Men leave the outfit, lowest tier first, from the garrison and then the parties (a party keeps its leader).</summary>
+        private void LetGo(OrgState o, int walk)
+        {
             for (int t = 0; t < Tiers.Count && walk > 0; t++)
             {
                 int k = Math.Min(walk, o.Garrison[t]);
@@ -284,11 +298,6 @@ namespace Skyrunner.Sim.Empire
                     walk -= k2;
                 }
             }
-            foreach (Person p in People)
-                if (p.Org == o.Id && p.Alive && !p.Boss)
-                    p.Loyalty = Math.Max(0, p.Loyalty - 0.2);
-            if (o.Id == Orgs.Player)
-                Log(EventKind.Warning, "Payday came up " + Money(shortBy) + " short. Men walked off.", true);
         }
 
         private void UpdateControl()

@@ -120,8 +120,8 @@ namespace Skyrunner.Sim.Empire
             crows.Order = new Order { Kind = OrderKind.Patrol, Target = "D2" };
             Party runner = AddParty(Orgs.Cuervos, chato, "nido", new[] { 3, 1, 0 }, new[] { "pickup" }, "Cuervos runners");
             runner.Order = new Order { Kind = OrderKind.SupplyRun, From = "src-finca", Target = "lockup", Good = "grass", Lb = 600 };
-            co.Garrison[0] = 6;
-            co.Garrison[1] = 3;
+            co.Garrison[0] = 3;
+            co.Garrison[1] = 1;
             co.Garrison[2] = 1;
             Stash("lockup")!.Dealers = 3;
             Stash("lockup")!.Guards[0] = 3;
@@ -136,7 +136,7 @@ namespace Skyrunner.Sim.Empire
             OrgState mo = Org(Orgs.Morettis);
             mo.BossId = don.Id;
             mo.Succession.Add(sal.Id);
-            Party boat = AddParty(Orgs.Morettis, sal, "estate", new[] { 2, 2, 0 }, new[] { "gofast" }, "Moretti boat crew");
+            Party boat = AddParty(Orgs.Morettis, sal, "estate", new[] { 2, 1, 0 }, new[] { "gofast" }, "Moretti boat crew");
             boat.Order = new Order { Kind = OrderKind.SupplyRun, From = "src-isla", Target = "estate", Good = "coke", Lb = 80 };
             mo.Garrison[0] = 4;
             mo.Garrison[1] = 3;

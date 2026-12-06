@@ -165,12 +165,23 @@ namespace Skyrunner.Sim.Empire
             long cargo = Cargo(p);
             var tries = new List<Mode>();
             Site? here = Here(p);
-            if (here != null && here.Kind == SiteKind.Strip && dest.Kind == SiteKind.Strip && Seats(p, Mode.Air) >= p.Heads())
-                tries.Add(Mode.Air);
-            if (here != null && here.Def.Coastal && dest.Def.Coastal && Seats(p, Mode.Sea) >= p.Heads())
-                tries.Add(Mode.Sea);
-            tries.Add(Mode.Land);
             string why = "";
+            if (here != null && here.Kind == SiteKind.Strip && dest.Kind == SiteKind.Strip && Seats(p, Mode.Air) > 0)
+            {
+                if (Seats(p, Mode.Air) >= p.Heads())
+                    tries.Add(Mode.Air);
+                else
+                    why = "the planes seat " + Seats(p, Mode.Air) + "; the party is " + p.Heads();
+            }
+            if (here != null && here.Def.Coastal && dest.Def.Coastal && Seats(p, Mode.Sea) > 0)
+            {
+                if (Seats(p, Mode.Sea) >= p.Heads())
+                    tries.Add(Mode.Sea);
+                else
+                    why = "the boats seat " + Seats(p, Mode.Sea) + "; the party is " + p.Heads();
+            }
+            tries.Add(Mode.Land);
+            string seatWhy = why;
             foreach (Mode mode in tries)
             {
                 if (Capacity(p, mode) < cargo)
@@ -184,7 +195,9 @@ namespace Skyrunner.Sim.Empire
                 var route = Map.Route(from, dest.Node, v);
                 if (route == null)
                 {
-                    why = mode == Mode.Land ? dest.Name + " can't be reached by land: go by boat or plane" : "no " + ModeName(mode) + " route";
+                    why = mode == Mode.Land
+                        ? (seatWhy.Length > 0 ? seatWhy : dest.Name + " can't be reached by land: go by boat or plane")
+                        : "no " + ModeName(mode) + " route";
                     continue;
                 }
                 LeaveOtherVehicles(p, mode);
@@ -509,6 +522,18 @@ namespace Skyrunner.Sim.Empire
         }
 
         /// <summary>Hires men into the headquarters' garrison from the safe (word goes out; dearer, no travel).</summary>
+        /// <summary>Lets men of a tier go from the garrison at the headquarters (no pay-off: they just stop drawing wages).</summary>
+        public Result Dismiss(string actor, int tier, int n)
+        {
+            if (tier < 0 || tier >= Tiers.Count || n <= 0)
+                return Result.No("dismiss whom?");
+            OrgState o = Org(actor);
+            if (o.Garrison[tier] < n)
+                return Result.No("the garrison has " + o.Garrison[tier] + " " + Tiers.All[tier].Name.ToLowerInvariant() + "s");
+            o.Garrison[tier] -= n;
+            return Result.Done("let " + n + " go; wages are " + Money(DailyWages(actor)) + " a day now");
+        }
+
         public Result RecruitAtHq(string actor, int tier, int n)
         {
             if (tier < 0 || tier >= Tiers.Count || n <= 0)
