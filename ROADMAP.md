@@ -13,9 +13,15 @@ retired. The engine semantics already ported (`Gd/`, `Util/`, 36 tests) stay as 
 
 - **Done:** the foundations (D-113: `sim/`, CI, the `godot/` submodule, the `Gd` and `Util` helpers matched to the engine).
 - **Done:** E1, the empire sim (#5). E2, the text shell and the console client.
-- **Started:** E3. E3a stopped the rivals' early collapse: runs fit the cash and the stash, bribes cost less, AI hiring
-  keeps ten days of wages, and the AI can let men go (`dismiss`). Still open: the rivals shrink to a few men by day 30
-  in most seeds, because dealing barely pays for a large crew. Look at the dealer throughput and the business rents next.
+- **Started:** E3.
+  - E3a (#8): the rivals stopped going broke in their first week.
+  - E3b (this PR): the balance numbers are in one table, `Data/Balance.cs`, tuned with an Optuna search over 60-day AI-only
+    games. It also fixed the bugs the search turned up: a chase that ended stranded its hunter, and an outfit's
+    stranded crew blocked supply runs forever. The police now roll once per sighting.
+  - Still open (E3c):
+    - Los Cuervos stay at about 4 men whatever the numbers are: their income can't carry a crew.
+    - A hot outfit can starve while it lies low.
+    - Front rent pushes an empty bank into unbounded debt.
 - **Done here, waiting on the owner's PC:** U1, the Unity project. It compiles against the editor's assemblies, in CI too;
   the owner opens it, runs Skyrunner > Build Scenes and plays (`unity/README.md`).
 
@@ -27,7 +33,7 @@ retired. The engine semantics already ported (`Gd/`, `Util/`, 36 tests) stay as 
 | E2 | **Done.** **The console client** (`sim/Skyrunner.Play`): an ASCII map, menus as text commands, time that runs until arrival or an event, encounter prompts, save and load, and `--script` | `ShellTests`: the prologue played through the shell to the takeover, a lieutenant mustered and sent on a supply run, refusals with reasons, saves through the shell, the map |
 | U1 | **Built; the owner's play test is next.** **The Unity project** (`unity/`, 6000.3.30f1, URP): `Skyrunner.Sim` as a local package, and a map built from the district polygons with roads, sites and party tokens. It adds an RTS camera, click to move, IMGUI panels (party, place, encounter, empire, save and load), an editor data import and a scene builder, and `BuildPlayer.Build` for batch builds | `tools/unity_compile_check.sh`: the scripts compile against the editor's own assemblies with 0 warnings; the owner opens it and plays |
 | U2 | **Built (`players.yml`), waiting on the licence secret.** **GameCI:** `game-ci/unity-builder@v4` builds the Windows and Linux players through `BuildPlayer.Build`. The job is skipped while there is no `UNITY_LICENSE`/`UNITY_SERIAL` secret | a player build artifact on a PR |
-| E3 | **Started (E3a, this PR's soak below): the rivals no longer go broke in a week.** **Balance pass:** seeds over 60 days with the AI only, plus scripted players. Measure the income curve, how often each org falls, raids per week and time to the first ending; tune the tables | a balance report in the PR body |
+| E3 | **Started:** E3a (#8) and E3b (the Balance table, tuned) are done; E3c is open. **Balance pass:** seeds over 60 days with the AI only, plus scripted players. Measure the income curve, how often each org falls, raids per week and time to the first ending; tune the tables | a balance report in the PR body |
 | U3 | **The look:** terrain from the baked heights, district shading by control, period props at the sites, day and night | screenshots from the owner's PC |
 | E4 | **Depth from the Godot design, in priority order:** price wars and buyers' orders on the map; prisoners for ransom; lieutenant loyalty and betrayal; investments in districts; the casino and the club nights as events | each with its tests |
 
@@ -45,6 +51,7 @@ Each slice checks this table first, and adds a row for any new candidate.
 | District meshes | [LibTessDotNet](https://github.com/speps/LibTessDotNet) | SGI Free Software B 2.0 (permissive) | **Held back.** The ear-clipper handles all 13 districts and is tested. Swap it in if district holes or self-touching outlines ever arrive |
 | Org AI | [ashblue/fluid-behavior-tree](https://github.com/ashblue/fluid-behavior-tree) | MIT | **Not in the sim.** It is built for Unity, and the sim must not see Unity. Look for a plain C# tree when the AI outgrows its rule list (E4) |
 | Pathfinding | A* Pathfinding Project, roy-t/AStar | free tier with restrictions, and MIT (grid only) | **Not adopted.** The road graph is small, its A* is 60 lines and tested, and both libraries assume grids or navmeshes |
+| Balance tuning | [Optuna](https://github.com/optuna/optuna) | MIT | **Adopted (E3b), outside the repository for now.** A TPE search over `Balance` against a scored 60-day soak, checked on held-out seeds. The committed driver (`tools/tune/`, with a headless lab) is a separate slice |
 | JSON | Newtonsoft (Unity package) | MIT | **Not in the sim.** `GdJson` keeps Godot's number semantics for the map data. The client may use either |
 
 ## The owner's calls

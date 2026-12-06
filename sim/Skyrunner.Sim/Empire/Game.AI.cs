@@ -113,7 +113,8 @@ namespace Skyrunner.Sim.Empire
             }
 
             // 2. Supply: keep one run going.
-            if (PartyWithOrder(org, OrderKind.SupplyRun) == null && safe > def.Reserve)
+            // The run's first leg draws on the bank when the safe is short, so the safe and the bank together decide.
+            if (PartyWithOrder(org, OrderKind.SupplyRun) == null && safe + Math.Max(0, Ledger.Balance(Ledger.Clean(org))) > def.Reserve / 2)
             {
                 string? lt = FreeLieutenant(o);
                 if (lt != null)
@@ -187,16 +188,19 @@ namespace Skyrunner.Sim.Empire
 
             // 5. Muscle: one street crew on patrol at home; a gang at war goes raiding.
             Party? crew = PartyWithOrder(org, OrderKind.Patrol) ?? PartyWithOrder(org, OrderKind.Raid);
-            if (crew == null && o.Garrison[0] + o.Garrison[1] + o.Garrison[2] >= 6)
+            // Supply comes first: the street crew takes a lieutenant only once a run is going (or two are free), and
+            // never the boat the runs need.
+            bool supplied = PartyWithOrder(org, OrderKind.SupplyRun) != null || FreeLieutenants(org).Count >= 2;
+            if (crew == null && supplied && o.Garrison[0] + o.Garrison[1] + o.Garrison[2] >= 6)
             {
                 string? lt = FreeLieutenant(o);
                 if (lt != null)
                 {
-                    List<string> garage = ParkedAt(o.Hq, org);
+                    List<string> garage = ParkedAt(o.Hq, org).FindAll(v => Vehicles.Get(v).Mode == Mode.Land);
                     if (garage.Count == 0)
                     {
                         OrderVehicle(org, "van");
-                        garage = ParkedAt(o.Hq, org);
+                        garage = ParkedAt(o.Hq, org).FindAll(v => Vehicles.Get(v).Mode == Mode.Land);
                     }
                     var take = new int[Tiers.Count];
                     for (int t = 0; t < Tiers.Count; t++)
@@ -277,6 +281,26 @@ namespace Skyrunner.Sim.Empire
             }
         }
 
+        /// <summary>
+        /// An outfit's party stranded off the map (turned loose by the law at sea, say) with no route anywhere makes its
+        /// own way back to the headquarters and stands down, as a routed lord's party does; its order goes with it, so the
+        /// outfit can send a fresh crew. The player's own parties stay where they are: the player decides.
+        /// </summary>
+        private void MakeOwnWayHome(Party p)
+        {
+            OrgState o = Org(p.Org);
+            Site hq = Site(o.Hq);
+            p.X = hq.X;
+            p.Y = hq.Y;
+            p.At = o.Hq;
+            p.Dest = "";
+            p.State = PartyState.Idle;
+            p.Path.Clear();
+            p.PathIndex = 0;
+            p.Order = new Order();
+            StandDown(p);
+        }
+
         private void StandDown(Party p)
         {
             OrgState o = Org(p.Org);
@@ -295,10 +319,6 @@ namespace Skyrunner.Sim.Empire
             Parties.Remove(p);
         }
 
-        /// <summary>
-        /// The run that pays best at today's street prices where the load will be sold: (street - wholesale) on what the
-        /// money buys, less a purse for the road. A flooded market makes its good the worse choice, as it should.
-        /// </summary>
         /// <summary>Whether a front would clear its rent by a fifth at its town's prosperity today (Books' revenue rule).</summary>
         private bool Pays(BusinessState b)
         {
@@ -307,6 +327,10 @@ namespace Skyrunner.Sim.Empire
             return k.Revenue * Bal.FrontRevenue * (0.5 + pros) > k.Costs * 1.2;
         }
 
+        /// <summary>
+        /// The run that pays best at today's street prices where the load will be sold: (street - wholesale) on what the
+        /// money buys, less a purse for the road. A flooded market makes its good the worse choice, as it should.
+        /// </summary>
         internal void PickRun(string org, bool boat, Order order, long funds)
         {
             (string from, string good, long lb)[] options = boat

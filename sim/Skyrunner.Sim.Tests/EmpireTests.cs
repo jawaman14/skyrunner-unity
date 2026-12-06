@@ -282,17 +282,24 @@ namespace Skyrunner.Sim.Tests
         [Test]
         public void Sixty_days_leave_both_rivals_standing()
         {
-            // E3's floor: with the AI alone, neither rival is wiped out in two months (districts may change hands) (seed 2).
-            Game g = Game.New(Map, 2);
-            for (int day = 0; day < 60; day++)
-                Run(g, 24);
-            AssertBooks(g);
-            foreach (string org in new[] { Orgs.Cuervos, Orgs.Morettis })
+            // E3b's floor, measured over seeds rather than one: with the AI alone for two months, Los Cuervos are never
+            // wiped out and the Morettis survive in most games (a lost gang war can still finish them; so can lying low too long, E3c).
+            // The books balance throughout.
+            int cuervos = 0, morettis = 0;
+            long[] seeds = { 1, 2, 3, 4, 5, 6 };
+            foreach (long seed in seeds)
             {
-                Assert.That(g.Org(org).Destroyed, Is.False, org);
-                TestContext.Out.WriteLine(org + ": men " + g.MenOf(org).Sum() + ", districts " + g.DistrictsHeld(org) + ", safe " + g.Ledger.Balance(Ledger.Dirty(org)) + ", bank " + g.Ledger.Balance(Ledger.Clean(org)));
-                Assert.That(g.MenOf(org).Sum(), Is.GreaterThan(0), org + " still has men");
+                Game g = Game.New(Map, seed);
+                for (int day = 0; day < 60; day++)
+                    Run(g, 24);
+                AssertBooks(g);
+                foreach (string org in new[] { Orgs.Cuervos, Orgs.Morettis })
+                    TestContext.Out.WriteLine("seed " + seed + " " + org + ": men " + g.MenOf(org).Sum() + ", districts " + g.DistrictsHeld(org) + ", heat " + Gd.Roundi(g.Org(org).Heat));
+                if (!g.Org(Orgs.Cuervos).Destroyed && g.MenOf(Orgs.Cuervos).Sum() > 0) cuervos++;
+                if (!g.Org(Orgs.Morettis).Destroyed && g.MenOf(Orgs.Morettis).Sum() > 0) morettis++;
             }
+            Assert.That(cuervos, Is.EqualTo(seeds.Length), "Los Cuervos standing at day 60");
+            Assert.That(morettis, Is.GreaterThanOrEqualTo(seeds.Length / 2), "the Morettis standing at day 60 (E3c: a hot outfit can still starve while it lies low)");
         }
 
         [Test]

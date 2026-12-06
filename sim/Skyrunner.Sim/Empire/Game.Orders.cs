@@ -103,6 +103,11 @@ namespace Skyrunner.Sim.Empire
             }
             Result r = MoveTo(p.Org, p.Id, site, true);
             p.Order.Blocked = r.Ok ? "" : r.Reason;
+            if (!r.Ok && p.At.Length == 0 && p.Org != Orgs.Player && !p.Police && p.Chasing.Length == 0)
+            {
+                MakeOwnWayHome(p);
+                return;
+            }
             if (!r.Ok)
             {
                 p.State = PartyState.Waiting;
@@ -181,7 +186,7 @@ namespace Skyrunner.Sim.Empire
                     if (p.Org != Orgs.Player && !o.Sell)
                         PickRun(p.Org, p.Vehicles.Exists(v => Vehicles.Get(v).Mode == Mode.Sea), o,
                             Ledger.Balance(Ledger.Dirty(p.Org)) + Math.Max(0, Ledger.Balance(Ledger.Clean(p.Org))));
-                    // An outfit the law is looking at lies low: no new run until the heat is back under 30.
+                    // An outfit the law is looking at lies low: no new run until the heat is back under the limit.
                     if (p.Org != Orgs.Player && Org(p.Org).Heat > Bal.LieLowHeat)
                     {
                         o.Blocked = "lying low (heat " + Gd.Roundi(Org(p.Org).Heat) + ")";
