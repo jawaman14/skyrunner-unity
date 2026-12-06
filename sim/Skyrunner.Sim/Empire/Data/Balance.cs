@@ -15,6 +15,8 @@ namespace Skyrunner.Sim.Empire
         public double DealHeat = 0.32;
         /// <summary>Stash heat per lb of a good's heat sold there.</summary>
         public double StashDealHeat = 1.4;
+        /// <summary>Stash heat lost each morning, on top of <see cref="StashHeatDecay"/> each hour.</summary>
+        public double StashHeatDaily = 3;
         /// <summary>Stash heat lost each hour.</summary>
         public double StashHeatDecay = 0.28;
 

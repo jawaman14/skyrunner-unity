@@ -198,7 +198,7 @@ namespace Skyrunner.Sim.Empire
                     m.Recruits[2]++;
             }
             foreach (StashState st in Stashes)
-                st.Heat = Math.Max(0, st.Heat - 3);
+                st.Heat = Math.Max(0, st.Heat - Bal.StashHeatDaily);
             UpdateControl();
             if (DayIndex % 3 == 0)
                 RollForHire();

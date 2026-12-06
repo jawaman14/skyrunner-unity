@@ -19,6 +19,10 @@ retired. The engine semantics already ported (`Gd/`, `Util/`, 36 tests) stay as 
     games. It also fixed the bugs the search turned up: a chase that ended stranded its hunter, and an outfit's
     stranded crew blocked supply runs forever. The police now roll once per sighting.
   - Still open (E3c):
+    - **Stash raids are dormant.** Stash heat drains faster than dealing builds it (`StashHeatDaily` and
+      `StashHeatDecay`), so no stash reaches `RaidStashHeat`. The finding is from the balance-lab thread. Making raids
+      reachable, for example `StashHeatDaily` 0.5, `StashHeatDecay` 0.05, `RaidStashHeat` 30, gives 1–4 raids a game but
+      cuts Los Cuervos to 1 man in all 12 seeds. Fix the Cuervos' economy first, then turn raids on and retune.
     - Los Cuervos stay at about 4 men whatever the numbers are: their income can't carry a crew.
     - A hot outfit can starve while it lies low.
     - Front rent pushes an empty bank into unbounded debt.
