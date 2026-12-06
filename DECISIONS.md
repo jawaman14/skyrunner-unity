@@ -1,0 +1,20 @@
+# Owner decisions (the Unity version)
+
+The owner's ledger for Skyrunner on Unity. From 6 December 2026, all work goes into this repository, docs included, and
+the Godot repository is read-only reference (owner, 6 December 2026: "start putting all the work into the unity repo from
+now on"). D-01 to D-121 stay where they were made, in the Godot ledger:
+[skyrunner `docs/DECISIONS.md`](https://github.com/jawaman14/skyrunner/blob/main/docs/DECISIONS.md) (the `godot/`
+submodule holds a copy as of its pin). New decisions continue the numbering here, from D-122.
+
+**Rules** (carried over from the Godot ledger):
+
+1. Whoever hears a decision adds a row here in the same session, in the owner's words where they matter.
+2. Every row says where its work is tracked: a slice in [ROADMAP.md](ROADMAP.md) (`ROADMAP: <slice>`), or a PR or issue
+   number.
+3. A roadmap rewrite starts by reading this table and the Godot ledger: every row that is not `done` or `superseded`
+   must appear in it.
+4. Status is one of: `planned`, `in-pr`, `done`, `open` (the owner has not decided yet), `superseded`.
+
+| ID | Date | Decision | Status | Tracked in |
+|---|---|---|---|---|
+| D-122 | 2026-12-06 | The Unity look is realistic, with the period palette kept: real PBR terrain, water, sky and lighting. The asset bible's period rules (1979 to 1982), colour palette, vegetation list, CC0-first provenance and strategic-map legibility still hold, and the neon HUD (`ui_style.gd`'s style) stays. The asset bible's "low-poly, not photorealism, no heavy PBR" line is retired for the Unity version. Owner, 6 December 2026, answering "Which art rule wins for the Unity look?": "Realistic, period palette kept". The faction style guide image of D-108 has been asked for and is not in either repository yet | planned | ROADMAP: U3 |
