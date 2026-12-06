@@ -30,6 +30,7 @@ retired. The engine semantics already ported (`Gd/`, `Util/`, 36 tests) stay as 
 | E3 | **Started (E3a, this PR's soak below): the rivals no longer go broke in a week.** **Balance pass:** seeds over 60 days with the AI only, plus scripted players. Measure the income curve, how often each org falls, raids per week and time to the first ending; tune the tables | a balance report in the PR body |
 | U3 | **The look:** terrain from the baked heights, district shading by control, period props at the sites, day and night | screenshots from the owner's PC |
 | E4 | **Depth from the Godot design, in priority order:** price wars and buyers' orders on the map; prisoners for ransom; lieutenant loyalty and betrayal; investments in districts; the casino and the club nights as events | each with its tests |
+| T1 | **Built (this PR).** **The balance lab, the headless game for tuning** (`sim/Skyrunner.Lab`, [tools/tune/README.md](tools/tune/README.md)): whole campaigns on Costa Brava over many seeds at once, metrics per outfit (crew, cash, income by ledger reason, heat, holdings, raids, falls, endings), the books checked every day, a scripted player, and `serve` for Optuna (`tools/tune/tune.py`: TPE over the `Balance` knobs, scored against a targets file, then replayed on held-out seeds). It changes no rule. E3 and E4 measure with it, and a new `Balance` field or `*On` switch is a knob with no change to the lab | `LabTests`: a probed campaign plays like the bare game, the same seeds give the same numbers on one thread or many, a failed campaign voids the score, knobs are refused with reasons, the server survives a bad request |
 
 ## Reuse (D-117)
 
@@ -46,6 +47,8 @@ Each slice checks this table first, and adds a row for any new candidate.
 | Org AI | [ashblue/fluid-behavior-tree](https://github.com/ashblue/fluid-behavior-tree) | MIT | **Not in the sim.** It is built for Unity, and the sim must not see Unity. Look for a plain C# tree when the AI outgrows its rule list (E4) |
 | Pathfinding | A* Pathfinding Project, roy-t/AStar | free tier with restrictions, and MIT (grid only) | **Not adopted.** The road graph is small, its A* is 60 lines and tested, and both libraries assume grids or navmeshes |
 | JSON | Newtonsoft (Unity package) | MIT | **Not in the sim.** `GdJson` keeps Godot's number semantics for the map data. The client may use either |
+| Balance search (T1) | [Optuna](https://github.com/optuna/optuna) | MIT | **Adopted** in `tools/tune/`, outside the game: TPE, SQLite studies, the dashboard. The lab is ours, because the measuring has to be the sim itself |
+| Headless runs (T1) | Unity batch mode (`-batchmode -nographics`) | Unity | **Not used.** The sim doesn't need the engine. Plain .NET plays a 60-day campaign in a few seconds of CPU, needs no licence, and runs in CI |
 
 ## The owner's calls
 
