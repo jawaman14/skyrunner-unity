@@ -206,6 +206,7 @@ namespace Skyrunner.Sim.Empire
                 if (!o.Destroyed && o.Kind != OrgKind.Player && o.Kind != OrgKind.Law)
                     OrgAi(o);
             LawAi();
+            CaptivesDaily();
             CheckLoans();
             CheckPrologue();
             if (Phase == Phase.Prologue && DayIndex >= 6)

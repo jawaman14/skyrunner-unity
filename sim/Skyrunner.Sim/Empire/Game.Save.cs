@@ -43,6 +43,7 @@ namespace Skyrunner.Sim.Empire
             d["goals"] = Snapshot.ToVar(Goals);
             d["endings"] = Snapshot.ToVar(Endings);
             d["counters"] = Snapshot.ToVar(Counters);
+            d["captives"] = Snapshot.ToVar(Captives);
             var accounts = new GdDict();
             foreach (string a in Ledger.Accounts)
                 accounts[a] = Ledger.Balance(a);
@@ -114,6 +115,8 @@ namespace Skyrunner.Sim.Empire
             g.Goals = Snapshot.From<List<WeeklyGoal>>(d["goals"]);
             g.Endings = Snapshot.From<List<string>>(d["endings"]);
             g.Counters = Snapshot.From<Dictionary<string, long>>(d["counters"]);
+            if (d.Has("captives")) // saves from before E4b hold none
+                g.Captives = Snapshot.From<List<Captive>>(d["captives"]);
             foreach (var kv in (GdDict)d["ledger"]!)
                 g.Ledger.Restore((string)kv.Key!, (long)(double)kv.Value!);
             g.Ledger.Serial = (long)(double)d["ledger_serial"]!;

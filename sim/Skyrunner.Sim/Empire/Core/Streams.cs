@@ -13,7 +13,7 @@ namespace Skyrunner.Sim.Empire
     {
         public static readonly string[] Names =
         {
-            "world", "market", "detect", "battle", "recruit", "law", "ai", "events", "goals", "names", "crew",
+            "world", "market", "detect", "battle", "recruit", "law", "ai", "events", "goals", "names", "crew", "captives",
         };
 
         private readonly Dictionary<string, PyRandom> _rng = new Dictionary<string, PyRandom>(StringComparer.Ordinal);
@@ -37,5 +37,6 @@ namespace Skyrunner.Sim.Empire
         public PyRandom Goals => _rng["goals"];
         public PyRandom NamesRng => _rng["names"];
         public PyRandom Crew => _rng["crew"];
+        public PyRandom Captives => _rng["captives"];
     }
 }
