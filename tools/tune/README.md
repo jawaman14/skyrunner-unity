@@ -51,7 +51,8 @@ the lab. On a sim with no `Balance` table, the lab runs the defaults and refuses
 | `cash.X.end`, `.min`, `.dN` | dirty plus clean money |
 | `in.X.reason`, `out.X.reason` | money into and out of the outfit by ledger reason (transfers inside one outfit don't count) |
 | `income.X`, `spend.X`, `net.X`, `net_week.X` | the totals, and the net per week |
-| `heat.X.mean`, `.max` | hourly |
+| `heat.X.mean`, `.max` | the outfit's heat, hourly |
+| `stash_heat.X.max`, `garrison.X.mean` | the hottest stash it held; men waiting at its headquarters (the law raids only with officers to spare) |
 | `districts.X.end`, `stashes.X.end`, `dealers.X.end` | holdings at the end |
 | `raids.law.stash`, `raids.law.hq`, `raids.law.per_week`, `raids.gang`, `raids.gang.per_week` | raids launched |
 | `events.fight.per_week`, `events.law.per_week` | fight and law entries in the event log |
@@ -85,6 +86,8 @@ python3 -m venv .venv && .venv/bin/pip install -r tools/tune/requirements.txt
 - **The holdout:** at the end the best `--top` trials and the baseline are replayed on the holdout seeds. The winner is
   the best on the holdout, and it is written to `tools/tune/out/<study>_best.json`. The script prints the `run` command
   that gives its soak report for the PR.
+- **What mattered:** after 20 trials or more it prints each knob's importance (PED-ANOVA) and saves it in the best
+  file. A knob near 0 did nothing in its range, which often means its rule is gated by something the search can't reach.
 - **Repeatable:** TPE is seeded (`--sampler-seed`), and the lab is deterministic per seed. Studies live in
   `tools/tune/out/<study>.db` (git-ignored); `optuna-dashboard sqlite:///tools/tune/out/e3.db` browses one.
 

@@ -50,6 +50,10 @@ namespace Skyrunner.Lab
         public readonly Dictionary<string, double> FellDay = new Dictionary<string, double>(StringComparer.Ordinal);
         public readonly Dictionary<string, double> HeatSum = new Dictionary<string, double>(StringComparer.Ordinal);
         public readonly Dictionary<string, double> HeatMax = new Dictionary<string, double>(StringComparer.Ordinal);
+        /// <summary>Men waiting at each headquarters, summed hourly (the law raids only with officers to spare there).</summary>
+        public readonly Dictionary<string, double> GarrisonSum = new Dictionary<string, double>(StringComparer.Ordinal);
+        /// <summary>The hottest stash each outfit owned at any hour (the law knows a stash's address from RaidStashHeat up).</summary>
+        public readonly Dictionary<string, double> StashHeatMax = new Dictionary<string, double>(StringComparer.Ordinal);
         public int Hours;
 
         public int LawRaidsStash;
@@ -78,6 +82,8 @@ namespace Skyrunner.Lab
                 Out[o.Id] = new SortedDictionary<string, long>(StringComparer.Ordinal);
                 HeatSum[o.Id] = 0;
                 HeatMax[o.Id] = 0;
+                GarrisonSum[o.Id] = 0;
+                StashHeatMax[o.Id] = 0;
                 if (o.Destroyed)
                     FellDay[o.Id] = 0;
             }
@@ -124,10 +130,15 @@ namespace Skyrunner.Lab
             {
                 HeatSum[o.Id] += o.Heat;
                 HeatMax[o.Id] = Math.Max(HeatMax[o.Id], o.Heat);
+                foreach (int n in o.Garrison)
+                    GarrisonSum[o.Id] += n;
                 bool fell = o.Destroyed || (o.Id == Sim.Empire.Orgs.Player && _g.OrgFallen);
                 if (fell && !FellDay.ContainsKey(o.Id))
                     FellDay[o.Id] = DayNow;
             }
+            foreach (StashState st in _g.Stashes)
+                if (st.Owner.Length > 0 && StashHeatMax.ContainsKey(st.Owner) && _g.Site(st.Site).Kind == SiteKind.Stash)
+                    StashHeatMax[st.Owner] = Math.Max(StashHeatMax[st.Owner], st.Heat);
             foreach (Party p in _g.Parties)
             {
                 if (p.Order.Kind != OrderKind.Raid || p.Order.Target.Length == 0)

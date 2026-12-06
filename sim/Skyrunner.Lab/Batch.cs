@@ -267,6 +267,8 @@ namespace Skyrunner.Lab
                 ("wages", "out.{0}.wages", "mean", Money),
                 ("seized by the law", "out.{0}.seizure", "mean", Money),
                 ("heat, mean", "heat.{0}.mean", "mean", x => x.ToString("0.0", CultureInfo.InvariantCulture)),
+                ("hottest stash", "stash_heat.{0}.max", "mean", x => x.ToString("0.0", CultureInfo.InvariantCulture)),
+                ("men at headquarters, mean", "garrison.{0}.mean", "mean", x => x.ToString("0.0", CultureInfo.InvariantCulture)),
                 ("districts at the end", "districts.{0}.end", "mean", x => x.ToString("0.0", CultureInfo.InvariantCulture)),
                 ("stashes at the end", "stashes.{0}.end", "mean", x => x.ToString("0.0", CultureInfo.InvariantCulture)),
             };

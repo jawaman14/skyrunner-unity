@@ -236,6 +236,18 @@ def main(argv: list[str]) -> int:
         tag = "  baseline (the game as it is)" if t.user_attrs.get("baseline") else ""
         print("%5d   %5.3f   %s%s" % (t.number, t.value, describe(held) if held and held.get("ok") else "-", tag))
 
+    # Which knobs moved the score (PED-ANOVA: no extra packages). A knob near 0 did nothing in these ranges, which
+    # can mean the rule it feeds is gated by something outside the search space.
+    importance = {}
+    if len(done) >= 20:
+        try:
+            importance = optuna.importance.get_param_importances(study, evaluator=optuna.importance.PedAnovaImportanceEvaluator())
+            print("\nknob importance (PED-ANOVA over %d trials)" % len(done))
+            for name, v in importance.items():
+                print("  %-18s %.3f  %s" % (name, v, "#" * int(round(v * 40))))
+        except Exception as e:  # importance is a guide, never a reason to lose the result
+            print("\n(no knob importance: %s)" % e)
+
     best, held = rows[0]
     result = {
         "study": args.study,
@@ -247,6 +259,7 @@ def main(argv: list[str]) -> int:
         "days": args.days,
         "targets": os.path.relpath(args.targets, ROOT),
         "space": os.path.relpath(args.space, ROOT),
+        "importance": {k: round(v, 4) for k, v in importance.items()},
     }
     best_path = out / f"{args.study}_best.json"
     best_path.write_text(json.dumps(result, indent=2) + "\n")

@@ -207,6 +207,8 @@ namespace Skyrunner.Lab
                     m["out." + o + "." + kv.Key] = kv.Value;
                 m["heat." + o + ".mean"] = p.Hours > 0 ? p.HeatSum[id] / p.Hours : 0;
                 m["heat." + o + ".max"] = p.HeatMax[id];
+                m["stash_heat." + o + ".max"] = p.StashHeatMax[id];
+                m["garrison." + o + ".mean"] = p.Hours > 0 ? p.GarrisonSum[id] / p.Hours : 0;
                 var series = p.Days.Select(d => d.Orgs.First(x => x.Org == id)).ToList();
                 OrgDay last = series[series.Count - 1];
                 m["men." + o + ".end"] = last.Men;
