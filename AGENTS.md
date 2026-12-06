@@ -3,12 +3,14 @@
 This is the single rules file; `CLAUDE.md` only imports it. This repository is the Unity version of Skyrunner (owner,
 29 November 2026, D-113): the C# simulation (`sim/`) and the Unity project (`unity/`). The Godot game,
 [jawaman14/skyrunner](https://github.com/jawaman14/skyrunner), is the reference, checked out read-only as the `godot/`
-submodule. Its plan for the port is `godot/docs/UNITY_PORT.md`, and owner decisions about the port, as about the game,
+submodule. Since D-116 (6 December 2026) this is a focused empire game in the manner of Mount & Blade, built fresh in C#
+from the Godot design, its numbers and its map data, not a line-for-line port: [DESIGN.md](DESIGN.md) says what was kept,
+transformed and cut. The older port plan is `godot/docs/UNITY_PORT.md` (superseded in part), and owner decisions about the port, as about the game,
 go into its ledger, `docs/DECISIONS.md`, through a PR there. Its `AGENTS.md` describes the game and the process the owner
 set; where this file differs, this file wins here.
 
 **Working mode: Claude alone** (D-98). Claude Code plans, builds, tests, reviews its own diff and merges its own PRs.
-Human gates stay the owner's: phase 1's "is the look worth the port?", the playtests and the cutover.
+Human gates stay the owner's: "is the look worth it?" (now after the sim), the playtests and the cutover.
 
 ## The Godot reference (`godot/`)
 
@@ -33,16 +35,18 @@ dotnet test sim/Skyrunner.Sim.sln            # the sim's suite (.NET 10 SDK, glo
 
 - **The sim knows nothing of Unity.** `sim/Skyrunner.Sim` targets .NET Standard 2.1 and C# 9, the ceiling Unity's player
   supports. The tests run on .NET 10. Nullable is on and warnings are errors (`sim/Directory.Build.props`).
-- **Parity first.** A GDScript built-in becomes its `Gd` helper, never the nearest .NET call (the list is in
-  `sim/README.md`). `SimPurityTests` bans ambient randomness, clock reads and runtime-dependent calls. Transliterate the
-  structure faithfully, and refactor only after parity, under the same tests.
-- **Measure, don't guess.** New engine semantics get cases in the Godot repo's `tools/export_gd_semantics.gd`, a fixture
-  the engine prints, a pin bump here, then the helper. Linux is the parity platform: Godot prints floats through the C
-  library's printf, and its CI prints the fixtures there.
-- **Determinism.** The sim is seeded and replayable. New random draws go on their own stream, as in Godot (its
-  `docs/DESIGN.md` §56 stream table), never on an existing one.
+- **Godot semantics where they matter.** Use the `Gd` helpers instead of the nearest .NET call (`Gd.Round`, `Gd.Clampf`,
+  `Gd.Format`, `Gd.Hash`; the list is in `sim/README.md`), and `GdJson` for JSON. `SimPurityTests` bans ambient
+  randomness, clock reads and runtime-dependent calls. Bit-for-bit parity with the Godot sim is no longer a goal (D-116);
+  the old transliterated helpers stay under their tests.
+- **Every command returns a reason.** A command either acts or returns `Result.No(why)`, for the player and the AI alike.
+  The AI plays through the same commands. Every dollar moves through the ledger with a reason from its closed list, and
+  the tests check that the books and the stock balance.
+- **Determinism.** The sim is seeded and replayable. A new kind of random draw gets its own named stream in
+  `Empire/Core/Streams.cs` (appended, so existing seeds keep their streams), never a draw on an unrelated stream.
+  Saves restore the state exactly: a save of a load is the same save.
 - **The work queue is `ROADMAP.md`:** take the next slice from it, and update it in the PR that finishes one.
-- **Work on a feature branch**, one slice per PR into `main`, branched from current `main`, with the parity evidence in
+- **Work on a feature branch**, one slice per PR into `main`, branched from current `main`, with the test evidence in
   the PR body. CI is `.github/workflows/ci.yml`. Merge once CI is green on the exact head and every review thread has a
   reply: `gh pr merge <n> --squash --match-head-commit <sha>`.
 - Content stays fictional: no real people, organisations or brands. Scratch scripts go outside the repository.

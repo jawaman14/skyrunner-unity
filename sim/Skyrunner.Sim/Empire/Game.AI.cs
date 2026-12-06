@@ -1,0 +1,333 @@
+using System;
+using System.Collections.Generic;
+
+namespace Skyrunner.Sim.Empire
+{
+    /// <summary>
+    /// The other outfits' minds (org_ai.gd's layers: a daily strategy, then standing orders that run themselves). They
+    /// act only through the public commands, with the same prices and checks as the player (D-65), and their money
+    /// comes only from what those commands and the books pay them.
+    /// </summary>
+    public sealed partial class Game
+    {
+        private int TargetMen(OrgState o) => o.Kind == OrgKind.Gang ? 30 : 20;
+
+        private Party? PartyWithOrder(string org, OrderKind kind)
+        {
+            foreach (Party p in Parties)
+                if (p.Org == org && p.Order.Kind == kind)
+                    return p;
+            return null;
+        }
+
+        private string? FreeLieutenant(OrgState o)
+        {
+            List<Person> free = FreeLieutenants(o.Id);
+            if (free.Count > 0)
+                return free[0].Id;
+            Result r = PromoteLieutenant(o.Id, out string id);
+            return r.Ok ? id : null;
+        }
+
+        private void Note(OrgState o, string move, string why)
+        {
+            o.LastAiMove = move;
+            o.LastAiWhy = why;
+        }
+
+        private void OrgAi(OrgState o)
+        {
+            OrgDef def = Orgs.Get(o.Id);
+            string org = o.Id;
+            long safe = Ledger.Balance(Ledger.Dirty(org));
+            int[] men = MenOf(org);
+            int total = men[0] + men[1] + men[2];
+
+            // 1. Men: hire into the garrison when short and the safe allows.
+            if (total < TargetMen(o) && safe > def.Reserve + 1000)
+            {
+                int tier = o.Kind == OrgKind.Family ? 1 : 0;
+                int n = (int)Math.Min(4, (safe - def.Reserve) / RecruitPrice(tier, true));
+                if (n > 0 && RecruitAtHq(org, tier, n).Ok)
+                    Note(o, "recruit", "short of men (" + total + ")");
+                safe = Ledger.Balance(Ledger.Dirty(org));
+            }
+
+            // 2. Supply: keep one run going.
+            if (PartyWithOrder(org, OrderKind.SupplyRun) == null && safe > def.Reserve)
+            {
+                string? lt = FreeLieutenant(o);
+                if (lt != null)
+                {
+                    int[] take = new int[Tiers.Count];
+                    take[0] = Math.Min(3, o.Garrison[0]);
+                    take[1] = Math.Min(1, o.Garrison[1]);
+                    List<string> garage = ParkedAt(o.Hq, org);
+                    if (garage.Count == 0)
+                    {
+                        OrderVehicle(org, o.Kind == OrgKind.Family && Site(o.Hq).Def.Coastal ? "gofast" : "pickup");
+                        garage = ParkedAt(o.Hq, org);
+                    }
+                    if (garage.Count > 0 && Muster(org, o.Hq, lt, take, new[] { garage[0] }, 0, out string pid).Ok)
+                    {
+                        bool boat = Vehicles.Get(garage[0]).Mode == Mode.Sea;
+                        string store = MyStash(org, boat) ?? o.Hq;
+                        var order = boat
+                            ? new Order { Kind = OrderKind.SupplyRun, From = "src-isla", Target = store, Good = "coke", Lb = 80 }
+                            : new Order { Kind = OrderKind.SupplyRun, From = "src-finca", Target = store, Good = "grass", Lb = 600 };
+                        SetOrder(org, pid, order);
+                        Note(o, "supply", "no run going");
+                    }
+                }
+            }
+
+            // 3. Dealers on the corners of every stocked stash in a town.
+            foreach (StashState st in Stashes)
+            {
+                if (st.Owner != org || st.Dealers >= 3 || MarketIn(Site(st.Site).District) == null)
+                    continue;
+                if (Stock.Weight(Ledger.Stash(st.Site)) > 50 && Ledger.Balance(Ledger.Dirty(org)) > def.Reserve + 250)
+                    HireDealers(org, st.Site, 1);
+            }
+
+            // 4. Couriers: bring the tills home.
+            long tills = 0;
+            foreach (StashState st in Stashes)
+                if (st.Owner == org && Site(st.Site).Kind == SiteKind.Stash)
+                    tills += Ledger.Balance(Ledger.Stash(st.Site));
+            if (tills > 1500 && PartyWithOrder(org, OrderKind.Collect) == null)
+            {
+                string? lt = FreeLieutenant(o);
+                List<string> garage = ParkedAt(o.Hq, org);
+                if (lt != null && garage.Count == 0)
+                {
+                    OrderVehicle(org, "sedan");
+                    garage = ParkedAt(o.Hq, org);
+                }
+                var take = new int[Tiers.Count];
+                take[0] = Math.Min(2, o.Garrison[0]);
+                if (lt != null && garage.Count > 0 && Muster(org, o.Hq, lt, take, new[] { garage[0] }, 0, out string pid).Ok)
+                    SetOrder(org, pid, new Order { Kind = OrderKind.Collect });
+            }
+            // Couriers with an empty round go home and stand down.
+            foreach (Party p in Parties.ToArray())
+                if (p.Org == org && p.Order.Kind == OrderKind.Collect && p.At == o.Hq && p.State == PartyState.Idle && tills < 500)
+                    StandDown(p);
+
+            // 5. Muscle: one street crew on patrol at home; a gang at war goes raiding.
+            Party? crew = PartyWithOrder(org, OrderKind.Patrol) ?? PartyWithOrder(org, OrderKind.Raid);
+            if (crew == null && o.Garrison[0] + o.Garrison[1] + o.Garrison[2] >= 6)
+            {
+                string? lt = FreeLieutenant(o);
+                if (lt != null)
+                {
+                    var take = new int[Tiers.Count];
+                    for (int t = 0; t < Tiers.Count; t++)
+                        take[t] = o.Garrison[t] * 2 / 3;
+                    List<string> garage = ParkedAt(o.Hq, org);
+                    if (garage.Count == 0)
+                    {
+                        OrderVehicle(org, "van");
+                        garage = ParkedAt(o.Hq, org);
+                    }
+                    string[] vs = garage.Count > 0 ? new[] { garage[0] } : Array.Empty<string>();
+                    if (Muster(org, o.Hq, lt, take, vs, 0, out string pid).Ok)
+                    {
+                        SetOrder(org, pid, new Order { Kind = OrderKind.Patrol, Target = Site(o.Hq).District });
+                        crew = FindParty(pid);
+                        Note(o, "muster", "no crew on the street");
+                    }
+                }
+            }
+            if (crew != null && crew.Order.Kind == OrderKind.Patrol && Rng.AI.Random() < def.Aggression * 0.5)
+            {
+                // A raid on the weakest stash of the outfit they hate most, if the crew clearly outguns it.
+                string? enemy = null;
+                double worst = -20;
+                foreach (OrgState other in OrgList)
+                    if (other.Id != org && other.Kind != OrgKind.Law && !other.Destroyed && Relation(org, other.Id) < worst)
+                    {
+                        worst = Relation(org, other.Id);
+                        enemy = other.Id;
+                    }
+                if (enemy != null)
+                {
+                    string? target = null;
+                    double weakest = double.PositiveInfinity;
+                    foreach (StashState st in Stashes)
+                    {
+                        Site s = Site(st.Site);
+                        if (st.Owner != enemy || s.Kind != SiteKind.Stash)
+                            continue;
+                        if (!Map.IsMainland(s.X, s.Y) && crew.TravelMode == Mode.Land)
+                            continue;
+                        double str = Strength(st.Guards, null, false);
+                        foreach (Party q in Parties)
+                            if (q.Org == enemy && q.At == s.Id)
+                                str += Strength(q);
+                        if (str < weakest)
+                        {
+                            weakest = str;
+                            target = s.Id;
+                        }
+                    }
+                    if (target != null && Strength(crew) > weakest * 1.4 + 2)
+                    {
+                        SetOrder(org, crew.Id, new Order { Kind = OrderKind.Raid, Target = target });
+                        Note(o, "raid", "at war with " + Org(enemy).Name + "; " + Site(target).Name + " is weak");
+                    }
+                }
+            }
+
+            // 6. Business: the family buys fronts with clean money above its reserve.
+            if (def.Business > 0.5)
+            {
+                long bank = Ledger.Balance(Ledger.Clean(org));
+                foreach (BusinessState b in Businesses)
+                    if (b.Owner.Length == 0 && bank > b.Def.Price + def.Reserve && Rng.AI.Random() < 0.3)
+                    {
+                        if (BuyBusiness(org, b.Def.Id).Ok)
+                        {
+                            Note(o, "business", "bought " + b.Def.Name);
+                            break;
+                        }
+                    }
+            }
+
+            // 7. Cool off: a truce when the war goes badly.
+            foreach (OrgState other in OrgList)
+            {
+                if (other.Id == org || other.Kind == OrgKind.Law || other.Destroyed || other.Id == Orgs.Player)
+                    continue;
+                if (Relation(org, other.Id) < -60 && Rng.AI.Random() < 0.1)
+                    SetRelation(org, other.Id, Relation(org, other.Id) + 20);
+            }
+        }
+
+        private void StandDown(Party p)
+        {
+            OrgState o = Org(p.Org);
+            if (p.At != o.Hq)
+                return;
+            if (Cash(p) > 0)
+                Ledger.Move(T, Ledger.Party(p.Id), Ledger.Dirty(p.Org), Cash(p), "deposit", p.Org);
+            Stock.MoveAll(Ledger.Party(p.Id), Ledger.Stash(o.Hq));
+            for (int t = 0; t < Tiers.Count; t++)
+                o.Garrison[t] += p.Troops[t];
+            foreach (string v in p.Vehicles)
+                Parked.Add(o.Hq + "|" + p.Org + "|" + v);
+            Person? l = FindPerson(p.Leader);
+            if (l != null)
+                l.Party = "hq";
+            Parties.Remove(p);
+        }
+
+        private string? MyStash(string org, bool coastal)
+        {
+            foreach (StashState st in Stashes)
+            {
+                Site s = Site(st.Site);
+                if (st.Owner == org && s.Kind == SiteKind.Stash && (!coastal || s.Def.Coastal) && (coastal || Map.IsMainland(s.X, s.Y)))
+                    return s.Id;
+            }
+            return null;
+        }
+
+        /// <summary>The law: patrols where the heat is, raids on known stashes, and the headquarters of the hottest outfit.</summary>
+        private void LawAi()
+        {
+            OrgState law = Org(Orgs.Police);
+            if (law.Destroyed)
+                return;
+            long budget = Ledger.Balance(Ledger.Clean(Orgs.Police));
+            if (law.Garrison[1] < 12 && budget > 4000)
+                RecruitAtHq(Orgs.Police, 1, 2);
+            double maxHeat = 0;
+            foreach (OrgState o in OrgList)
+                if (o.Kind != OrgKind.Law && !o.Destroyed)
+                    maxHeat = Math.Max(maxHeat, o.Heat);
+            int patrols = 0;
+            foreach (Party p in Parties)
+                if (p.Police && p.Order.Kind == OrderKind.Patrol && !p.Vehicles.Contains("cutter"))
+                    patrols++;
+            int want = Math.Min(5, 2 + (int)(maxHeat / 30) + (Crackdown ? 1 : 0));
+            var hot = new List<Market>(Markets);
+            hot.Sort((a, b) => b.Heat != a.Heat ? b.Heat.CompareTo(a.Heat) : string.CompareOrdinal(a.District, b.District));
+            for (int i = patrols; i < want && law.Garrison[1] >= 3; i++)
+            {
+                string? lt = FreeLieutenant(law);
+                if (lt == null)
+                    break;
+                var take = new int[Tiers.Count];
+                take[1] = 3;
+                Parked.Add(law.Hq + "|" + Orgs.Police + "|patrol");
+                if (Muster(Orgs.Police, law.Hq, lt, take, new[] { "patrol" }, 0, out string pid).Ok)
+                    SetOrder(Orgs.Police, pid, new Order { Kind = OrderKind.Patrol, Target = hot[Math.Min(i, hot.Count - 1)].District });
+            }
+            // Patrols drift towards the hottest districts; idle officers go back on patrol.
+            foreach (Party p in Parties)
+                if (p.Police && p.Order.Kind == OrderKind.None)
+                    p.Order = new Order { Kind = OrderKind.Patrol, Target = p.Vehicles.Contains("cutter") ? "sea" : hot[0].District };
+            foreach (Party p in Parties)
+                if (p.Police && p.Order.Kind == OrderKind.Patrol && p.Order.Target != "sea" && Rng.Law.Random() < 0.4)
+                    p.Order.Target = hot[(int)Rng.Law.RandBelow(Math.Min(3, hot.Count))].District;
+
+            // Raids on known stashes (stash_heat 30 and up is a known address: stashes.gd).
+            foreach (StashState st in Stashes)
+            {
+                Site s = Site(st.Site);
+                if (st.Owner.Length == 0 || st.Owner == Orgs.Police || s.Kind != SiteKind.Stash || st.Heat < 30)
+                    continue;
+                if (!Map.IsMainland(s.X, s.Y))
+                    continue;
+                double chance = (st.Heat - 20) / 150.0 * (Crackdown ? 1.5 : 1.0);
+                if (Rng.Law.Random() >= chance || law.Garrison[1] < 5 || Ledger.Balance(Ledger.Clean(Orgs.Police)) < 1500)
+                    continue;
+                if (PartyWithOrder(Orgs.Police, OrderKind.Raid) != null)
+                    break;
+                string? lt = FreeLieutenant(law);
+                if (lt == null)
+                    break;
+                var take = new int[Tiers.Count];
+                take[1] = Math.Min(7, law.Garrison[1]);
+                Parked.Add(law.Hq + "|" + Orgs.Police + "|patrol");
+                Parked.Add(law.Hq + "|" + Orgs.Police + "|patrol");
+                if (Muster(Orgs.Police, law.Hq, lt, take, new[] { "patrol", "patrol" }, 0, out string pid).Ok)
+                {
+                    SetOrder(Orgs.Police, pid, new Order { Kind = OrderKind.Raid, Target = s.Id });
+                    if (st.Owner == Orgs.Player)
+                        Log(EventKind.Law, "Word from a friend in the task force: they're getting a warrant for " + s.Name + ".", true);
+                }
+                break;
+            }
+            // The hottest outfit's headquarters, when its case is ripe.
+            foreach (OrgState o in OrgList)
+            {
+                if (o.Kind == OrgKind.Law || o.Destroyed || o.Heat < 90 || Rng.Law.Random() >= 0.3)
+                    continue;
+                if (PartyWithOrder(Orgs.Police, OrderKind.Raid) != null || law.Garrison[1] < 8)
+                    break;
+                string? lt = FreeLieutenant(law);
+                if (lt == null)
+                    break;
+                var take = new int[Tiers.Count];
+                take[1] = Math.Min(10, law.Garrison[1]);
+                Parked.Add(law.Hq + "|" + Orgs.Police + "|patrol");
+                if (Muster(Orgs.Police, law.Hq, lt, take, new[] { "patrol" }, 0, out string pid).Ok)
+                {
+                    SetOrder(Orgs.Police, pid, new Order { Kind = OrderKind.Raid, Target = o.Hq });
+                    if (o.Id == Orgs.Player)
+                        Log(EventKind.Law, "The task force has a warrant for the club. They're coming tonight.", true);
+                }
+                break;
+            }
+            // Police parties with nothing to do go home and stand down; their cars go back to the pool.
+            foreach (Party p in Parties.ToArray())
+                if (p.Police && p.Order.Kind == OrderKind.Move && p.At == law.Hq && p.State == PartyState.Idle)
+                {
+                    StandDown(p);
+                    Parked.RemoveAll(x => x.StartsWith(law.Hq + "|" + Orgs.Police + "|", StringComparison.Ordinal));
+                }
+        }
+    }
+}

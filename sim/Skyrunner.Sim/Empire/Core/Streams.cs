@@ -1,0 +1,41 @@
+using System;
+using System.Collections.Generic;
+using Skyrunner.Sim.Util;
+
+namespace Skyrunner.Sim.Empire
+{
+    /// <summary>
+    /// The game's random streams: one seeded <see cref="PyRandom"/> per system, so a new draw in one system never shifts
+    /// another (the Godot game's rule, its DESIGN.md section 56). A stream's seed is the game seed times 1000 plus its
+    /// fixed index below; add new streams at the end, never in the middle.
+    /// </summary>
+    public sealed class Streams
+    {
+        public static readonly string[] Names =
+        {
+            "world", "market", "detect", "battle", "recruit", "law", "ai", "events", "goals", "names", "crew",
+        };
+
+        private readonly Dictionary<string, PyRandom> _rng = new Dictionary<string, PyRandom>(StringComparer.Ordinal);
+
+        public Streams(long seed)
+        {
+            for (int i = 0; i < Names.Length; i++)
+                _rng[Names[i]] = new PyRandom(seed * 1000 + i + 1);
+        }
+
+        public PyRandom this[string name] => _rng[name];
+
+        public PyRandom World => _rng["world"];
+        public PyRandom Market => _rng["market"];
+        public PyRandom Detect => _rng["detect"];
+        public PyRandom Battle => _rng["battle"];
+        public PyRandom Recruit => _rng["recruit"];
+        public PyRandom Law => _rng["law"];
+        public PyRandom AI => _rng["ai"];
+        public PyRandom Events => _rng["events"];
+        public PyRandom Goals => _rng["goals"];
+        public PyRandom NamesRng => _rng["names"];
+        public PyRandom Crew => _rng["crew"];
+    }
+}
