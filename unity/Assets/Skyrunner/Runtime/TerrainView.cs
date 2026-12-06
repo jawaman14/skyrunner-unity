@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using Skyrunner.Sim;
 using UnityEngine;
 
 namespace Skyrunner.Client
@@ -12,7 +14,7 @@ namespace Skyrunner.Client
     /// </summary>
     public sealed class TerrainView : MonoBehaviour
     {
-        /// <summary>The ground layers in order: sand, grass, dry scrub, rock. Filled by the scene builder from the
+        /// <summary>The ground layers in order: sand, grass, dry scrub, rock, forest. Filled by the scene builder from the
         /// fetched CC0 textures (tools/fetch_assets.py); left empty, plain textures in the period palette stand in.</summary>
         public TerrainLayer[] layers = Array.Empty<TerrainLayer>();
         /// <summary>URP's Terrain/Lit, set by the scene builder so the shader is in the build.</summary>
@@ -32,7 +34,7 @@ namespace Skyrunner.Client
         private static readonly Color[] FallbackColours =
         {
             new Color(0.80f, 0.74f, 0.60f), new Color(0.36f, 0.44f, 0.25f), new Color(0.58f, 0.50f, 0.34f),
-            new Color(0.46f, 0.44f, 0.41f),
+            new Color(0.46f, 0.44f, 0.41f), new Color(0.2f, 0.3f, 0.15f),
         };
 
         [Serializable]
@@ -88,7 +90,8 @@ namespace Skyrunner.Client
             data.SetHeights(0, 0, heights);
             data.terrainLayers = Layers(span);
             data.alphamapResolution = alphamapResolution;
-            data.SetAlphamaps(0, 0, Splat(heights, res, meta, data.alphamapResolution, data.terrainLayers.Length));
+            float[,] wet = Wetness(ReadRivers(Path.Combine(dir, "rivers.json")), meta.size, WetRes);
+            data.SetAlphamaps(0, 0, Splat(heights, res, meta, wet, data.alphamapResolution, data.terrainLayers.Length));
 
             GameObject go = UnityEngine.Terrain.CreateTerrainGameObject(data);
             go.name = "Terrain";
@@ -116,7 +119,7 @@ namespace Skyrunner.Client
 
         private TerrainLayer[] Layers(float span)
         {
-            if (layers.Length >= 4)
+            if (layers.Length >= FallbackColours.Length)
                 return layers;
             var result = new TerrainLayer[FallbackColours.Length];
             for (int i = 0; i < result.Length; i++)
@@ -157,11 +160,103 @@ namespace Skyrunner.Client
             }
         }
 
+        private const int WetRes = 256;
+
+        /// <summary>The rivers' courses from a map folder's rivers.json (map metres), or none.</summary>
+        public static List<List<(double x, double y)>> ReadRivers(string path)
+        {
+            var rivers = new List<List<(double x, double y)>>();
+            if (!File.Exists(path))
+                return rivers;
+            if (!(GdJson.Parse(File.ReadAllText(path)) is GdDict root) || !(root.Get("rivers") is List<object?> list))
+                return rivers;
+            foreach (object? o in list)
+            {
+                if (!(o is GdDict r) || !(r.Get("points") is List<object?> pts))
+                    continue;
+                var course = new List<(double x, double y)>(pts.Count);
+                foreach (object? p in pts)
+                    if (p is List<object?> xy && xy.Count >= 2 && xy[0] is double x && xy[1] is double y)
+                        course.Add((x, y));
+                rivers.Add(course);
+            }
+            return rivers;
+        }
+
+        /// <summary>
+        /// How close each cell is to running water, 0 to 1, on an n × n grid in the heightmap's orientation (row 0 south):
+        /// the courses are drawn in, then blurred out to about 500 m either side.
+        /// </summary>
+        public static float[,] Wetness(List<List<(double x, double y)>> rivers, float size, int n)
+        {
+            var w = new float[n, n];
+            double half = size / 2, cell = size / n;
+            foreach (var course in rivers)
+                for (int k = 0; k + 1 < course.Count; k++)
+                {
+                    var a = course[k];
+                    var b = course[k + 1];
+                    double len = Math.Sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+                    int steps = Math.Max(1, (int)Math.Ceiling(len / (cell * 0.5)));
+                    for (int j = 0; j <= steps; j++)
+                    {
+                        double x = a.x + (b.x - a.x) * j / steps, y = a.y + (b.y - a.y) * j / steps;
+                        int col = (int)((x + half) / cell), row = (int)((y + half) / cell); // row 0 is the south edge (+y)
+                        if (col >= 0 && col < n && row >= 0 && row < n)
+                            w[row, col] = 1f;
+                    }
+                }
+            for (int pass = 0; pass < 3; pass++)
+                w = BoxBlur(w, n, 2);
+            float max = 0;
+            foreach (float v in w)
+                max = Math.Max(max, v);
+            if (max > 0)
+                for (int r = 0; r < n; r++)
+                    for (int c = 0; c < n; c++)
+                        w[r, c] = Mathf.Clamp01(w[r, c] / max * 1.6f);
+            return w;
+        }
+
+        /// <summary>A grid sampled between its cells; u and v run 0 to 1 across columns and rows.</summary>
+        private static float Bilinear(float[,] g, int n, float u, float v)
+        {
+            float x = Mathf.Clamp(u * n - 0.5f, 0f, n - 1.001f), y = Mathf.Clamp(v * n - 0.5f, 0f, n - 1.001f);
+            int x0 = (int)x, y0 = (int)y;
+            float tx = x - x0, ty = y - y0;
+            float a = Mathf.Lerp(g[y0, x0], g[y0, x0 + 1], tx), b = Mathf.Lerp(g[y0 + 1, x0], g[y0 + 1, x0 + 1], tx);
+            return Mathf.Lerp(a, b, ty);
+        }
+
+        private static float[,] BoxBlur(float[,] src, int n, int radius)
+        {
+            var tmp = new float[n, n];
+            var dst = new float[n, n];
+            for (int r = 0; r < n; r++)
+                for (int c = 0; c < n; c++)
+                {
+                    float sum = 0;
+                    for (int k = -radius; k <= radius; k++)
+                        sum += src[r, Mathf.Clamp(c + k, 0, n - 1)];
+                    tmp[r, c] = sum / (2 * radius + 1);
+                }
+            for (int r = 0; r < n; r++)
+                for (int c = 0; c < n; c++)
+                {
+                    float sum = 0;
+                    for (int k = -radius; k <= radius; k++)
+                        sum += tmp[Mathf.Clamp(r + k, 0, n - 1), c];
+                    dst[r, c] = sum / (2 * radius + 1);
+                }
+            return dst;
+        }
+
         /// <summary>
         /// The splat weights. Sand on beaches and the sea floor, grass on the lowland, dry scrub climbing the hills, rock on
-        /// steep ground and the peaks; low-frequency noise moves each boundary so they don't follow contour lines.
+        /// steep ground and the peaks, and forest in patches on the lower slopes, thickest along the rivers; low-frequency
+        /// noise moves each boundary so they don't follow contour lines.
         /// </summary>
-        private static float[,,] Splat(float[,] h, int res, Meta meta, int ares, int layerCount)
+        private static float[,,] Splat(float[,] h, int res, Meta meta, float[,] wet, int ares, int layerCount)
         {
             var w = new float[ares, ares, layerCount];
             float range = meta.max - meta.min;
@@ -183,7 +278,13 @@ namespace Skyrunner.Client
                     float dry = Smooth(120f + 120f * n, 380f, m) * (1f - rock);
                     float grass = Mathf.Max(0f, 1f - sand - rock - dry);
                     sand *= 1f - rock;
-                    float sum = sand + grass + dry + rock;
+                    // Forest: patches from a mid-scale noise, pushed up by running water, off the beaches and the peaks.
+                    float patch = Mathf.PerlinNoise(fx * 0.012f + 37.1f, fy * 0.012f + 11.7f) + 0.7f * Bilinear(wet, WetRes, fx / (res - 1f), fy / (res - 1f));
+                    float forest = layerCount > 4
+                        ? grass * Smooth(0.55f, 0.75f, patch) * Smooth(15f, 35f, m) * (1f - Smooth(450f, 650f, m)) * (1f - Smooth(0.35f, 0.5f, slope))
+                        : 0f;
+                    grass -= forest;
+                    float sum = sand + grass + dry + rock + forest;
                     if (sum <= 0f)
                     {
                         grass = 1f;
@@ -193,6 +294,7 @@ namespace Skyrunner.Client
                     if (layerCount > 1) w[ay, ax, 1] = grass / sum;
                     if (layerCount > 2) w[ay, ax, 2] = dry / sum;
                     if (layerCount > 3) w[ay, ax, 3] = rock / sum;
+                    if (layerCount > 4) w[ay, ax, 4] = forest / sum;
                 }
             return w;
         }

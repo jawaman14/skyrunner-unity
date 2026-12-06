@@ -69,6 +69,7 @@ namespace Skyrunner.Client.Editor
             ground.terrainMaterial = EnsureLitMaterial("TerrainLit", "Universal Render Pipeline/Terrain/Lit", "Nature/Terrain/Standard");
             ground.waterMaterial = EnsureWater();
             map.terrain = ground;
+            map.overlayMaterial = EnsureOverlay();
             var dayNight = game.AddComponent<DayNight>();
             dayNight.runner = runner;
             dayNight.sun = light;
@@ -81,7 +82,7 @@ namespace Skyrunner.Client.Editor
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
             Debug.Log("Skyrunner: scene built at " + ScenePath + " on the map " + mapId +
-                      (ground.layers.Length >= 4 ? "" : " (plain ground: run tools/assets/fetch_assets.py for the CC0 textures)"));
+                      (ground.layers.Length >= 5 ? "" : " (plain ground: run tools/assets/fetch_assets.py for the CC0 textures)"));
         }
 
         /// <summary>Creates and assigns a URP asset if URP is installed and none is set.</summary>
@@ -154,12 +155,12 @@ namespace Skyrunner.Client.Editor
         }
 
         /// <summary>
-        /// The four ground layers (sand, grass, dry scrub, rock: TerrainView's order) as TerrainLayer assets over the
-        /// fetched textures. Empty unless all four are present, and then TerrainView paints its plain palette instead.
+        /// The five ground layers (sand, grass, dry scrub, rock, forest: TerrainView's order) as TerrainLayer assets over
+        /// the fetched textures. Empty unless all are present, and then TerrainView paints its plain palette instead.
         /// </summary>
         private static TerrainLayer[] EnsureTerrainLayers()
         {
-            string[] roles = { "terrain.sand", "terrain.grass", "terrain.dry", "terrain.rock" };
+            string[] roles = { "terrain.sand", "terrain.grass", "terrain.dry", "terrain.rock", "terrain.forest" };
             AssetManifest m = Manifest();
             var result = new TerrainLayer[roles.Length];
             Directory.CreateDirectory(SettingsDir + "/Terrain");
@@ -231,6 +232,23 @@ namespace Skyrunner.Client.Editor
             mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             mat.SetOverrideTag("RenderType", "Transparent");
             mat.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        /// <summary>The holder's tint over the terrain: URP Unlit, transparent, drawn after the sea.</summary>
+        private static Material EnsureOverlay()
+        {
+            Material mat = EnsureLitMaterial("Overlay", "Universal Render Pipeline/Unlit", "Unlit/Transparent");
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 0f);
+            mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            mat.SetFloat("_ZWrite", 0f);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.renderQueue = (int)RenderQueue.Transparent + 10;
+            mat.color = new Color(1, 1, 1, 0.2f);
             EditorUtility.SetDirty(mat);
             return mat;
         }

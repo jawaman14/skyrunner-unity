@@ -61,6 +61,21 @@
         1.0,
         1.0
       ]
+    },
+    {
+      "id": "forrest_ground_01",
+      "role": "terrain.forest",
+      "res": "2k",
+      "maps": [
+        "Diffuse",
+        "nor_gl"
+      ],
+      "tile_m": 40,
+      "tint": [
+        0.42,
+        0.6,
+        0.3
+      ]
     }
   ],
   "hdris": [

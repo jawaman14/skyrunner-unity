@@ -18,9 +18,14 @@ namespace Skyrunner.Client
         public Material? baseMaterial;
         /// <summary>The terrain for maps that have heights (a generated map); null or no heights keeps the flat view.</summary>
         public TerrainView? terrain;
+        /// <summary>A transparent unlit material for the holder's tint over the terrain (set by the scene builder).</summary>
+        public Material? overlayMaterial;
+        /// <summary>How strongly a held district is tinted on the terrain (0 to 1).</summary>
+        public float tintAlpha = 0.22f;
 
         private readonly Dictionary<string, Renderer> _districts = new Dictionary<string, Renderer>();
         private readonly List<Light> _lamps = new List<Light>();
+        private readonly Dictionary<string, MeshRenderer> _fills = new Dictionary<string, MeshRenderer>();
         private readonly Dictionary<string, Color> _districtBase = new Dictionary<string, Color>();
         private readonly Dictionary<string, GameObject> _sites = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, Transform> _parties = new Dictionary<string, Transform>();
@@ -77,6 +82,7 @@ namespace Skyrunner.Client
             _sites.Clear();
             _parties.Clear();
             _lamps.Clear();
+            _fills.Clear();
             WorldMap? map = runner != null ? runner.Map : null;
             if (map == null)
                 return;
@@ -200,12 +206,88 @@ namespace Skyrunner.Client
                 foreach (var p in d.Polygon)
                     inset.Add((cx + (p.x - cx) * 0.985, cy + (p.y - cy) * 0.985));
                 Color c = new Color(0.85f, 0.85f, 0.8f);
+                MeshRenderer? fill = DrapedFill("Tint " + d.Id, inset);
+                if (fill != null)
+                    _fills[d.Id] = fill;
                 _districts[d.Id] = Drape("District " + d.Id + " " + d.Name, inset, true, 0.35f, c, 0.12f);
                 _districtBase[d.Id] = c;
             }
             foreach (var (name, cls, pts) in map.Roads)
                 Drape("Road " + name, pts, false, cls == "road" ? 0.45f : 0.3f,
                     cls == "road" ? new Color(0.42f, 0.4f, 0.37f) : new Color(0.55f, 0.45f, 0.32f), 0.06f);
+        }
+
+        /// <summary>
+        /// The holder's tint inside a district on the terrain: a grid of cells (every <paramref name="step"/> units) whose
+        /// centres fall in the polygon, each corner on the ground, drawn in a transparent material. Null without one.
+        /// </summary>
+        private MeshRenderer? DrapedFill(string name, List<(double x, double y)> poly, float step = 1.5f)
+        {
+            if (overlayMaterial == null || poly.Count < 3)
+                return null;
+            double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
+            foreach (var p in poly)
+            {
+                minX = System.Math.Min(minX, p.x);
+                minY = System.Math.Min(minY, p.y);
+                maxX = System.Math.Max(maxX, p.x);
+                maxY = System.Math.Max(maxY, p.y);
+            }
+            double cell = step * MetresPerUnit;
+            int nx = (int)System.Math.Ceiling((maxX - minX) / cell), ny = (int)System.Math.Ceiling((maxY - minY) / cell);
+            var index = new Dictionary<long, int>();
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            int Vert(int i, int j)
+            {
+                long key = (long)i * 1_000_003 + j;
+                if (!index.TryGetValue(key, out int v))
+                {
+                    v = verts.Count;
+                    verts.Add(Ground(minX + i * cell, minY + j * cell, 0.15f));
+                    index[key] = v;
+                }
+                return v;
+            }
+            for (int j = 0; j < ny; j++)
+                for (int i = 0; i < nx; i++)
+                {
+                    if (!Inside(poly, minX + (i + 0.5) * cell, minY + (j + 0.5) * cell))
+                        continue;
+                    int a = Vert(i, j), b = Vert(i + 1, j), c = Vert(i + 1, j + 1), d = Vert(i, j + 1);
+                    // Seen from above (+y), with x east and z north: a, d, c and a, c, b wind clockwise.
+                    tris.Add(a); tris.Add(d); tris.Add(c);
+                    tris.Add(a); tris.Add(c); tris.Add(b);
+                }
+            if (tris.Count == 0)
+                return null;
+            var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var go = new GameObject(name);
+            go.transform.SetParent(_root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = new Material(overlayMaterial) { color = Color.clear };
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            return mr;
+        }
+
+        /// <summary>Whether a point lies inside a polygon (even-odd rule).</summary>
+        public static bool Inside(List<(double x, double y)> poly, double x, double y)
+        {
+            bool inside = false;
+            for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
+            {
+                var a = poly[i];
+                var b = poly[j];
+                if ((a.y > y) != (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x)
+                    inside = !inside;
+            }
+            return inside;
         }
 
         /// <summary>No heights (Costa Brava, the test map): the flat view, district meshes on a sea quad.</summary>
@@ -334,6 +416,13 @@ namespace Skyrunner.Client
                 if (m != null && m.Holder.Length > 0)
                     c = Color.Lerp(c, OrgColor(m.Holder), _ground ? 0.85f : 0.45f);
                 kv.Value.sharedMaterial.color = c;
+                if (_fills.TryGetValue(kv.Key, out MeshRenderer fill))
+                {
+                    Color t = m != null && m.Holder.Length > 0 ? OrgColor(m.Holder) : Color.clear;
+                    t.a = m != null && m.Holder.Length > 0 ? tintAlpha : 0f;
+                    fill.sharedMaterial.color = t;
+                    fill.enabled = t.a > 0f;
+                }
             }
             float hour = (float)g.HourOfDay;
             bool night = DayNight.IsNight(hour);

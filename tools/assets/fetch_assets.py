@@ -54,7 +54,12 @@ def main():
     args = ap.parse_args()
     with open(os.path.join(ROOT, "tools", "assets", "manifest.json")) as f:
         manifest = json.load(f)
-    todo = [(d, u, s) for d, u, s in plan(manifest) if not (os.path.exists(d) and md5(d) == s)]
+    seen = set()
+    todo = []
+    for d, u, s in plan(manifest):  # a texture may serve two roles (tinted apart): fetch it once
+        if d not in seen and not (os.path.exists(d) and md5(d) == s):
+            todo.append((d, u, s))
+        seen.add(d)
     for dest, url, _ in todo:
         print(("would fetch " if args.check else "fetch ") + os.path.relpath(dest, ROOT))
     if args.check:
