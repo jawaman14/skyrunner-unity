@@ -284,7 +284,7 @@ namespace Skyrunner.Sim.Tests
         public void Sixty_days_leave_both_rivals_standing()
         {
             // E3's floor: with the AI alone, neither rival is wiped out in two months (districts may change hands) (seed 1).
-            // Seed 2 moved to seed 1 when the takeover began to follow D-35 (#11): over seeds 1 to 12 the Morettis end with
+            // Seed 2 moved to seed 1 when the takeover began to follow D-35 (#12): over seeds 1 to 12 the Morettis end with
             // no men in 7 seeds on 9e9a1bd and 8 after it, seed 2 among them, so this floor is E3b's to raise.
             Game g = Game.New(Map, 1);
             for (int day = 0; day < 60; day++)
