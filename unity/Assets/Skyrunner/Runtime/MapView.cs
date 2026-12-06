@@ -6,8 +6,8 @@ namespace Skyrunner.Client
 {
     /// <summary>
     /// The strategic map, built from the sim's data: district polygons as flat meshes tinted by who holds them, the sea,
-    /// the roads, a marker per site and a token per party. One Unity unit is <see cref="MetresPerUnit"/> metres, and the
-    /// map's y (south is positive) becomes Unity's -z, so north is up on screen.
+    /// the roads, a marker per site and a token per party. One Unity unit is <see cref="MetresPerUnit"/> metres; the map's
+    /// x is east and its y north (the map files' own convention), so y becomes Unity's z and north is up on screen.
     /// </summary>
     public sealed class MapView : MonoBehaviour
     {
@@ -28,9 +28,9 @@ namespace Skyrunner.Client
         private float _tintClock;
 
         public static Vector3 ToWorld(double x, double y, float height = 0f) =>
-            new Vector3((float)(x / MetresPerUnit), height, (float)(-y / MetresPerUnit));
+            new Vector3((float)(x / MetresPerUnit), height, (float)(y / MetresPerUnit));
 
-        public static (double x, double y) ToMap(Vector3 w) => (w.x * MetresPerUnit, -w.z * MetresPerUnit);
+        public static (double x, double y) ToMap(Vector3 w) => (w.x * MetresPerUnit, w.z * MetresPerUnit);
 
         public static Color OrgColor(string org)
         {

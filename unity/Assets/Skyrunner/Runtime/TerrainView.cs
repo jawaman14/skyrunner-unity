@@ -7,8 +7,8 @@ namespace Skyrunner.Client
     /// <summary>
     /// The island's ground: a Unity Terrain built from a map folder's <c>heights.r16</c> (a generated map has one; Costa
     /// Brava, the test map, does not, and keeps the flat district view), textured by height and slope, with the sea as a
-    /// water plane at sea level. It lines up with <see cref="MapView.ToWorld"/>: one unit is 100 m, the map's y (south
-    /// positive) is -z, and RAW row 0 is the south edge, so the rows go into the terrain in file order.
+    /// water plane at sea level. It lines up with <see cref="MapView.ToWorld"/>: one unit is 100 m, the map's y (north)
+    /// is z, and RAW row 0 is the south edge (y = -size/2), so the rows go into the terrain in file order.
     /// </summary>
     public sealed class TerrainView : MonoBehaviour
     {

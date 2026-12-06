@@ -16,6 +16,10 @@ namespace Skyrunner.Client
     {
         public GameRunner? runner;
         public MapView? mapView;
+
+        /// <summary>A map point at a height above the ground (the terrain's, where the map has one).</summary>
+        private Vector3 At(double x, double y, float lift) =>
+            mapView != null ? mapView.transform.TransformPoint(mapView.Ground(x, y, lift)) : MapView.ToWorld(x, y, lift);
         public RtsCamera? cam;
 
         private enum Panel { None, Crew, Empire, Orders, Log, Console, Menu, Help }
@@ -308,7 +312,7 @@ namespace Skyrunner.Client
                 bool always = s.Kind == SiteKind.Town || s.Kind == SiteKind.Hq;
                 if (!always && !near && s.Id != _selectedSite)
                     continue;
-                Vector3 sp = c.WorldToScreenPoint(MapView.ToWorld(s.X, s.Y, 1.5f));
+                Vector3 sp = c.WorldToScreenPoint(At(s.X, s.Y, 1.5f));
                 if (sp.z <= 0)
                     continue;
                 string text = s.Id == _selectedSite ? "<b>" + s.Name + "</b>" : s.Name;
@@ -321,7 +325,7 @@ namespace Skyrunner.Client
                     continue;
                 if (!near && q.Id != _selectedParty)
                     continue;
-                Vector3 sp = c.WorldToScreenPoint(MapView.ToWorld(q.X, q.Y, 2.6f));
+                Vector3 sp = c.WorldToScreenPoint(At(q.X, q.Y, 2.6f));
                 if (sp.z <= 0)
                     continue;
                 GUI.Label(new Rect(sp.x - 80, Screen.height - sp.y - 18, 160, 20), q.Name + " (" + q.Heads() + ")", Centered());
@@ -360,7 +364,7 @@ namespace Skyrunner.Client
             float best = 26f * 26f;
             foreach (Site s in runner.Map.Sites)
             {
-                float d = ScreenDist2(c, MapView.ToWorld(s.X, s.Y, 1f), e.mousePosition);
+                float d = ScreenDist2(c, At(s.X, s.Y, 1f), e.mousePosition);
                 if (d < best)
                 {
                     best = d;
@@ -372,7 +376,7 @@ namespace Skyrunner.Client
             {
                 if (q.Id == g.PlayerParty)
                     continue;
-                float d = ScreenDist2(c, MapView.ToWorld(q.X, q.Y, 1.4f), e.mousePosition);
+                float d = ScreenDist2(c, At(q.X, q.Y, 1.4f), e.mousePosition);
                 if (d < bestParty)
                 {
                     bestParty = d;
