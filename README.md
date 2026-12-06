@@ -9,7 +9,8 @@ C#, and a Unity URP project draws it (owner decisions D-111, D-113 and D-116). [
 ```
 godot/   the Godot game as a submodule, pinned to the commit the port is proved against. Its fixtures and data
          files are read in place, never copied.
-sim/     the simulation in C#: Skyrunner.Sim (.NET Standard 2.1, C# 9, no Unity) and its NUnit tests (sim/README.md)
+sim/     the simulation in C#: Skyrunner.Sim (.NET Standard 2.1, C# 9, no Unity), its NUnit tests (sim/README.md)
+         and Skyrunner.Play, the console client
 unity/   the Unity project (URP), from the port's phase 1 graphics slice on
 ```
 
@@ -19,7 +20,11 @@ unity/   the Unity project (URP), from the port's phase 1 graphics slice on
 git clone --recurse-submodules --shallow-submodules https://github.com/jawaman14/skyrunner-unity.git
 cd skyrunner-unity
 dotnet test sim/Skyrunner.Sim.sln          # the .NET 10 SDK (global.json)
+dotnet run --project sim/Skyrunner.Play    # play in the terminal (help lists the commands)
 ```
+
+`sim/Skyrunner.Play` takes `--seed N`, `--saves <dir>` and `--script <file|->` (one command per line, echoed with its
+answer: how the tests and playtests drive it).
 
 In a clone made without submodules, `git submodule update --init --depth 1` fetches `godot/`.
 

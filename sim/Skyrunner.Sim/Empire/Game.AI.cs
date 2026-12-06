@@ -139,7 +139,7 @@ namespace Skyrunner.Sim.Empire
                     }
                 }
             }
-            if (crew != null && crew.Order.Kind == OrderKind.Patrol && Rng.AI.Random() < def.Aggression * 0.5)
+            if (crew != null && crew.Order.Kind == OrderKind.Patrol && T >= RaidGrace && Rng.AI.Random() < def.Aggression * 0.5)
             {
                 // A raid on the weakest stash of the outfit they hate most, if the crew clearly outguns it.
                 string? enemy = null;
@@ -232,6 +232,9 @@ namespace Skyrunner.Sim.Empire
             }
             return null;
         }
+
+        /// <summary>The outfits lie low for the first days (the murder brings the heat): no stash raids before this.</summary>
+        public const double RaidGrace = 3 * Day;
 
         /// <summary>The law: patrols where the heat is, raids on known stashes, and the headquarters of the hottest outfit.</summary>
         private void LawAi()

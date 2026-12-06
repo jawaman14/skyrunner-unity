@@ -256,7 +256,8 @@ namespace Skyrunner.Sim.Empire
             }
             else
             {
-                double killChance = l.Boss ? 0.3 : 0.2;
+                // Named characters are mostly wounded and left behind (Mount & Blade's lords), seldom killed.
+                double killChance = l.Boss ? 0.2 : 0.1;
                 if (Org(w.Org).Kind != OrgKind.Law && Rng.Battle.Random() < killChance)
                 {
                     Kill(l, Org(w.Org).Name);
