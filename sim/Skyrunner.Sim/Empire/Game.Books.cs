@@ -183,6 +183,7 @@ namespace Skyrunner.Sim.Empire
                 if (o.Destroyed)
                     continue;
                 Books(o);
+                Trouble(o);
             }
             foreach (Market m in Markets)
             {
@@ -205,7 +206,10 @@ namespace Skyrunner.Sim.Empire
             RollCalendar();
             foreach (OrgState o in OrgList)
                 if (!o.Destroyed && o.Kind != OrgKind.Player && o.Kind != OrgKind.Law)
+                {
                     OrgAi(o);
+                    LoyaltyAi(o);
+                }
             LawAi();
             CheckLoans();
             CheckPrologue();
@@ -231,6 +235,8 @@ namespace Skyrunner.Sim.Empire
             long paid = PayFromSafe(org, wages, "wages");
             if (paid < wages)
                 Unpaid(o, wages - paid);
+            else
+                PaidDay(o);
             PayFromSafe(org, DailyUpkeep(org), "upkeep");
             long revenue = 0, laundered = 0;
             foreach (BusinessState b in Businesses)

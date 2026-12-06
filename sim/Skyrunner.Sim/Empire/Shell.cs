@@ -35,7 +35,7 @@ namespace Skyrunner.Sim.Empire
             "Moving:   go <place> | wait <hours> | run <hours> (let time pass; stops for encounters)",
             "Trade:    buy <good> <lb> | sell <good> <lb|all> | store <good> <lb|all> | take <good> <lb|all>",
             "Cash:     deposit <$|all> | withdraw <$> | collect | float <$> | borrow | repay",
-            "Men:      recruit <kid|soldier|veteran> <n> | hqrecruit <tier> <n> | dismiss <tier> <n> | hire | promote | guard <n>",
+            "Men:      recruit <kid|soldier|veteran> <n> | hqrecruit <tier> <n> | dismiss <tier> <n> | hire | promote | guard <n> | bonus <person>",
             "Holdings: stash (buy the one here) | dealers <n> | front <business> | vehicle <kind> | garage | order <kind>",
             "Lieutenants: muster <person> <kids> [soldiers] [veterans] [cash] | merge <party>",
             "          send <party> supply <from> <to> <good> <lb> [sell] | collect | garrison <place> | patrol <district>",
@@ -148,6 +148,7 @@ namespace Skyrunner.Sim.Empire
                     Result r = Game.PromoteLieutenant(Me, out string id);
                     return r.ToString() + (id.Length > 0 ? " (" + id + ")" : "");
                 }
+                case "bonus": return Game.Bonus(Me, FindPerson(Rest(w, 1)).Id).ToString();
                 case "guard":
                 {
                     var t = new int[Tiers.Count];

@@ -20,7 +20,7 @@ namespace Skyrunner.Sim.Empire
             "start", "wholesale", "street_sale", "dealer_sale", "wages", "recruit", "vehicle", "business_buy",
             "business_revenue", "rent", "launder", "launder_fee", "tribute", "deposit", "withdraw", "collect",
             "loot", "seizure", "bribe", "lawyer", "ransom", "loan", "loan_repay", "truce", "takeover", "police_budget",
-            "raid", "hire", "upkeep", "fence",
+            "raid", "hire", "upkeep", "fence", "skim",
         };
 
         private static readonly HashSet<string> ReasonSet = new HashSet<string>(Reasons, StringComparer.Ordinal);
