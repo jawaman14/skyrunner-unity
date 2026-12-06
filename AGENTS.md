@@ -52,6 +52,12 @@ the rules: every action goes through `Game` or `Shell` commands.
 - **Determinism.** The sim is seeded and replayable. A new kind of random draw gets its own named stream in
   `Empire/Core/Streams.cs` (appended, so existing seeds keep their streams), never a draw on an unrelated stream.
   Saves restore the state exactly: a save of a load is the same save.
+- **Reuse before building** (owner, 6 December 2026, D-117). Before writing a mechanic, a tool or a client system, look
+  for a maintained open-source module (GitHub, OpenUPM, NuGet) or an official Unity package, and use it when it fits.
+  Prefer MIT, BSD or Apache licences, and record the licence in `THIRD_PARTY.md`. A library inside `sim/` must target
+  .NET Standard 2.1, never reference UnityEngine, and be deterministic: no ambient randomness or clocks, and it must
+  pass `SimPurityTests`. Write it yourself only when nothing fits, and say why in the PR. The candidates already
+  weighed are in ROADMAP.md, "Reuse".
 - **The work queue is `ROADMAP.md`:** take the next slice from it, and update it in the PR that finishes one.
 - **Work on a feature branch**, one slice per PR into `main`, branched from current `main`, with the test evidence in
   the PR body. CI is `.github/workflows/ci.yml`. Merge once CI is green on the exact head and every review thread has a
