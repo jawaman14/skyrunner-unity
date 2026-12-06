@@ -1,0 +1,74 @@
+name: players
+
+# U2: Windows and Linux player builds with GameCI (https://game.ci, game-ci/unity-builder, MIT), rather than a
+# hand-rolled editor install. The editor version comes from unity/ProjectSettings/ProjectVersion.txt.
+# It needs the Unity licence as secrets (game.ci/docs/github/activation):
+#   Personal: UNITY_LICENSE (the Unity_lic.ulf contents), UNITY_EMAIL, UNITY_PASSWORD
+#   Pro/Plus: UNITY_SERIAL, UNITY_EMAIL, UNITY_PASSWORD
+# Without them the build job is skipped and the run stays green.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['unity/**', 'sim/Skyrunner.Sim/**', '.github/workflows/players.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: players-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  licence:
+    name: licence present?
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.check.outputs.ok }}
+    steps:
+      - id: check
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        run: |
+          if [ -n "$UNITY_LICENSE" ] || [ -n "$UNITY_SERIAL" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "ok=false" >> "$GITHUB_OUTPUT"; echo "::notice::No Unity licence secret: player builds skipped (see unity/README.md)"; fi
+
+  build:
+    name: player (${{ matrix.targetPlatform }})
+    needs: licence
+    if: needs.licence.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        targetPlatform: [StandaloneWindows64, StandaloneLinux64]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true # the map data is read from godot/data at import time
+      - uses: actions/cache@v4
+        with:
+          path: unity/Library
+          key: Library-${{ matrix.targetPlatform }}-${{ hashFiles('unity/Packages/**', 'unity/ProjectSettings/**', 'unity/Assets/**', 'sim/Skyrunner.Sim/**') }}
+          restore-keys: |
+            Library-${{ matrix.targetPlatform }}-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: unity
+          targetPlatform: ${{ matrix.targetPlatform }}
+          buildName: Skyrunner
+          buildMethod: Skyrunner.Client.Editor.BuildPlayer.Build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Skyrunner-${{ matrix.targetPlatform }}
+          path: build/${{ matrix.targetPlatform }}
+          retention-days: 14

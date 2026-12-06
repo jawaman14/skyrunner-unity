@@ -9,7 +9,8 @@ namespace Skyrunner.Client.Editor
     /// <summary>
     /// Player builds, from the menu or in batch mode:
     /// <code>Unity -batchmode -quit -projectPath unity -buildTarget StandaloneWindows64 -executeMethod Skyrunner.Client.Editor.BuildPlayer.Build [-buildOutput path]</code>
-    /// It imports the data and rebuilds the scene first, so a fresh clone builds in one step.
+    /// It imports the data and rebuilds the scene first, so a fresh clone builds in one step. CI runs it through GameCI
+    /// (.github/workflows/players.yml).
     /// </summary>
     public static class BuildPlayer
     {
@@ -19,10 +20,11 @@ namespace Skyrunner.Client.Editor
         /// <summary>The batch entry point: exits with 1 when the build fails.</summary>
         public static void Build()
         {
+            // -buildOutput is ours; GameCI's unity-builder passes -customBuildPath (the full path to the player).
             string? output = null;
             string[] args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++)
-                if (args[i] == "-buildOutput")
+                if (args[i] == "-buildOutput" || args[i] == "-customBuildPath")
                     output = args[i + 1];
             bool ok = Run(EditorUserBuildSettings.activeBuildTarget, output);
             if (Application.isBatchMode)
