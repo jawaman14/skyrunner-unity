@@ -14,6 +14,8 @@ namespace Skyrunner.Sim.Empire
         public static readonly string[] Names =
         {
             "world", "market", "detect", "battle", "recruit", "law", "ai", "events", "goals", "names", "crew",
+            "orders", // E4a: buyers' orders, where and what
+            "wars", // E4a: price wars and supply cuts, whether one starts, its kind, market and length
         };
 
         private readonly Dictionary<string, PyRandom> _rng = new Dictionary<string, PyRandom>(StringComparer.Ordinal);
@@ -37,5 +39,7 @@ namespace Skyrunner.Sim.Empire
         public PyRandom Goals => _rng["goals"];
         public PyRandom NamesRng => _rng["names"];
         public PyRandom Crew => _rng["crew"];
+        public PyRandom Orders => _rng["orders"];
+        public PyRandom Wars => _rng["wars"];
     }
 }

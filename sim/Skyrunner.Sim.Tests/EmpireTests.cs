@@ -137,7 +137,7 @@ namespace Skyrunner.Sim.Tests
         public void A_newer_save_is_refused_with_a_reason()
         {
             Game a = Game.New(Map, 5);
-            string save = a.Save().Replace("\"version\":1", "\"version\":99");
+            string save = a.Save().Replace("\"version\":" + Game.SaveVersion, "\"version\":99");
             Assert.That(Game.Load(Map, save, out string err), Is.Null);
             Assert.That(err, Does.Contain("newer"));
         }

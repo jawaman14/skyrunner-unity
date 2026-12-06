@@ -18,12 +18,20 @@ namespace Skyrunner.Sim.Empire
 
         public double EventDemand(string district, string good)
         {
+            double mul = 1.0;
+            if (good.Length > 0)
+            {
+                // E4a: the customers who waited out a price war are back for a day.
+                Market? m = MarketIn(district);
+                if (m != null && m.BumpGood == good && T < m.BumpUntil)
+                    mul = PentUpDemand;
+            }
             if (EventId.Length == 0 || T >= EventUntil)
-                return 1.0;
+                return mul;
             foreach (var e in Calendar)
                 if (e.id == EventId && (e.district.Length == 0 || e.district == district) && (e.good.Length == 0 || e.good == good))
-                    return e.mul;
-            return 1.0;
+                    return e.mul * mul;
+            return mul;
         }
 
         public bool Crackdown => EventId == "crackdown" && T < EventUntil;
@@ -84,11 +92,13 @@ namespace Skyrunner.Sim.Empire
                     long have = Stock.Get(place, g.Id);
                     if (have <= 0)
                         continue;
-                    double want = st.Dealers * g.DealerPerHour * share * EventDemand(m.District, g.Id) * (0.6 + 0.8 * m.Prosperity);
+                    if (!WarTerms(st.Owner, m.District, g.Id, out double custom, out double cut))
+                        continue; // holding the stock back through a price war
+                    double want = st.Dealers * g.DealerPerHour * share * custom * EventDemand(m.District, g.Id) * (0.6 + 0.8 * m.Prosperity);
                     long lb = Math.Min(have, (long)Gd.Floori(want + Rng.Market.Random()));
                     if (lb <= 0)
                         continue;
-                    long value = Gd.Roundi(StreetPrice(m, g.Id) * 0.9 * lb);
+                    long value = Gd.Roundi(StreetPrice(m, g.Id) * 0.9 * cut * lb);
                     Stock.Move(place, "outside:street", g.Id, lb);
                     if (value > 0)
                         Ledger.Move(T, "outside:street", place, value, "dealer_sale", st.Owner);
@@ -106,6 +116,7 @@ namespace Skyrunner.Sim.Empire
                     double target = 0.9 * m.Demand[g.Id] * EventDemand(m.District, g.Id);
                     m.Supply[g.Id] += (target - m.Supply[g.Id]) / 36.0;
                 }
+            TradeHour();
             CheckPrologue();
             if (Phase == Phase.Boss)
                 UpdateGoals();
@@ -202,6 +213,7 @@ namespace Skyrunner.Sim.Empire
             if (DayIndex % 3 == 0)
                 RollForHire();
             RollCalendar();
+            TradeDay();
             foreach (OrgState o in OrgList)
                 if (!o.Destroyed && o.Kind != OrgKind.Player && o.Kind != OrgKind.Law)
                     OrgAi(o);
