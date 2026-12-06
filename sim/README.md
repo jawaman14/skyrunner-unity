@@ -11,6 +11,8 @@ dotnet test sim/Skyrunner.Sim.sln        # from the repository root; needs the .
 - `Skyrunner.Sim/` targets .NET Standard 2.1 with C# 9, the ceiling Unity's player supports. Warnings are errors.
 - `Skyrunner.Sim.Tests/` (NUnit, .NET 10) reads the fixtures in the `godot/` submodule; it stops with a clear message
   when the submodule hasn't been fetched.
+- `Skyrunner.Play/` is the console client. `Skyrunner.Lab/` is the headless game for balance work: whole campaigns over
+  many seeds, metrics out, and the link the Optuna tuner drives ([tools/tune/README.md](../tools/tune/README.md)).
 - Paths in comments such as `scripts/util/py_random.gd` or `tests/fixtures/gd_semantics.json` are the Godot repo's.
 
 ## What is ported

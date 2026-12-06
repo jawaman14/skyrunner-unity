@@ -1,0 +1,25 @@
+{
+  "name": "e3b",
+  "about": "The E3b Balance table's knobs and the ranges the search may try. low/high are inclusive; log searches on a log scale. Whole-number knobs (int, long) are searched as integers; `skyrunner-lab knobs` lists every knob with its kind and default.",
+  "knobs": {
+    "HeatDecay":      { "low": 1,    "high": 6 },
+    "DealHeat":       { "low": 0.1,  "high": 0.5 },
+    "StashDealHeat":  { "low": 0.5,  "high": 3 },
+    "StashHeatDecay": { "low": 0.1,  "high": 0.6 },
+    "RaidStashHeat":  { "low": 20,   "high": 50 },
+    "RaidChanceDiv":  { "low": 60,   "high": 400, "log": true },
+    "Suspicion":      { "low": 0.1,  "high": 0.5 },
+    "BribeBase":      { "low": 150,  "high": 600 },
+    "BribeHeat":      { "low": 20,   "high": 80 },
+    "BribeShare":     { "low": 0.02, "high": 0.1 },
+    "PoliceBudget":   { "low": 2000, "high": 6000 },
+    "DealerCut":      { "low": 0.7,  "high": 1.0 },
+    "FrontRevenue":   { "low": 0.8,  "high": 1.5 },
+    "UnpaidPerMan":   { "low": 30,   "high": 120 },
+    "LieLowHeat":     { "low": 20,   "high": 60 },
+    "RebuildFloor":   { "low": 4,    "high": 12 },
+    "RebuildRunway":  { "low": 3,    "high": 10 },
+    "HireRunway":     { "low": 4,    "high": 14 },
+    "DismissDays":    { "low": 1,    "high": 4 }
+  }
+}
