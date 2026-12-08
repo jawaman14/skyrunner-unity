@@ -582,7 +582,7 @@ namespace Skyrunner.Sim.Empire
                     sb.Append(" (out)");
                 sb.Append('\n');
             }
-            sb.Append("Succession: ").Append(string.Join(", ", o.Succession.ConvertAll(id => Game.FindPerson(id)?.Name ?? id)));
+            sb.Append("Succession: ").Append(string.Join(", ", Game.LineOfSuccession(o).ConvertAll(x => x.Name)));
             return sb.ToString();
         }
 
