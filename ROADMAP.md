@@ -13,9 +13,19 @@ retired. The engine semantics already ported (`Gd/`, `Util/`, 36 tests) stay as 
 
 - **Done:** the foundations (D-113: `sim/`, CI, the `godot/` submodule, the `Gd` and `Util` helpers matched to the engine).
 - **Done:** E1, the empire sim (#5). E2, the text shell and the console client.
-- **Started:** E3. E3a stopped the rivals' early collapse: runs fit the cash and the stash, bribes cost less, AI hiring
-  keeps ten days of wages, and the AI can let men go (`dismiss`). Still open: the rivals shrink to a few men by day 30
-  in most seeds, because dealing barely pays for a large crew. Look at the dealer throughput and the business rents next.
+- **Started:** E3.
+  - E3a (#8): the rivals stopped going broke in their first week.
+  - E3b (this PR): the balance numbers are in one table, `Data/Balance.cs`, tuned with an Optuna search over 60-day AI-only
+    games. It also fixed the bugs the search turned up: a chase that ended stranded its hunter, and an outfit's
+    stranded crew blocked supply runs forever. The police now roll once per sighting.
+  - Still open (E3c):
+    - **Stash raids are dormant.** Stash heat drains faster than dealing builds it (`StashHeatDaily` and
+      `StashHeatDecay`), so no stash reaches `RaidStashHeat`. The finding is from the balance-lab thread. Making raids
+      reachable, for example `StashHeatDaily` 0.5, `StashHeatDecay` 0.05, `RaidStashHeat` 30, gives 1–4 raids a game but
+      cuts Los Cuervos to 1 man in all 12 seeds. Fix the Cuervos' economy first, then turn raids on and retune.
+    - Los Cuervos stay at about 4 men whatever the numbers are: their income can't carry a crew.
+    - A hot outfit can starve while it lies low.
+    - Front rent pushes an empty bank into unbounded debt.
 - **Done:** E4a, buyers' orders and price wars on the map. Not yet: the outfits' AI going after an order on purpose
   (it fills one only when a run happens to sell there), Los Cuervos answering the player's own price cuts, and a war
   over guns.
@@ -30,7 +40,7 @@ retired. The engine semantics already ported (`Gd/`, `Util/`, 36 tests) stay as 
 | E2 | **Done.** **The console client** (`sim/Skyrunner.Play`): an ASCII map, menus as text commands, time that runs until arrival or an event, encounter prompts, save and load, and `--script` | `ShellTests`: the prologue played through the shell to the takeover, a lieutenant mustered and sent on a supply run, refusals with reasons, saves through the shell, the map |
 | U1 | **Built; the owner's play test is next.** **The Unity project** (`unity/`, 6000.3.30f1, URP): `Skyrunner.Sim` as a local package, and a map built from the district polygons with roads, sites and party tokens. It adds an RTS camera, click to move, IMGUI panels (party, place, encounter, empire, save and load), an editor data import and a scene builder, and `BuildPlayer.Build` for batch builds | `tools/unity_compile_check.sh`: the scripts compile against the editor's own assemblies with 0 warnings; the owner opens it and plays |
 | U2 | **Built (`players.yml`), waiting on the licence secret.** **GameCI:** `game-ci/unity-builder@v4` builds the Windows and Linux players through `BuildPlayer.Build`. The job is skipped while there is no `UNITY_LICENSE`/`UNITY_SERIAL` secret | a player build artifact on a PR |
-| E3 | **Started (E3a, this PR's soak below): the rivals no longer go broke in a week.** **Balance pass:** seeds over 60 days with the AI only, plus scripted players. Measure the income curve, how often each org falls, raids per week and time to the first ending; tune the tables | a balance report in the PR body |
+| E3 | **Started:** E3a (#8) and E3b (the Balance table, tuned) are done; E3c is open. **Balance pass:** seeds over 60 days with the AI only, plus scripted players. Measure the income curve, how often each org falls, raids per week and time to the first ending; tune the tables | a balance report in the PR body |
 | U3 | **The look:** terrain from the baked heights, district shading by control, period props at the sites, day and night | screenshots from the owner's PC |
 | E4a | **Done (this PR).** **Buyers' orders and price wars on the map** (Godot DESIGN.md sections 49 and 78, on the "orders" and "wars" streams, from the takeover on; the first war no sooner than day 14, a week after it). A buyer posts an order at a town: a quantity by a deadline, for a premium over the street that follows how hungry the street is (a rush is 8 to 16 hours at 30 to 50%, otherwise 24 to 48 hours at 15 to 25%). Selling there fills it, the first outfit to deliver takes it on, a fill is +3 renown and a short delivery costs up to as much (an untouched order costs nothing, D-94). One war at a time, two quiet days after each: Los Cuervos undercut a market where another outfit deals (supply held at 1.5x demand, a third of the custom lost), the Company floods one with cocaine (1.9x), or upstream trouble cuts a good island-wide (0.55x, wholesale x1.4). An outfit answers `match` (85% of the street, custom x1.1, the war ends three times as fast, +2 renown) or `hold` (no sales of that good, then demand x1.3 there for a day); the AI matches an undercut and holds through a flood only when its money can wait. Saves are version 2. The console: `market`, `orders`, `war`; Unity: a Market panel, order labels at the towns, the war's district pulsing | `MarketTests` (11): the premium on the part that fits, short and lapsed orders, another outfit's order, an undercut matched to a third of its length, a held flood and the customers' return, a cut's wholesale and street prices, refusals with reasons, orders and wars on their own over 20 days, saves (and a version 1 save) |
 | E4 | **Depth from the Godot design, in priority order:** prisoners for ransom; lieutenant loyalty and betrayal; investments in districts; the casino and the club nights as events | each with its tests |

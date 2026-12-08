@@ -9,9 +9,12 @@ namespace Skyrunner.Sim.Empire
         public static readonly string[] MarketDistricts = { "D1", "D2", "D3", "D4", "D6", "D8", "D12", "D13" };
 
         /// <summary>A new game: 1980, Rafa's organisation, the nephew working for him (the prologue).</summary>
-        public static Game New(WorldMap map, long seed)
+        public static Game New(WorldMap map, long seed) => New(map, seed, new Balance());
+
+        /// <summary>A new game on other balance numbers (balance runs only: they are not saved).</summary>
+        public static Game New(WorldMap map, long seed, Balance balance)
         {
-            var g = new Game(map, seed);
+            var g = new Game(map, seed) { Bal = balance };
             g.Setup();
             return g;
         }

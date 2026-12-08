@@ -76,7 +76,7 @@ namespace Skyrunner.Sim.Empire
         {
             foreach (StashState st in Stashes)
             {
-                st.Heat = Math.Max(0, st.Heat - 0.25);
+                st.Heat = Math.Max(0, st.Heat - Bal.StashHeatDecay);
                 if (st.Owner.Length == 0 || st.Dealers <= 0)
                     continue;
                 Site s = Site(st.Site);
@@ -98,13 +98,13 @@ namespace Skyrunner.Sim.Empire
                     long lb = Math.Min(have, (long)Gd.Floori(want + Rng.Market.Random()));
                     if (lb <= 0)
                         continue;
-                    long value = Gd.Roundi(StreetPrice(m, g.Id) * 0.9 * cut * lb);
+                    long value = Gd.Roundi(StreetPrice(m, g.Id) * Bal.DealerCut * cut * lb);
                     Stock.Move(place, "outside:street", g.Id, lb);
                     if (value > 0)
                         Ledger.Move(T, "outside:street", place, value, "dealer_sale", st.Owner);
                     m.Supply[g.Id] += lb;
-                    st.Heat = Gd.Clampf(st.Heat + lb * g.HeatPerLb * 1.5, 0, 100);
-                    AddHeat(st.Owner, lb * g.HeatPerLb * 0.25);
+                    st.Heat = Gd.Clampf(st.Heat + lb * g.HeatPerLb * Bal.StashDealHeat, 0, 100);
+                    AddHeat(st.Owner, lb * g.HeatPerLb * Bal.DealHeat);
                     m.Heat = Gd.Clampf(m.Heat + lb * g.HeatPerLb * 0.2, 0, 100);
                     if (st.Owner == Orgs.Player)
                         Count("dealer_lb", lb);
@@ -186,8 +186,9 @@ namespace Skyrunner.Sim.Empire
 
         private void Daily()
         {
+            ForgetSightings();
             if (!Org(Orgs.Police).Destroyed)
-                Ledger.Move(T, "outside:state", Ledger.Clean(Orgs.Police), 3500, "police_budget", "books");
+                Ledger.Move(T, "outside:state", Ledger.Clean(Orgs.Police), Bal.PoliceBudget, "police_budget", "books");
             foreach (OrgState o in OrgList)
             {
                 if (o.Destroyed)
@@ -208,7 +209,7 @@ namespace Skyrunner.Sim.Empire
                     m.Recruits[2]++;
             }
             foreach (StashState st in Stashes)
-                st.Heat = Math.Max(0, st.Heat - 3);
+                st.Heat = Math.Max(0, st.Heat - Bal.StashHeatDaily);
             UpdateControl();
             if (DayIndex % 3 == 0)
                 RollForHire();
@@ -251,7 +252,7 @@ namespace Skyrunner.Sim.Empire
                 BusinessKind k = BusinessKinds.Get(b.Def.Kind);
                 Market? m = MarketIn(Site(b.Def.Town).District);
                 double pros = m?.Prosperity ?? 0.5;
-                long rev = Gd.Roundi(k.Revenue * (0.5 + pros) * (EventDemand(m?.District ?? "", "") > 1 ? 1.3 : 1.0));
+                long rev = Gd.Roundi(k.Revenue * Bal.FrontRevenue * (0.5 + pros) * (EventDemand(m?.District ?? "", "") > 1 ? 1.3 : 1.0));
                 b.LastRevenue = rev;
                 Ledger.Move(T, "outside:market", Ledger.Clean(org), rev, "business_revenue", "books");
                 Ledger.Move(T, Ledger.Clean(org), "outside:landlords", k.Costs, "rent", "books");
@@ -277,7 +278,7 @@ namespace Skyrunner.Sim.Empire
             long street = Ledger.Balance(Ledger.Dirty(org));
             if (street > 25000)
                 AddHeat(org, 2.0 * (street - 25000) / 10000.0);
-            o.Heat = Math.Max(0, o.Heat - 3);
+            o.Heat = Math.Max(0, o.Heat - Bal.HeatDecay);
             if (org == Orgs.Player)
                 Log(EventKind.Money, "The books at 06:00: wages " + Money(wages) + ", businesses took " + Money(revenue) + ", laundered " + Money(laundered) + ". Bank " + Money(Ledger.Balance(Ledger.Clean(org))) + ", safe " + Money(Ledger.Balance(Ledger.Dirty(org))) + ".", true);
         }
@@ -285,7 +286,7 @@ namespace Skyrunner.Sim.Empire
         private void Unpaid(OrgState o, long shortBy)
         {
             // Men walk off when they aren't paid: street kids first, from the garrison and the parties.
-            LetGo(o, (int)Math.Max(1, shortBy / 60));
+            LetGo(o, (int)Math.Max(1, shortBy / Bal.UnpaidPerMan));
             foreach (Person p in People)
                 if (p.Org == o.Id && p.Alive && !p.Boss)
                     p.Loyalty = Math.Max(0, p.Loyalty - 0.2);
