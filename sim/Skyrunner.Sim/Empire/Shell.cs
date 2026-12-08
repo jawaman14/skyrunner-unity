@@ -407,6 +407,9 @@ namespace Skyrunner.Sim.Empire
                     sb.Append("  ").Append(OrderLine(o)).Append('\n');
             if (s.Def.Sells.Length > 0)
             {
+                string holder = Game.LandingHolder(s.Id);
+                if (holder.Length > 0)
+                    sb.Append("  The landing is held by ").Append(Game.Org(holder).Name).Append(holder == Me ? ": no fee for you" : ": a 15% fee to them").Append('\n');
                 sb.Append("  Wholesale $/lb:");
                 foreach (string g in s.Def.Sells)
                 {
