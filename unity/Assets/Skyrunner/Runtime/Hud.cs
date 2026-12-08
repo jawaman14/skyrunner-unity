@@ -21,6 +21,8 @@ namespace Skyrunner.Client
         /// <summary>The compiled talk story (skyrunner.json, written by SceneBuilder from skyrunner.ink).</summary>
         public TextAsset? talkStory;
         private Scene? _talk;
+        private Game? _phaseGame;
+        private Phase _phaseSeen;
         private Vector2 _talkScroll;
 
         private enum Panel { None, Crew, Empire, Market, Orders, Log, Console, Menu, Help }
@@ -124,6 +126,11 @@ namespace Skyrunner.Client
             Game? g = G;
             if (g == null)
                 return;
+            // The night Rafa dies opens its own scene: the same game, gone from the prologue to the boss's chair.
+            if (g == _phaseGame && _phaseSeen == Phase.Prologue && g.Phase == Phase.Boss)
+                Talk("takeover");
+            _phaseGame = g;
+            _phaseSeen = g.Phase;
             DrawLabels(g);
             HandleMapClicks(g);
             TopBar(g);

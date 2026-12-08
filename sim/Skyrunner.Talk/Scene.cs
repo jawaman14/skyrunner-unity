@@ -119,6 +119,12 @@ namespace Skyrunner.Talk
             Set("prologue_step", g.PrologueStep);
             Person? you = g.FindPerson(g.PlayerPerson);
             Set("me", you != null ? you.Name.Split(' ')[0] : "");
+            int[] men = g.MenOf(Orgs.Player);
+            int total = 0;
+            foreach (int n in men)
+                total += n;
+            Set("men", total);
+            Set("houses", g.Stashes.FindAll(st => st.Owner == Orgs.Player && g.Site(st.Site).Kind == SiteKind.Stash).Count);
             Set("at", main != null ? main.At : "");
             BusinessState? club = g.Businesses.Find(b => b.Owner == Orgs.Player && (b.Def.Kind == "club" || b.Def.Kind == "hotel"));
             Set("club_name", club != null ? club.Def.Name : "");

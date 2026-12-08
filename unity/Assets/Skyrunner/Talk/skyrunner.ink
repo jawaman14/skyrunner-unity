@@ -1,6 +1,6 @@
 // Skyrunner's talk (E4e). Each knot is a scene the game opens: `club` at the player's nightclub or hotel, `casino` at
 // the Hotel Cielo on Isla Soberana, `lieutenant` with one of your lieutenants (the game names who), `rafa`
-// with your uncle during the prologue's errands. The game sets the variables below before every line, and the scene acts only
+// with your uncle during the prologue's errands, and `takeover`, which the game opens by itself the night he dies. The game sets the variables below before every line, and the scene acts only
 // through act(cmd), a console command whose answer comes back as text; ok() says whether it was done. So a scene can
 // never do what the console can't, and every refusal the player hears is the sim's own reason. money(n) writes $1,500.
 // Content is fictional (AGENTS.md). Lines tagged "speaker:" are said by that person.
@@ -33,6 +33,8 @@ VAR casino_till = 0
 VAR prologue = false
 VAR prologue_step = 0
 VAR me = ""
+VAR men = 0
+VAR houses = 0
 VAR who_id = ""
 VAR who_name = ""
 VAR who_loyalty = 0
@@ -215,4 +217,31 @@ Rafa looks up from the ledger and takes his glasses off. # speaker: Rafa
     -> ask
 + [On my way.]
     "Go on, then. And {me}. Don't take the coast road." # speaker: Rafa
+    -> END
+
+// ------------------------------------------------------------------ the night Rafa dies (opened by the game at the takeover)
+
+=== takeover ===
+Tino Reyes is still in his driving gloves. There is glass in his hair. # speaker: Tino
+"The coast road. They were waiting at the bend past the lighthouse. I got out the ditch side. He didn't." # speaker: Tino
+"It's your chair now, boss." # speaker: Tino
+-> ask
+
+= ask
++ [Who do we have left?]
+    "{men} men who stayed, {houses} {houses == 1: house|houses} they didn't take, and the safe. They never touched the safe." # speaker: Tino
+    -> ask
++ [Send word to Los Cuervos. A truce.]
+    ~ temp answer = act("truce cuervos")
+    {ok():
+        "{answer}." He doesn't say what he thinks of it. # speaker: Tino
+    - else:
+        "They won't. {answer}." # speaker: Tino
+    }
+    -> ask
++ [We hit them back.]
+    "Then we need men first. Recruit at the club, put Lalo on the road, and buy back what we lost one house at a time." # speaker: Tino
+    -> ask
++ [Get some sleep, Tino. We start tomorrow.]
+    "Tomorrow." He goes, and leaves the gloves on the bar. # speaker: Tino
     -> END

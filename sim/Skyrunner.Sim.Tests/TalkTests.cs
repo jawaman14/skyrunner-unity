@@ -184,5 +184,23 @@ namespace Skyrunner.Sim.Tests
             Assert.That(after.Done, Is.True);
             EmpireTests.AssertBooks(g);
         }
+
+        [Test]
+        public void The_takeover_scene_counts_whats_left_and_a_truce_gets_the_sims_answer()
+        {
+            Shell sh = Started(2);
+            Game g = sh.Game;
+            var s = new Scene(sh, Json.Value, "takeover");
+            Assert.That(s.Text, Does.Contain("Tino: \"The coast road."));
+            s.Choose(Pick(s, "Who do we have left?"));
+            int men = g.MenOf(Orgs.Player).Sum();
+            Assert.That(s.Text, Does.Contain("\"" + men + " men who stayed"));
+            s.Choose(Pick(s, "Send word to Los Cuervos"));
+            Assert.That(s.Acts.Last(), Does.StartWith("> truce cuervos\n"));
+            Assert.That(s.Text, Does.Contain(s.Acts.Last().Contains("\nok") ? "He doesn't say" : "They won't."));
+            s.Choose(Pick(s, "Get some sleep"));
+            Assert.That(s.Done, Is.True);
+            EmpireTests.AssertBooks(g);
+        }
 }
 }

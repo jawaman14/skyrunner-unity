@@ -58,7 +58,20 @@ namespace Skyrunner.Play
                 return r.StartsWith("refused", StringComparison.Ordinal) ? r : SceneText(acts);
             }
             _scene = null;
-            return shell.Do(line);
+            Game before = shell.Game;
+            Phase phase = before.Phase;
+            string answer = shell.Do(line);
+            // The night Rafa dies opens its own scene (the same game, the prologue just ended).
+            if (shell.Game == before && phase == Phase.Prologue && shell.Game.Phase == Phase.Boss)
+            {
+                _story ??= CompileStory();
+                if (_story != null)
+                {
+                    _scene = new Scene(shell, _story, "takeover");
+                    answer += "\n\n" + SceneText();
+                }
+            }
+            return answer;
         }
 
         private static string SceneText(int actsFrom = 0)
