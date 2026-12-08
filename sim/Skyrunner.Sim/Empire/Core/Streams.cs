@@ -15,6 +15,9 @@ namespace Skyrunner.Sim.Empire
         {
             "world", "market", "detect", "battle", "recruit", "law", "ai", "events", "goals", "names", "crew",
             "suspicion", // E3b: does a patrol that sees a party bother to pull it over
+            "orders", // E4a: buyers' orders, where and what
+            "wars", // E4a: price wars and supply cuts, whether one starts, its kind, market and length
+            "captives", // E4b: prisoners taken, escapes, the holder's choice
         };
 
         private readonly Dictionary<string, PyRandom> _rng = new Dictionary<string, PyRandom>(StringComparer.Ordinal);
@@ -39,5 +42,8 @@ namespace Skyrunner.Sim.Empire
         public PyRandom NamesRng => _rng["names"];
         public PyRandom Crew => _rng["crew"];
         public PyRandom Suspicion => _rng["suspicion"];
+        public PyRandom Orders => _rng["orders"];
+        public PyRandom Wars => _rng["wars"];
+        public PyRandom Captives => _rng["captives"];
     }
 }
