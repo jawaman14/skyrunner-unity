@@ -34,6 +34,7 @@ namespace Skyrunner.Sim.Tests
 
             Do(sh, "wait 1", t); // the supply starts on the first hour after the switch is turned on
             Assert.That(Do(sh, "help", t), Does.Contain("hijack <load>").And.Contain("import <connection|north>"));
+            Assert.That(Do(sh, "map", t), Does.Contain("*").And.Contain("* a load coming in"), "the loads are on the map");
             Assert.That(Do(sh, "shipments", t), Does.Contain("Loads on their way in").And.Contain("Shelves:"), Log());
             Assert.That(Do(sh, "standing", t), Does.Contain("The Connection: buyer, 0 lb bought"), Log());
             Assert.That(Do(sh, "import connection w7 coke 300", t), Does.Contain("don't ship to you yet"), Log());
