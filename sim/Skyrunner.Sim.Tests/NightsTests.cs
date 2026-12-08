@@ -126,5 +126,19 @@ namespace Skyrunner.Sim.Tests
             EmpireTests.Run(b, 30);
             Assert.That(b.Save(), Is.EqualTo(a.Save()), "the night is held the same after a load");
         }
+
+        [Test]
+        public void The_console_books_a_night_and_works_the_casino()
+        {
+            Game g = Started(6);
+            var sh = new Shell(g);
+            Assert.That(sh.Do("night b-tropicana band"), Does.StartWith("ok"));
+            Assert.That(sh.Do("night club tropicana headliner"), Does.Contain("already has a band booked"));
+            Assert.That(sh.Do("night b-tropicana"), Does.Contain("night <business>"));
+            Assert.That(sh.Do("casino"), Does.Contain("you hold 0 of 4 tenths"));
+            Assert.That(sh.Do("stake 1"), Does.StartWith("ok"));
+            Assert.That(sh.Do("cage 1000"), Does.Contain("the cage is at"));
+            Assert.That(sh.Do("casino collect"), Does.Contain("nothing to collect"));
+        }
     }
 }
