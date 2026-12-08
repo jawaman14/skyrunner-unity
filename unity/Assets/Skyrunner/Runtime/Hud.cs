@@ -24,6 +24,11 @@ namespace Skyrunner.Client
         private Game? _phaseGame;
         private Phase _phaseSeen;
         private int _endingsSeen;
+        private readonly HashSet<string> _captivesSeen = new HashSet<string>();
+
+        /// <summary>A group of prisoners, ours or taken by us, that was not there last frame.</summary>
+        private Captive? NewCaptive(Game g) =>
+            g.Captives.Find(c => (c.HeldBy == Orgs.Player || c.From == Orgs.Player) && !_captivesSeen.Contains(c.Id));
         private Vector2 _talkScroll;
 
         private enum Panel { None, Crew, Empire, Market, Orders, Log, Console, Menu, Help }
@@ -132,9 +137,14 @@ namespace Skyrunner.Client
                 Talk("takeover");
             else if (g == _phaseGame && g.Endings.Count > _endingsSeen)
                 Talk("ending");
+            else if (g == _phaseGame && NewCaptive(g) is Captive fresh)
+                Talk("captives", fresh.Id);
             _phaseGame = g;
             _phaseSeen = g.Phase;
             _endingsSeen = g.Endings.Count;
+            _captivesSeen.Clear();
+            foreach (Captive c in g.Captives)
+                _captivesSeen.Add(c.Id);
             DrawLabels(g);
             HandleMapClicks(g);
             TopBar(g);
@@ -557,6 +567,20 @@ namespace Skyrunner.Client
                         if (GUILayout.Button("Truce: Cuervos")) Act("truce cuervos");
                         if (GUILayout.Button("Truce: Morettis")) Act("truce moretti");
                         GUILayout.EndHorizontal();
+                        // E4b's prisoners, either side of the table: talk it over, or the plain commands.
+                        foreach (Captive c in g.Captives)
+                        {
+                            if (c.HeldBy != Orgs.Player && c.From != Orgs.Player)
+                                continue;
+                            GUILayout.BeginHorizontal();
+                            bool ours = c.From == Orgs.Player;
+                            GUILayout.Label((ours ? g.Org(c.HeldBy).Name + " hold " : "We hold ") + g.CaptiveText(c) + (ours ? " of ours" : " of " + g.Org(c.From).Name)
+                                            + ": " + Game.Money(g.RansomPrice(c)), _small);
+                            if (talkStory != null && GUILayout.Button("Talk", GUILayout.Width(50))) Talk("captives", c.Id);
+                            if (GUILayout.Button("Ransom", GUILayout.Width(70))) Act("ransom " + c.Id);
+                            if (!ours && GUILayout.Button("Release", GUILayout.Width(70))) Act("release " + c.Id);
+                            GUILayout.EndHorizontal();
+                        }
                     }
                     if (_panel == Panel.Crew)
                     {

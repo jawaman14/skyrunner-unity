@@ -1,7 +1,7 @@
 // Skyrunner's talk (E4e). Each knot is a scene the game opens: `club` at the player's nightclub or hotel, `casino` at
 // the Hotel Cielo on Isla Soberana, `lieutenant` with one of your lieutenants (the game names who), `rafa`
-// with your uncle during the prologue's errands, `takeover`, which the game opens by itself the night he dies, and `ending`, opened when an
-// ending is reached (the game names which). The game sets the variables below before every line, and the scene acts only
+// with your uncle during the prologue's errands, `takeover`, which the game opens by itself the night he dies, `ending`, opened when an
+// ending is reached (the game names which), and `captives`, over one group of prisoners (the game names which). The game sets the variables below before every line, and the scene acts only
 // through act(cmd), a console command whose answer comes back as text; ok() says whether it was done. So a scene can
 // never do what the console can't, and every refusal the player hears is the sim's own reason. money(n) writes $1,500.
 // Content is fictional (AGENTS.md). Lines tagged "speaker:" are said by that person.
@@ -36,6 +36,13 @@ VAR prologue_step = 0
 VAR me = ""
 VAR men = 0
 VAR ending_title = ""
+VAR cap_id = ""
+VAR cap_text = ""
+VAR cap_price = 0
+VAR cap_from = ""
+VAR cap_holder = ""
+VAR cap_ours = false
+VAR cap_men = 0
 VAR houses = 0
 VAR who_id = ""
 VAR who_name = ""
@@ -286,4 +293,51 @@ Tino Reyes is still in his driving gloves. There is glass in his hair.
 }
 The island goes on, and so can you.
 + [Carry on.]
+    -> END
+
+// ------------------------------------------------------------------ prisoners (E4b), one group, either side of the table
+
+=== captives ===
+{cap_id == "":
+    There is nobody to bargain over.
+    -> END
+}
+{cap_ours: -> theirs_holding}
+A boy on a moped brings word from {cap_from}. They want their {cap_text} back, and they'll pay {money(cap_price)}.
+-> we_hold
+
+= we_hold
++ [Take the money.]
+    ~ temp sold = act("ransom " + cap_id)
+    {ok():
+        The money comes in a cake box. {sold}.
+    - else:
+        The boy shrugs. "{sold}." # speaker: The boy
+    }
+    -> END
++ {cap_men > 0} [Put the men on our payroll instead.]
+    ~ temp hired = act("enlist " + cap_id)
+    {ok(): {hired}. They don't look happy about it. | {hired}.}
+    {ok() && cap_id != "": -> we_hold}
+    -> END
++ [Let them go. Word gets around.]
+    ~ temp freed = act("release " + cap_id)
+    {freed}.
+    -> END
++ [Not yet.]
+    "I'll tell them." # speaker: The boy
+    -> END
+
+= theirs_holding
+A note under the club door, in pencil: {cap_holder} have {cap_text} of yours. {money(cap_price)} and they walk.
++ [Pay it from the safe ({money(safe)}).]
+    ~ temp paid = act("ransom " + cap_id)
+    {ok():
+        {paid}. Tino drives out with the money and comes back with a full car.
+    - else:
+        Not today: {paid}.
+    }
+    -> END
++ [Not yet.]
+    Tino folds the note and puts it in the ledger.
     -> END

@@ -34,14 +34,25 @@ namespace Skyrunner.Play
                     return "refused: can't find unity/Assets/Skyrunner/Talk/skyrunner.ink";
                 string knot = w.Length > 1 ? w[1].ToLowerInvariant() : "";
                 string who = "";
-                if (knot != "club" && knot != "casino" && knot != "rafa")
+                if (knot == "prisoners" || knot == "captives")
+                {
+                    Game g = shell.Game;
+                    var mine = g.Captives.FindAll(c => c.HeldBy == Orgs.Player || c.From == Orgs.Player);
+                    string arg = w.Length > 2 ? w[2] : "";
+                    Captive? c = mine.Find(x => x.Id == arg || x.Id == "held-" + arg) ?? (arg.Length == 0 && mine.Count > 0 ? mine[0] : null);
+                    if (c == null)
+                        return "refused: " + (mine.Count == 0 ? "there are no prisoners" : "which? (see `captives`)");
+                    knot = "captives";
+                    who = c.Id;
+                }
+                else if (knot != "club" && knot != "casino" && knot != "rafa")
                 {
                     string q = string.Join(" ", w, 1, w.Length - 1).ToLowerInvariant();
                     Game g = shell.Game;
                     Person? p = q.Length == 0 ? null : g.People.Find(x => x.Alive && x.Org == Orgs.Player && !x.Boss && x.Id != g.PlayerPerson
                                                                            && x.Name.ToLowerInvariant().StartsWith(q, StringComparison.Ordinal));
                     if (p == null)
-                        return "refused: talk club | casino | rafa | <lieutenant>";
+                        return "refused: talk club | casino | rafa | prisoners [id] | <lieutenant>";
                     knot = "lieutenant";
                     who = p.Id;
                 }
@@ -51,7 +62,7 @@ namespace Skyrunner.Play
             if (w[0] == "say")
             {
                 if (_scene == null || _scene.Done)
-                    return "refused: nobody is talking to you (talk club | casino | rafa | <lieutenant>)";
+                    return "refused: nobody is talking to you (talk club | casino | rafa | prisoners [id] | <lieutenant>)";
                 int n = w.Length > 1 && int.TryParse(w[1], out int k) ? k : 0;
                 int acts = _scene.Acts.Count;
                 string r = _scene.Choose(n - 1);
@@ -61,17 +72,22 @@ namespace Skyrunner.Play
             Game before = shell.Game;
             Phase phase = before.Phase;
             int endings = before.Endings.Count;
+            var seen = new HashSet<string>();
+            foreach (Captive c in before.Captives)
+                seen.Add(c.Id);
             string answer = shell.Do(line);
+            Captive? fresh = shell.Game.Captives.Find(c => (c.HeldBy == Orgs.Player || c.From == Orgs.Player) && !seen.Contains(c.Id));
             // The night Rafa dies, and an ending, open their own scenes (the same game, and it just happened).
             string opens = shell.Game != before ? ""
                 : phase == Phase.Prologue && shell.Game.Phase == Phase.Boss ? "takeover"
-                : shell.Game.Endings.Count > endings ? "ending" : "";
+                : shell.Game.Endings.Count > endings ? "ending"
+                : fresh != null ? "captives" : "";
             if (opens.Length > 0)
             {
                 _story ??= CompileStory();
                 if (_story != null)
                 {
-                    _scene = new Scene(shell, _story, opens);
+                    _scene = new Scene(shell, _story, opens, 0, opens == "captives" ? fresh!.Id : "");
                     answer += "\n\n" + SceneText();
                 }
             }
