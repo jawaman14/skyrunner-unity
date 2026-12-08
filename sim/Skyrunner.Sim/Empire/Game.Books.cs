@@ -278,7 +278,7 @@ namespace Skyrunner.Sim.Empire
             long street = Ledger.Balance(Ledger.Dirty(org));
             if (street > 25000)
                 AddHeat(org, 2.0 * (street - 25000) / 10000.0);
-            o.Heat = Math.Max(0, o.Heat - Bal.HeatDecay);
+            o.Heat = Math.Max(0, o.Heat - Bal.HeatDecay * InfamyCooling(org));
             if (org == Orgs.Player)
                 Log(EventKind.Money, "The books at 06:00: wages " + Money(wages) + ", businesses took " + Money(revenue) + ", laundered " + Money(laundered) + ". Bank " + Money(Ledger.Balance(Ledger.Clean(org))) + ", safe " + Money(Ledger.Balance(Ledger.Dirty(org))) + ".", true);
         }
