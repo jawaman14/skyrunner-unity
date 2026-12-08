@@ -68,32 +68,44 @@ namespace Skyrunner.Sim.Empire
                 if (p.Org == org && p.Order.Kind == OrderKind.None && p.At == o.Hq && p.State == PartyState.Idle && p.Chasing.Length == 0)
                     StandDown(p);
 
-            // 1. Men: hire into the garrison when short and the safe allows.
-            // Never more men than ten days of wages in the safe and the bank can carry: men who go unpaid walk off.
+            // 1. Men: hire into the garrison when short and the money allows. The safe and the bank together keep half
+            // the reserve back, and never carry more men than a week of wages in hand can pay: men who go unpaid walk off.
             long funds0 = safe + Math.Max(0, Ledger.Balance(Ledger.Clean(org)));
-            if (total < TargetMen(o) && safe > def.Reserve + 1000)
+            // Below eight men an outfit rebuilds from the street: kids, cheap, on five days of wages and no reserve.
+            bool rebuilding = total < Bal.RebuildFloor;
+            long spare = rebuilding ? funds0 : funds0 - def.Reserve / 2;
+            if (total < TargetMen(o) && spare > (rebuilding ? 200 : 1000))
             {
-                int tier = o.Kind == OrgKind.Family ? 1 : 0;
+                int tier = o.Kind == OrgKind.Family && !rebuilding ? 1 : 0;
                 long wages = DailyWages(org);
-                long room = (funds0 - def.Reserve) / 10 - wages; // daily wages the runway can still take on
-                int n = (int)Math.Min(Math.Min(4, (safe - def.Reserve) / RecruitPrice(tier, true)), Math.Max(0, room) / Tiers.All[tier].Wage);
+                long room = (long)(spare / (rebuilding ? Bal.RebuildRunway : Bal.HireRunway)) - wages; // daily wages the runway can still take on
+                long price = RecruitPrice(tier, true);
+                int n = (int)Math.Min(Math.Min(4, spare / price), Math.Max(0, room) / TierWage(tier));
+                if (n > 0 && safe < n * price)
+                {
+                    // Recruits are paid in cash: draw what the safe lacks from the bank.
+                    long draw = Math.Min(n * price - safe, Math.Max(0, Ledger.Balance(Ledger.Clean(org))));
+                    if (draw > 0)
+                        Ledger.Move(T, Ledger.Clean(org), Ledger.Dirty(org), draw, "withdraw", org);
+                }
                 if (n > 0 && RecruitAtHq(org, tier, n).Ok)
                     Note(o, "recruit", "short of men (" + total + ")");
                 safe = Ledger.Balance(Ledger.Dirty(org));
             }
 
-            // 1b. Too many mouths: when the safe and the bank won't cover four days of wages, let street kids go first.
+            // 1b. Too many mouths: when the safe and the bank won't cover two days of wages, let street kids go first. (Hiring
+            // keeps five to seven days in hand, so the two rules never chase each other.)
             long wagesNow = DailyWages(org);
             long fundsNow = Ledger.Balance(Ledger.Dirty(org)) + Math.Max(0, Ledger.Balance(Ledger.Clean(org)));
-            if (wagesNow > 0 && fundsNow < 4 * wagesNow)
+            if (wagesNow > 0 && fundsNow < Bal.DismissDays * wagesNow)
             {
-                long over = wagesNow - fundsNow / 4;
+                long over = wagesNow - (long)(fundsNow / Bal.DismissDays);
                 for (int t = 0; t < Tiers.Count && over > 0; t++)
                 {
-                    int n = (int)Math.Min(o.Garrison[t], (over + Tiers.All[t].Wage - 1) / Tiers.All[t].Wage);
+                    int n = (int)Math.Min(o.Garrison[t], (over + TierWage(t) - 1) / TierWage(t));
                     if (n > 0 && Dismiss(org, t, n).Ok)
                     {
-                        over -= n * Tiers.All[t].Wage;
+                        over -= n * TierWage(t);
                         Note(o, "dismiss", "wages outrun the money (" + n + " let go)");
                     }
                 }
@@ -101,7 +113,8 @@ namespace Skyrunner.Sim.Empire
             }
 
             // 2. Supply: keep one run going.
-            if (PartyWithOrder(org, OrderKind.SupplyRun) == null && safe > def.Reserve)
+            // The run's first leg draws on the bank when the safe is short, so the safe and the bank together decide.
+            if (PartyWithOrder(org, OrderKind.SupplyRun) == null && safe + Math.Max(0, Ledger.Balance(Ledger.Clean(org))) > def.Reserve / 2)
             {
                 string? lt = FreeLieutenant(o);
                 if (lt != null)
@@ -117,14 +130,9 @@ namespace Skyrunner.Sim.Empire
                     {
                         bool boat = Vehicles.Get(garage[0]).Mode == Mode.Sea;
                         string store = MyStash(org, boat) ?? o.Hq;
-                        // Cocaine when the money is there (it pays several times what grass does), grass to get going.
                         long funds = safe + Ledger.Balance(Ledger.Clean(org));
-                        bool coke = boat || funds > def.Reserve + 3500;
-                        var order = boat
-                            ? new Order { Kind = OrderKind.SupplyRun, From = "src-isla", Target = store, Good = "coke", Lb = 100 }
-                            : coke
-                                ? new Order { Kind = OrderKind.SupplyRun, From = "src-selva", Target = store, Good = "coke", Lb = 100 }
-                                : new Order { Kind = OrderKind.SupplyRun, From = "src-finca", Target = store, Good = "grass", Lb = 600 };
+                        var order = new Order { Kind = OrderKind.SupplyRun, Target = store };
+                        PickRun(org, boat, order, funds);
                         SetOrder(org, pid, order);
                         Note(o, "supply", "no run going");
                     }
@@ -136,8 +144,23 @@ namespace Skyrunner.Sim.Empire
             {
                 if (st.Owner != org || st.Dealers >= 3 || MarketIn(Site(st.Site).District) == null)
                     continue;
-                if (Stock.Weight(Ledger.Stash(st.Site)) > 50 && Ledger.Balance(Ledger.Dirty(org)) > def.Reserve + 250)
-                    HireDealers(org, st.Site, 1);
+                if (Stock.Weight(Ledger.Stash(st.Site)) <= 50)
+                    continue;
+                // Stock on a shelf earns nothing, and a dealer earns back the $250 fee in about a day, so dealers are hired
+                // whatever the reserve says while the stock would last them two days. A warm outfit (heat over 30) adds no
+                // second or third: more corners, more heat. The fee is cash, so the bank tops up the safe.
+                long fundsD = Ledger.Balance(Ledger.Dirty(org)) + Math.Max(0, Ledger.Balance(Ledger.Clean(org)));
+                double perDay = 0;
+                foreach (Good g in Goods.All)
+                    if (g.Illegal && g.DealerPerHour > 0 && Stock.Get(Ledger.Stash(st.Site), g.Id) > 0)
+                        perDay = Math.Max(perDay, g.DealerPerHour * 24);
+                if (fundsD < 250 || st.Dealers > 0 && (o.Heat > Bal.LieLowHeat || Stock.Weight(Ledger.Stash(st.Site)) < 2 * perDay * (st.Dealers + 1)))
+                    continue;
+                long shortBy = 250 - Ledger.Balance(Ledger.Dirty(org));
+                if (shortBy > 0)
+                    Ledger.Move(T, Ledger.Clean(org), Ledger.Dirty(org), Math.Min(shortBy, Math.Max(0, Ledger.Balance(Ledger.Clean(org)))), "withdraw", org);
+                if (HireDealers(org, st.Site, 1).Ok)
+                    Note(o, "dealers", "stock at " + Site(st.Site).Name + " with too few selling it");
             }
 
             // 4. Couriers: bring the tills home.
@@ -165,16 +188,19 @@ namespace Skyrunner.Sim.Empire
 
             // 5. Muscle: one street crew on patrol at home; a gang at war goes raiding.
             Party? crew = PartyWithOrder(org, OrderKind.Patrol) ?? PartyWithOrder(org, OrderKind.Raid);
-            if (crew == null && o.Garrison[0] + o.Garrison[1] + o.Garrison[2] >= 6)
+            // Supply comes first: the street crew takes a lieutenant only once a run is going (or two are free), and
+            // never the boat the runs need.
+            bool supplied = PartyWithOrder(org, OrderKind.SupplyRun) != null || FreeLieutenants(org).Count >= 2;
+            if (crew == null && supplied && o.Garrison[0] + o.Garrison[1] + o.Garrison[2] >= 6)
             {
                 string? lt = FreeLieutenant(o);
                 if (lt != null)
                 {
-                    List<string> garage = ParkedAt(o.Hq, org);
+                    List<string> garage = ParkedAt(o.Hq, org).FindAll(v => Vehicles.Get(v).Mode == Mode.Land);
                     if (garage.Count == 0)
                     {
                         OrderVehicle(org, "van");
-                        garage = ParkedAt(o.Hq, org);
+                        garage = ParkedAt(o.Hq, org).FindAll(v => Vehicles.Get(v).Mode == Mode.Land);
                     }
                     var take = new int[Tiers.Count];
                     for (int t = 0; t < Tiers.Count; t++)
@@ -190,9 +216,10 @@ namespace Skyrunner.Sim.Empire
                     }
                 }
             }
-            if (crew != null && crew.Order.Kind == OrderKind.Patrol && T >= RaidGrace && Rng.AI.Random() < def.Aggression * 0.5)
+            if (crew != null && crew.Order.Kind == OrderKind.Patrol && T >= RaidGrace)
             {
-                // A raid on the weakest stash of the outfit they hate most, if the crew clearly outguns it.
+                // A raid on the weakest stash of the outfit they hate most, if the crew clearly outguns it. A bigger name
+                // draws more of them (infamy, D-102): the same single draw, against odds scaled by the enemy's tier.
                 string? enemy = null;
                 double worst = -20;
                 foreach (OrgState other in OrgList)
@@ -201,6 +228,9 @@ namespace Skyrunner.Sim.Empire
                         worst = Relation(org, other.Id);
                         enemy = other.Id;
                     }
+                double odds = def.Aggression * 0.5 * (enemy != null ? InfamyHeat(enemy) : 1);
+                if (Rng.AI.Random() >= odds)
+                    enemy = null;
                 if (enemy != null)
                 {
                     string? target = null;
@@ -235,7 +265,7 @@ namespace Skyrunner.Sim.Empire
             {
                 long bank = Ledger.Balance(Ledger.Clean(org));
                 foreach (BusinessState b in Businesses)
-                    if (b.Owner.Length == 0 && bank > b.Def.Price + def.Reserve && Rng.AI.Random() < 0.3)
+                    if (b.Owner.Length == 0 && bank > b.Def.Price + def.Reserve + 10 * DailyWages(org) && Pays(b) && Rng.AI.Random() < 0.3)
                     {
                         if (BuyBusiness(org, b.Def.Id).Ok)
                         {
@@ -255,6 +285,26 @@ namespace Skyrunner.Sim.Empire
             }
         }
 
+        /// <summary>
+        /// An outfit's party stranded off the map (turned loose by the law at sea, say) with no route anywhere makes its
+        /// own way back to the headquarters and stands down, as a routed lord's party does; its order goes with it, so the
+        /// outfit can send a fresh crew. The player's own parties stay where they are: the player decides.
+        /// </summary>
+        private void MakeOwnWayHome(Party p)
+        {
+            OrgState o = Org(p.Org);
+            Site hq = Site(o.Hq);
+            p.X = hq.X;
+            p.Y = hq.Y;
+            p.At = o.Hq;
+            p.Dest = "";
+            p.State = PartyState.Idle;
+            p.Path.Clear();
+            p.PathIndex = 0;
+            p.Order = new Order();
+            StandDown(p);
+        }
+
         private void StandDown(Party p)
         {
             OrgState o = Org(p.Org);
@@ -271,6 +321,47 @@ namespace Skyrunner.Sim.Empire
             if (l != null)
                 l.Party = "hq";
             Parties.Remove(p);
+        }
+
+        /// <summary>Whether a front would clear its rent by a fifth at its town's prosperity today (Books' revenue rule).</summary>
+        private bool Pays(BusinessState b)
+        {
+            BusinessKind k = BusinessKinds.Get(b.Def.Kind);
+            double pros = MarketIn(Site(b.Def.Town).District)?.Prosperity ?? 0.5;
+            return k.Revenue * Bal.FrontRevenue * (0.5 + pros) > k.Costs * 1.2;
+        }
+
+        /// <summary>
+        /// The run that pays best at today's street prices where the load will be sold: (street - wholesale) on what the
+        /// money buys, less a purse for the road. A flooded market makes its good the worse choice, as it should.
+        /// </summary>
+        internal void PickRun(string org, bool boat, Order order, long funds)
+        {
+            (string from, string good, long lb)[] options = boat
+                ? new[] { ("src-isla", "coke", 100L) }
+                : new[] { ("src-finca", "grass", 600L), ("src-selva", "coke", 100L) };
+            Market? m = MarketIn(Site(order.Target).District);
+            double best = double.NegativeInfinity;
+            foreach ((string from, string good, long lb) in options)
+            {
+                long cents = WholesaleCents(Site(from), good, null);
+                long purse = RoadPurse(good, lb, org);
+                long buyable = Math.Min(lb, Math.Max(0, funds - Orgs.Get(org).Reserve / 2 - purse) * 100 / Math.Max(1, cents));
+                double street = m != null ? StreetPrice(m, good) : Goods.Get(good).Street;
+                double margin = (street * 0.9 * 100 - cents) * buyable / 100.0 - purse;
+                // Heat is a cost too: past 20 the law starts raiding, so a warm outfit weighs each point the load will
+                // add on the street against what a raid takes.
+                double heat = Org(org).Heat;
+                if (heat > 20)
+                    margin -= buyable * Goods.Get(good).HeatPerLb * 0.25 * (heat - 20) * 60;
+                if (margin > best)
+                {
+                    best = margin;
+                    order.From = from;
+                    order.Good = good;
+                    order.Lb = lb;
+                }
+            }
         }
 
         private string? MyStash(string org, bool coastal)
@@ -340,11 +431,11 @@ namespace Skyrunner.Sim.Empire
             foreach (StashState st in Stashes)
             {
                 Site s = Site(st.Site);
-                if (st.Owner.Length == 0 || st.Owner == Orgs.Police || s.Kind != SiteKind.Stash || st.Heat < 30)
+                if (st.Owner.Length == 0 || st.Owner == Orgs.Police || s.Kind != SiteKind.Stash || st.Heat < Bal.RaidStashHeat)
                     continue;
                 if (!Map.IsMainland(s.X, s.Y))
                     continue;
-                double chance = (st.Heat - 20) / 150.0 * (Crackdown ? 1.5 : 1.0);
+                double chance = (st.Heat - 20) / Bal.RaidChanceDiv * (Crackdown ? 1.5 : 1.0);
                 if (Rng.Law.Random() >= chance || law.Garrison[1] < 5 || Ledger.Balance(Ledger.Clean(Orgs.Police)) < 1500)
                     continue;
                 if (PartyWithOrder(Orgs.Police, OrderKind.Raid) != null)

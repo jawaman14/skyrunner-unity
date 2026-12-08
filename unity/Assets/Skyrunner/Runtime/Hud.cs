@@ -18,7 +18,7 @@ namespace Skyrunner.Client
         public MapView? mapView;
         public RtsCamera? cam;
 
-        private enum Panel { None, Crew, Empire, Orders, Log, Console, Menu, Help }
+        private enum Panel { None, Crew, Empire, Market, Orders, Log, Console, Menu, Help }
 
         private Panel _panel = Panel.None;
         private string _toast = "";
@@ -153,7 +153,7 @@ namespace Skyrunner.Client
                     runner.speedIndex = i;
             }
             GUILayout.Space(12);
-            foreach (Panel p in new[] { Panel.Crew, Panel.Empire, Panel.Orders, Panel.Log, Panel.Console, Panel.Menu, Panel.Help })
+            foreach (Panel p in new[] { Panel.Crew, Panel.Empire, Panel.Market, Panel.Orders, Panel.Log, Panel.Console, Panel.Menu, Panel.Help })
                 if (GUILayout.Toggle(_panel == p, p.ToString(), GUI.skin.button, GUILayout.Width(70)) != (_panel == p))
                     _panel = _panel == p ? Panel.None : p;
             if (GUILayout.Button("Find me", GUILayout.Width(70)) && cam != null && g.Main != null)
@@ -226,7 +226,7 @@ namespace Skyrunner.Client
                 GUILayout.EndHorizontal();
             }
             GUILayout.BeginHorizontal();
-            if (s.Kind == SiteKind.Hq && g.OwnerOfHq(s.Id) == Orgs.Player)
+            if (g.OwnerOfHq(s.Id) == Orgs.Player)
             {
                 if (GUILayout.Button("Deposit all")) Act("deposit all");
                 if (GUILayout.Button("Withdraw $")) Act("withdraw " + _cash);
@@ -313,6 +313,14 @@ namespace Skyrunner.Client
                     continue;
                 string text = s.Id == _selectedSite ? "<b>" + s.Name + "</b>" : s.Name;
                 GUI.Label(new Rect(sp.x - 80, Screen.height - sp.y - 26, 160, 20), text, Centered());
+                // A buyer's order waiting here (E4a): what, how much and how long.
+                foreach (BuyerOrder o in g.BuyerOrders)
+                    if (o.Town == s.Id)
+                    {
+                        string order = "<color=#ffd54a>" + (o.Rush ? "RUSH " : "") + (o.Lb - o.Filled) + " lb " + o.Good + ", "
+                                       + Game.TravelTime(Math.Max(0, o.Due - g.T)) + "</color>";
+                        GUI.Label(new Rect(sp.x - 100, Screen.height - sp.y - 44, 200, 20), order, Centered());
+                    }
             }
             Party? me = g.Main;
             foreach (Party q in g.Parties)
@@ -478,6 +486,20 @@ namespace Skyrunner.Client
                         if (GUILayout.Button("Promote a man")) Act("promote");
                         if (GUILayout.Button("Recruit kids at HQ")) Act("hqrecruit kid " + _men);
                         if (GUILayout.Button("Order a pickup to HQ")) Act("order pickup");
+                        GUILayout.EndHorizontal();
+                    }
+                    break;
+                case Panel.Market:
+                    _panelScroll = GUILayout.BeginScrollView(_panelScroll);
+                    GUILayout.Label(Sh!.Do("market"), _small);
+                    GUILayout.EndScrollView();
+                    PriceWar? war = g.War;
+                    if (war != null && war.Kind != WarKind.Cut && g.DealersIn(Orgs.Player, war.District) > 0)
+                    {
+                        GUILayout.BeginHorizontal();
+                        if (GUILayout.Button("Match their price")) Act("war match");
+                        if (GUILayout.Button("Hold the stock")) Act("war hold");
+                        if (GUILayout.Button("Sell as usual")) Act("war none");
                         GUILayout.EndHorizontal();
                     }
                     break;

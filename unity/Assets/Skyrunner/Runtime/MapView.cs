@@ -217,6 +217,10 @@ namespace Skyrunner.Client
                 Color c = _districtBase[kv.Key];
                 if (m != null && m.Holder.Length > 0)
                     c = Color.Lerp(c, OrgColor(m.Holder), 0.45f);
+                // A price war on this market (E4a) shows as a pulse toward the colour of whoever started it.
+                PriceWar? w = g.War;
+                if (w != null && w.District == kv.Key)
+                    c = Color.Lerp(c, w.By.Length > 0 ? OrgColor(w.By) : new Color(0.95f, 0.95f, 0.95f), 0.25f + 0.2f * Mathf.PingPong(Time.unscaledTime, 1f));
                 kv.Value.sharedMaterial.color = c;
             }
         }
