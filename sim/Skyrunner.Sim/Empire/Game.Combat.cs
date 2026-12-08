@@ -90,7 +90,7 @@ namespace Skyrunner.Sim.Empire
         {
             var s = new Side { Org = owner, Police = owner == Orgs.Police, Cover = 0.3 };
             OrgState o = Org(owner);
-            s.Pools.Add(site.Kind == SiteKind.Hq ? o.Garrison : Stash(site.Id)!.Guards);
+            s.Pools.Add(IsHq(site) ? o.Garrison : Stash(site.Id)!.Guards);
             foreach (Party q in Parties)
                 if (q.Org == owner && q.At == site.Id && q.State != PartyState.Moving)
                 {
@@ -98,7 +98,7 @@ namespace Skyrunner.Sim.Empire
                     s.Parties.Add(q);
                     s.Leader ??= FindPerson(q.Leader);
                 }
-            if (s.Leader == null && site.Kind == SiteKind.Hq)
+            if (s.Leader == null && IsHq(site))
                 s.Leader = FindPerson(o.BossId);
             s.Morale = 1.2;
             return s;
@@ -360,12 +360,13 @@ namespace Skyrunner.Sim.Empire
             if (s == null || (s.Kind != SiteKind.Stash && s.Kind != SiteKind.Hq))
                 return Result.No("assault a stash or a headquarters");
             StashState st = Stash(s.Id)!;
-            string owner = s.Kind == SiteKind.Hq ? OwnerOfHq(s.Id) : st.Owner;
+            bool hq = IsHq(s);
+            string owner = hq ? OwnerOfHq(s.Id) : st.Owner;
             if (owner == actor)
                 return Result.No("it's yours");
             if (owner.Length == 0)
                 return Result.No("nobody holds it: buy it");
-            if (s.Kind == SiteKind.Hq && actor == Orgs.Player)
+            if (hq && actor == Orgs.Player)
             {
                 Result gate = BossOnly(actor, "going to war on a headquarters");
                 if (!gate.Ok)
@@ -399,7 +400,7 @@ namespace Skyrunner.Sim.Empire
                     Ledger.Move(T, place, "outside:state", till, "seizure", actor);
                 st.Dealers = 0;
                 st.Heat = 0;
-                if (s.Kind == SiteKind.Hq)
+                if (hq)
                 {
                     long safe = Ledger.Balance(Ledger.Dirty(owner)) / 2;
                     if (safe > 0)
@@ -419,10 +420,15 @@ namespace Skyrunner.Sim.Empire
             long cash = Ledger.Balance(place);
             if (cash > 0)
                 Ledger.Move(T, place, Ledger.Party(p.Id), cash, "loot", actor);
-            if (s.Kind == SiteKind.Hq)
+            if (hq)
             {
-                Fall(owner, actor, p);
-                text += ": " + Org(owner).Name + " are finished";
+                if (Retreat(Org(owner), actor, p, out string to))
+                    text += ": " + Org(owner).Name + " fall back to " + Site(to).Name;
+                else
+                {
+                    Fall(owner, actor, p);
+                    text += ": " + Org(owner).Name + " are finished";
+                }
             }
             else
             {
@@ -442,6 +448,64 @@ namespace Skyrunner.Sim.Empire
             return "";
         }
 
+        /// <summary>Is this site an outfit's headquarters? After a retreat (HQ-fall), a stash house can be one.</summary>
+        public bool IsHq(Site s) => OwnerOfHq(s.Id).Length > 0;
+
+        /// <summary>
+        /// The headquarters falls but the outfit still holds a stash house (owner, 6 December 2026, D-123): the boss and
+        /// the hall fall back to the house with the most men on guard, which becomes the headquarters. The taker carries
+        /// off a third of the safe; the garrison is lost and the old house's stock spilled; the outfit's name is halved
+        /// (renown). With no house left the outfit is finished (<see cref="Fall"/>). The law never falls back.
+        /// </summary>
+        private bool Retreat(OrgState o, string by, Party taker, out string to)
+        {
+            to = "";
+            if (o.Kind == OrgKind.Law)
+                return false;
+            StashState? best = null;
+            int bestMen = -1;
+            foreach (StashState st in Stashes)
+            {
+                if (st.Owner != o.Id || st.Site == o.Hq)
+                    continue;
+                int men = 0;
+                foreach (int g in st.Guards)
+                    men += g;
+                if (men > bestMen)
+                {
+                    best = st;
+                    bestMen = men;
+                }
+            }
+            if (best == null)
+                return false;
+            string old = o.Hq;
+            long third = Ledger.Balance(Ledger.Dirty(o.Id)) / 3;
+            if (third > 0)
+                Ledger.Move(T, Ledger.Dirty(o.Id), Ledger.Party(taker.Id), third, "loot", by);
+            StashState house = Stash(old)!;
+            Stock.MoveAll(Ledger.Stash(old), "outside:spilled");
+            house.Owner = "";
+            house.Dealers = 0;
+            for (int t = 0; t < Tiers.Count; t++)
+            {
+                house.Guards[t] = 0;
+                o.Garrison[t] = best.Guards[t];
+                best.Guards[t] = 0;
+            }
+            o.Hq = best.Site;
+            string prefix = old + "|" + o.Id + "|";
+            for (int i = 0; i < Parked.Count; i++)
+                if (Parked[i].StartsWith(prefix, StringComparison.Ordinal))
+                    Parked[i] = best.Site + Parked[i].Substring(old.Length);
+            double renown = o.Renown;
+            o.Renown = Math.Floor(renown / 2);
+            to = best.Site;
+            Log(EventKind.Story, Org(by).Name + " stormed " + Site(old).Name + ". " + o.Name + " fall back to " + Site(to).Name
+                + (o.Id == Orgs.Player ? "; renown " + Gd.Format("%.0f", renown) + " to " + Gd.Format("%.0f", o.Renown) : "") + ".", true);
+            return true;
+        }
+
         /// <summary>An outfit's headquarters falls: its boss dies, its people scatter, its holdings come free.</summary>
         private void Fall(string org, string by, Party taker)
         {
@@ -453,6 +517,11 @@ namespace Skyrunner.Sim.Empire
             if (safe > 0)
                 Ledger.Move(T, Ledger.Dirty(org), "outside:spilled", safe, "loot", by);
             o.Destroyed = true;
+            if (org == Orgs.Player)
+            {
+                OrgFallen = true;
+                Ending("The fall: the headquarters is gone and no house is left to fall back to.");
+            }
             for (int t = 0; t < Tiers.Count; t++)
                 o.Garrison[t] = 0;
             foreach (Person p in People)

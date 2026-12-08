@@ -343,7 +343,7 @@ namespace Skyrunner.Sim.Empire
                     if (st.Owner.Length == 0 || Site(st.Site).District != m.District)
                         continue;
                     int guards = 0;
-                    foreach (int g in Site(st.Site).Kind == SiteKind.Hq ? Org(st.Owner).Garrison : st.Guards)
+                    foreach (int g in IsHq(Site(st.Site)) ? Org(st.Owner).Garrison : st.Guards)
                         guards += g;
                     presence[st.Owner] += 3 + guards + st.Dealers;
                 }
