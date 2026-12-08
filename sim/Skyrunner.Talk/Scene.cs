@@ -31,9 +31,13 @@ namespace Skyrunner.Talk
         /// <summary>The answers of the commands the scene ran, in order (for the log and the tests).</summary>
         public List<string> Acts { get; } = new List<string>();
 
-        public Scene(Shell shell, string storyJson, string knot, int seed = 0)
+        /// <summary>The person a scene is about (the <c>lieutenant</c> knot), by id; empty for the others.</summary>
+        public string Who { get; }
+
+        public Scene(Shell shell, string storyJson, string knot, int seed = 0, string who = "")
         {
             _shell = shell;
+            Who = who;
             _story = new Story(storyJson);
             // The runtime picks its seed from the clock; a fixed one keeps any RANDOM() in a scene repeatable.
             _story.state.storySeed = seed;
@@ -129,6 +133,16 @@ namespace Skyrunner.Talk
             Set("caged_today", g.Casino.CagedToday.TryGetValue(Orgs.Player, out long caged) ? caged : 0);
             Set("cage_cap", Game.CageDailyCap);
             Set("casino_till", g.Ledger.Balance(Game.CasinoAccount(Orgs.Player)));
+            Person? who = Who.Length > 0 ? g.FindPerson(Who) : null;
+            bool mine = who != null && who.Alive && who.Org == Orgs.Player && !who.Boss && who.Id != g.PlayerPerson;
+            Set("who_id", mine ? who!.Id : "");
+            Set("who_name", mine ? who!.Name : "");
+            Set("who_loyalty", mine ? (int)Math.Round(who!.Loyalty * 100) : 0);
+            Set("who_out", mine && who!.OutUntil > g.T);
+            Set("who_party", mine && who!.Party.Length > 0 ? g.FindParty(who.Party)?.Name ?? "" : "");
+            Set("who_wage", mine ? who!.Wage : 0);
+            Set("bonus_cost", mine ? g.BonusCost(who!) : 0);
+            Set("trouble_below", (int)Math.Round(g.Bal.TroubleBelow * 100));
         }
 
         private void Set(string name, object value)

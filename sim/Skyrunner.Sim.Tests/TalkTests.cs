@@ -134,5 +134,31 @@ namespace Skyrunner.Sim.Tests
             string first = Play();
             Assert.That(Play(), Is.EqualTo(first));
         }
-    }
+    
+        [Test]
+        public void A_lieutenant_talks_by_loyalty_and_takes_a_bonus()
+        {
+            Shell sh = Started(2);
+            Game g = sh.Game;
+            Person lt = g.People.First(p => p.Alive && p.Org == Orgs.Player && !p.Boss && p.Id != g.PlayerPerson);
+            lt.Loyalty = 0.3;
+            g.Ledger.Move(g.T, "outside:test", Ledger.Dirty(Orgs.Player), 5000, "start", "test");
+            var s = new Scene(sh, Json.Value, "lieutenant", who: lt.Id);
+            Assert.That(s.Text, Does.Contain(lt.Name + ": \"Make it quick.\""), s.Text);
+            s.Choose(Pick(s, "How are the men?"));
+            Assert.That(s.Text, Does.Contain("Half of them would sell you"));
+            long safe = g.Ledger.Balance(Ledger.Dirty(Orgs.Player));
+            long cost = g.BonusCost(lt);
+            s.Choose(Pick(s, "Here, for you. A bonus of " + Game.Money(cost)));
+            Assert.That(s.Acts.Last(), Does.StartWith("> bonus " + lt.Id + "\nok"));
+            Assert.That(lt.Loyalty, Is.EqualTo(0.3 + g.Bal.BonusLoyalty).Within(1e-9));
+            Assert.That(g.Ledger.Balance(Ledger.Dirty(Orgs.Player)), Is.EqualTo(safe - cost));
+            Assert.That(s.Text, Does.Contain("I won't forget it"));
+            s.Choose(Pick(s, "That's all"));
+            Assert.That(s.Done, Is.True);
+            var nobody = new Scene(sh, Json.Value, "lieutenant", who: "nobody");
+            Assert.That(nobody.Text, Does.Contain("Nobody by that name"));
+            EmpireTests.AssertBooks(g);
+        }
+}
 }

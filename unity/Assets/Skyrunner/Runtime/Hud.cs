@@ -310,11 +310,11 @@ namespace Skyrunner.Client
         }
 
         /// <summary>Opens an ink scene (E4e-3). Its actions go through the same console commands as the buttons.</summary>
-        private void Talk(string knot)
+        private void Talk(string knot, string who = "")
         {
             if (Sh == null || talkStory == null)
                 return;
-            _talk = new Scene(Sh, talkStory.text, knot);
+            _talk = new Scene(Sh, talkStory.text, knot, 0, who);
             _talkScroll = Vector2.zero;
         }
 
@@ -552,6 +552,14 @@ namespace Skyrunner.Client
                         if (GUILayout.Button("Recruit kids at HQ")) Act("hqrecruit kid " + _men);
                         if (GUILayout.Button("Order a pickup to HQ")) Act("order pickup");
                         GUILayout.EndHorizontal();
+                        if (talkStory != null)
+                        {
+                            GUILayout.BeginHorizontal();
+                            foreach (Person lt in g.People)
+                                if (lt.Alive && lt.Org == Orgs.Player && !lt.Boss && lt.Id != g.PlayerPerson && GUILayout.Button("Talk to " + lt.Name))
+                                    Talk("lieutenant", lt.Id);
+                            GUILayout.EndHorizontal();
+                        }
                     }
                     break;
                 case Panel.Market:

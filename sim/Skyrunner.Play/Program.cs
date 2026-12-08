@@ -19,7 +19,7 @@ namespace Skyrunner.Play
         private static string? _story;
 
         /// <summary>
-        /// The talk commands sit here, not in <see cref="Shell"/>: the sim knows nothing of ink. <c>talk club|casino</c> opens a
+        /// The talk commands sit here, not in <see cref="Shell"/>: the sim knows nothing of ink. <c>talk club|casino|&lt;lieutenant&gt;</c> opens a
         /// scene; <c>say N</c> takes its Nth choice. Anything else goes to the shell.
         /// </summary>
         private static string Do(Shell shell, string line)
@@ -32,20 +32,26 @@ namespace Skyrunner.Play
                 _story ??= CompileStory();
                 if (_story == null)
                     return "refused: can't find unity/Assets/Skyrunner/Talk/skyrunner.ink";
-                try
+                string knot = w.Length > 1 ? w[1].ToLowerInvariant() : "";
+                string who = "";
+                if (knot != "club" && knot != "casino")
                 {
-                    _scene = new Scene(shell, _story, w.Length > 1 ? w[1] : "");
+                    string q = string.Join(" ", w, 1, w.Length - 1).ToLowerInvariant();
+                    Game g = shell.Game;
+                    Person? p = q.Length == 0 ? null : g.People.Find(x => x.Alive && x.Org == Orgs.Player && !x.Boss && x.Id != g.PlayerPerson
+                                                                           && x.Name.ToLowerInvariant().StartsWith(q, StringComparison.Ordinal));
+                    if (p == null)
+                        return "refused: talk club | talk casino | talk <lieutenant>";
+                    knot = "lieutenant";
+                    who = p.Id;
                 }
-                catch (ArgumentException)
-                {
-                    return "refused: talk club | talk casino";
-                }
+                _scene = new Scene(shell, _story, knot, 0, who);
                 return SceneText();
             }
             if (w[0] == "say")
             {
                 if (_scene == null || _scene.Done)
-                    return "refused: nobody is talking to you (talk club | talk casino)";
+                    return "refused: nobody is talking to you (talk club | talk casino | talk <lieutenant>)";
                 int n = w.Length > 1 && int.TryParse(w[1], out int k) ? k : 0;
                 int acts = _scene.Acts.Count;
                 string r = _scene.Choose(n - 1);

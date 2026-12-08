@@ -1,5 +1,5 @@
 // Skyrunner's talk (E4e). Each knot is a scene the game opens: `club` at the player's nightclub or hotel, `casino` at
-// the Hotel Cielo on Isla Soberana. The game sets the variables below before every line, and the scene acts only
+// the Hotel Cielo on Isla Soberana, `lieutenant` with one of your lieutenants (the game names who). The game sets the variables below before every line, and the scene acts only
 // through act(cmd), a console command whose answer comes back as text; ok() says whether it was done. So a scene can
 // never do what the console can't, and every refusal the player hears is the sim's own reason. money(n) writes $1,500.
 // Content is fictional (AGENTS.md). Lines tagged "speaker:" are said by that person.
@@ -29,6 +29,14 @@ VAR casino_town = ""
 VAR caged_today = 0
 VAR cage_cap = 0
 VAR casino_till = 0
+VAR who_id = ""
+VAR who_name = ""
+VAR who_loyalty = 0
+VAR who_out = false
+VAR who_party = ""
+VAR who_wage = 0
+VAR bonus_cost = 0
+VAR trouble_below = 35
 
 -> END
 
@@ -117,3 +125,50 @@ Ochoa, the General's man at the cage, looks up from the ledger. # speaker: Ochoa
 + [Leave.]
     "Good luck at the tables." # speaker: Ochoa
     -> END
+
+// ------------------------------------------------------------------ a lieutenant (E4c's loyalty, in person)
+
+=== lieutenant ===
+{who_name == "":
+    Nobody by that name answers to you.
+    -> END
+}
+{who_out:
+    {who_name} is laid up and not taking visitors. Ask again when they are back on their feet.
+    -> END
+}
+{who_party != "": You find {who_name} with {who_party}. | You find {who_name} at the club, waiting for work.}
+{mood()} # speaker: {who_name}
+-> ask
+
+= ask
++ [How are the men?]
+    {
+    - who_loyalty >= 80: "Paid on time, fed, nobody's talking to the Cuervos. They'd walk into the sea for you." # speaker: {who_name}
+    - who_loyalty >= 50: "They grumble. Men grumble. Nobody's going anywhere." # speaker: {who_name}
+    - who_loyalty >= trouble_below: "Some of them are counting what they're owed. I'd keep the paydays coming." # speaker: {who_name}
+    - else: "You want the truth? Half of them would sell you for a week's wages. Me, I'm still here." A pause that goes on too long. # speaker: {who_name}
+    }
+    -> ask
++ {who_loyalty < 95} [Here, for you. A bonus of {money(bonus_cost)} from the safe.]
+    ~ temp paid = act("bonus " + who_id)
+    {ok():
+        {who_name} counts it without looking like counting it. "I won't forget it, boss." # speaker: {who_name}
+    - else:
+        "Boss. {paid}." # speaker: {who_name}
+    }
+    -> ask
++ [What do you make a week?]
+    "{money(who_wage * 7)}. Same as always." # speaker: {who_name}
+    -> ask
++ [That's all.]
+    {who_loyalty >= trouble_below: "Boss." | They nod, and don't move until you've gone.} # speaker: {who_name}
+    -> END
+
+=== function mood() ===
+{
+- who_loyalty >= 80: "Whatever you need, boss."
+- who_loyalty >= 50: "Boss."
+- who_loyalty >= trouble_below: "You wanted me?" They don't quite look at you.
+- else: "Make it quick." Something has gone wrong between you.
+}
