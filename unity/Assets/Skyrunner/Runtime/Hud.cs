@@ -258,6 +258,30 @@ namespace Skyrunner.Client
                 if (b.Def.Town == s.Id && b.Owner.Length == 0 && GUILayout.Button("Buy front: " + b.Def.Name + " (" + Game.Money(b.Def.Price) + ")"))
                     Act("front " + b.Def.Id);
             SupplyButtons(g, p, s, myStash);
+            // E4e: nights at our clubs and hotels in this town, and the Hotel Cielo's stake and cage.
+            foreach (BusinessState b in g.Businesses)
+            {
+                if (b.Def.Town != s.Id || b.Owner != Orgs.Player || (b.Def.Kind != "club" && b.Def.Kind != "hotel"))
+                    continue;
+                GUILayout.Label(b.Def.Name + (b.Night.Length > 0 ? ": " + b.Night + " booked for 20:00" : ": no night booked"), _small);
+                if (b.Night.Length == 0)
+                {
+                    GUILayout.BeginHorizontal();
+                    foreach (NightKind k in Game.NightKinds)
+                        if (GUILayout.Button(k.Id + " (" + Game.Money(k.Cost) + ")"))
+                            Act("night " + b.Def.Id + " " + k.Id);
+                    GUILayout.EndHorizontal();
+                }
+            }
+            if (s.Id == Game.CasinoTown && g.CasinoOn)
+            {
+                GUILayout.Label(g.CasinoText(Orgs.Player), _small);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Cage $")) Act("cage " + _cash);
+                if (GUILayout.Button("Buy a tenth (" + Game.Money(Game.TenthPrice) + ")")) Act("stake 1");
+                if (GUILayout.Button("Collect")) Act("casino collect");
+                GUILayout.EndHorizontal();
+            }
             foreach (Party q in g.Parties)
                 if (q != p && q.At == s.Id && q.Org == Orgs.Player && GUILayout.Button("Merge " + q.Name))
                     Act("merge " + q.Id);
