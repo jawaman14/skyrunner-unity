@@ -37,6 +37,7 @@ namespace Skyrunner.Sim.Empire
             "Cash:     deposit <$|all> | withdraw <$> | collect | float <$> | borrow | repay",
             "Men:      recruit <kid|soldier|veteran> <n> | hqrecruit <tier> <n> | dismiss <tier> <n> | hire | promote | guard <n>",
             "Holdings: stash (buy the one here) | dealers <n> | front <business> | vehicle <kind> | garage | order <kind>",
+            "          build <vault|guard> [stash] (works at a stash house, from the safe)",
             "Lieutenants: muster <person> <kids> [soldiers] [veterans] [cash] | merge <party>",
             "          send <party> supply <from> <to> <good> <lb> [sell] | collect | garrison <place> | patrol <district>",
             "          send <party> raid <place> | move <place> | hunt <party> | stop",
@@ -191,6 +192,7 @@ namespace Skyrunner.Sim.Empire
                     return Game.Guard(Me, pid, t).ToString();
                 }
                 case "stash": return Game.BuyStash(Me, pid).ToString();
+                case "build": return Game.Build(Me, w.Length > 2 ? FindSite(Rest(w, 2)).Id : (main?.At ?? ""), Arg(w, 1).ToLowerInvariant()).ToString();
                 case "dealers":
                     return main == null ? "refused: no party" : Game.HireDealers(Me, main.At, (int)Amount(w, 1, 1)).ToString();
                 case "front": return Game.BuyBusiness(Me, FindBusiness(Rest(w, 1))).ToString();
@@ -410,6 +412,8 @@ namespace Skyrunner.Sim.Empire
                             sb.Append("; ").Append(Game.Stock.Get(Ledger.Stash(s.Id), g)).Append(' ').Append(g);
                     sb.Append("; cash ").Append(Game.Money(Game.Ledger.Balance(Ledger.Stash(s.Id))));
                     sb.Append("; dealers ").Append(st.Dealers).Append("; heat ").Append(Gd.Format("%.0f", st.Heat));
+                    if (st.Vault + st.GuardPost > 0)
+                        sb.Append("; vault ").Append(st.Vault).Append(", guard post ").Append(st.GuardPost);
                 }
                 sb.Append('\n');
             }

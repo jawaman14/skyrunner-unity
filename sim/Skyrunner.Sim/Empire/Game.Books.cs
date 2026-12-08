@@ -76,7 +76,7 @@ namespace Skyrunner.Sim.Empire
         {
             foreach (StashState st in Stashes)
             {
-                st.Heat = Math.Max(0, st.Heat - Bal.StashHeatDecay);
+                st.Heat = Math.Max(0, st.Heat - Bal.StashHeatDecay * GuardCoolFactor(st));
                 if (st.Owner.Length == 0 || st.Dealers <= 0)
                     continue;
                 Site s = Site(st.Site);
@@ -103,7 +103,7 @@ namespace Skyrunner.Sim.Empire
                     if (value > 0)
                         Ledger.Move(T, "outside:street", place, value, "dealer_sale", st.Owner);
                     m.Supply[g.Id] += lb;
-                    st.Heat = Gd.Clampf(st.Heat + lb * g.HeatPerLb * Bal.StashDealHeat, 0, 100);
+                    st.Heat = Gd.Clampf(st.Heat + lb * g.HeatPerLb * Bal.StashDealHeat * GuardHeatFactor(st), 0, 100);
                     AddHeat(st.Owner, lb * g.HeatPerLb * Bal.DealHeat);
                     m.Heat = Gd.Clampf(m.Heat + lb * g.HeatPerLb * 0.2, 0, 100);
                     if (st.Owner == Orgs.Player)
@@ -209,7 +209,7 @@ namespace Skyrunner.Sim.Empire
                     m.Recruits[2]++;
             }
             foreach (StashState st in Stashes)
-                st.Heat = Math.Max(0, st.Heat - Bal.StashHeatDaily);
+                st.Heat = Math.Max(0, st.Heat - Bal.StashHeatDaily * GuardCoolFactor(st));
             UpdateControl();
             if (DayIndex % 3 == 0)
                 RollForHire();
@@ -217,7 +217,10 @@ namespace Skyrunner.Sim.Empire
             TradeDay();
             foreach (OrgState o in OrgList)
                 if (!o.Destroyed && o.Kind != OrgKind.Player && o.Kind != OrgKind.Law)
+                {
                     OrgAi(o);
+                    WorksAi(o);
+                }
             LawAi();
             CaptivesDaily();
             CheckLoans();
