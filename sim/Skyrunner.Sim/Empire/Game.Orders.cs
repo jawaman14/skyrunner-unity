@@ -90,6 +90,9 @@ namespace Skyrunner.Sim.Empire
                     case OrderKind.Collect:
                         CollectLeg(p);
                         break;
+                    case OrderKind.Hijack:
+                        HijackLeg(p);
+                        break;
                 }
             }
         }
@@ -256,6 +259,13 @@ namespace Skyrunner.Sim.Empire
                     long lb = Math.Min(Math.Min(o.Lb, afford), MaxCapacity(p) - Cargo(p));
                     if (!o.Sell && Stash(o.Target) != null)
                         lb = Math.Min(lb, StoreCap(o.Target) - Stock.Weight(Ledger.Stash(o.Target))); // no more than will fit
+                    lb = Math.Min(lb, SourceOnHandFor(o.From, o.Good, p.Org)); // take what the source has
+                    if (lb <= 0 && SourceOnHandFor(o.From, o.Good, p.Org) <= 0)
+                    {
+                        Block(p, SupplyShort(src, o.Good, 1, p.Org));
+                        o.Leg = 0;
+                        return;
+                    }
                     if (lb > 0)
                     {
                         Result r = Buy(p.Org, p.Id, o.Good, lb);

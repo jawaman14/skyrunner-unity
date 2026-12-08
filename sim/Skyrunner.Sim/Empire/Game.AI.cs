@@ -260,6 +260,13 @@ namespace Skyrunner.Sim.Empire
                 }
             }
 
+            // 5b. Supply: a crew on patrol may go after a load coming in (supply on).
+            if (crew != null && Parties.Contains(crew) && T >= RaidGrace)
+                HijackAi(o, crew);
+
+            // 5c. Supply: an outfit the people offshore ship to starts a weekly import to a house on the water (S3).
+            ImportAi(o);
+
             // 6. Business: the family buys fronts with clean money above its reserve.
             if (def.Business > 0.5)
             {
@@ -344,9 +351,12 @@ namespace Skyrunner.Sim.Empire
             double best = double.NegativeInfinity;
             foreach ((string from, string good, long lb) in options)
             {
-                long cents = WholesaleCents(Site(from), good, null);
+                // The outfit's own price: a grudge after a hijack, a partner's discount, a landing fee to whoever holds the
+                // landing (all 1 with supply off).
+                long cents = WholesaleCents(Site(from), good, org);
                 long purse = RoadPurse(good, lb, org);
                 long buyable = Math.Min(lb, Math.Max(0, funds - Orgs.Get(org).Reserve / 2 - purse) * 100 / Math.Max(1, cents));
+                buyable = Math.Min(buyable, SourceOnHandFor(from, good, org)); // an empty source is no run
                 double street = m != null ? StreetPrice(m, good) : Goods.Get(good).Street;
                 double margin = (street * 0.9 * 100 - cents) * buyable / 100.0 - purse;
                 // Heat is a cost too: past 20 the law starts raiding, so a warm outfit weighs each point the load will
