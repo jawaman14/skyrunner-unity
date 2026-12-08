@@ -137,7 +137,7 @@ namespace Skyrunner.Sim.Tests
         public void A_newer_save_is_refused_with_a_reason()
         {
             Game a = Game.New(Map, 5);
-            string save = a.Save().Replace("\"version\":1", "\"version\":99");
+            string save = a.Save().Replace("\"version\":" + Game.SaveVersion, "\"version\":99");
             Assert.That(Game.Load(Map, save, out string err), Is.Null);
             Assert.That(err, Does.Contain("newer"));
         }
@@ -274,7 +274,7 @@ namespace Skyrunner.Sim.Tests
             int kids = o.Garrison[0];
             Assert.That(kids, Is.GreaterThan(0));
             Assert.That(g.Dismiss(Orgs.Player, 0, 1).Ok, Is.True);
-            Assert.That(g.DailyWages(Orgs.Player), Is.EqualTo(before - Tiers.All[0].Wage));
+            Assert.That(g.DailyWages(Orgs.Player), Is.EqualTo(before - g.TierWage(0)));
             Result no = g.Dismiss(Orgs.Player, 0, kids + 5);
             Assert.That(no.Ok, Is.False);
             Assert.That(no.Reason, Is.Not.Empty);
