@@ -101,7 +101,7 @@ Nando is counting last night's float behind the bar at {club_name}.
     The doors of the Hotel Cielo are chained, and a man in a pressed uniform is reading a newspaper in front of them.
     -> END
 }
-Ochoa, the General's man at the cage, looks up from the ledger. # speaker: Ochoa
+Ochoa, the General's man at the cage, looks up from the ledger.
 {stake == 0: "A new face. The house is the General's, but he sells tenths to people he likes." | "Partner. You hold {stake} of the ten." } # speaker: Ochoa
 -> menu
 
@@ -159,7 +159,8 @@ Ochoa, the General's man at the cage, looks up from the ledger. # speaker: Ochoa
 + {who_loyalty < 95} [Here, for you. A bonus of {money(bonus_cost)} from the safe.]
     ~ temp paid = act("bonus " + who_id)
     {ok():
-        {who_name} counts it without looking like counting it. "I won't forget it, boss." # speaker: {who_name}
+        {who_name} counts it without looking like counting it.
+        "I won't forget it, boss." # speaker: {who_name}
     - else:
         "Boss. {paid}." # speaker: {who_name}
     }
@@ -168,7 +169,11 @@ Ochoa, the General's man at the cage, looks up from the ledger. # speaker: Ochoa
     "{money(who_wage * 7)}. Same as always." # speaker: {who_name}
     -> ask
 + [That's all.]
-    {who_loyalty >= trouble_below: "Boss." | They nod, and don't move until you've gone.} # speaker: {who_name}
+    {who_loyalty >= trouble_below:
+        "Boss." # speaker: {who_name}
+    - else:
+        They nod, and don't move until you've gone.
+    }
     -> END
 
 === function mood() ===
@@ -190,7 +195,7 @@ Ochoa, the General's man at the cage, looks up from the ledger. # speaker: Ochoa
     Rafa is at the club. If you want a word, go home first.
     -> END
 }
-Rafa looks up from the ledger and takes his glasses off. # speaker: Rafa
+Rafa looks up from the ledger and takes his glasses off.
 {prologue_step:
 - 0: "The growers at Finca Morales have 200 lb for us. Up on the plain, past the reservoir. It goes to Warehouse 7 by the old port." # speaker: Rafa
 - 1: "Good. Now sell a hundred pounds of it on the street in San Telmo Centro. Small, quick, and mind the patrols." # speaker: Rafa
@@ -204,7 +209,12 @@ Rafa looks up from the ledger and takes his glasses off. # speaker: Rafa
     -> ask
 + {prologue_step == 0} [I'll take $500 from the safe.]
     ~ temp took = act("withdraw 500")
-    {ok(): He counts it out himself. "Bring back the receipt. Joking." | "{took}."} # speaker: Rafa
+    {ok():
+        He counts it out himself.
+        "Bring back the receipt. Joking." # speaker: Rafa
+    - else:
+        "{took}." # speaker: Rafa
+    }
     -> ask
 + {prologue_step == 1} [Where do I sell?]
     "Centro, the streets behind the market. Sell a little at a time; a full street pays less." # speaker: Rafa
@@ -222,7 +232,7 @@ Rafa looks up from the ledger and takes his glasses off. # speaker: Rafa
 // ------------------------------------------------------------------ the night Rafa dies (opened by the game at the takeover)
 
 === takeover ===
-Tino Reyes is still in his driving gloves. There is glass in his hair. # speaker: Tino
+Tino Reyes is still in his driving gloves. There is glass in his hair.
 "The coast road. They were waiting at the bend past the lighthouse. I got out the ditch side. He didn't." # speaker: Tino
 "It's your chair now, boss." # speaker: Tino
 -> ask
@@ -234,7 +244,8 @@ Tino Reyes is still in his driving gloves. There is glass in his hair. # speaker
 + [Send word to Los Cuervos. A truce.]
     ~ temp answer = act("truce cuervos")
     {ok():
-        "{answer}." He doesn't say what he thinks of it. # speaker: Tino
+        "{answer}." # speaker: Tino
+        He doesn't say what he thinks of it.
     - else:
         "They won't. {answer}." # speaker: Tino
     }
@@ -243,5 +254,6 @@ Tino Reyes is still in his driving gloves. There is glass in his hair. # speaker
     "Then we need men first. Recruit at the club, put Lalo on the road, and buy back what we lost one house at a time." # speaker: Tino
     -> ask
 + [Get some sleep, Tino. We start tomorrow.]
-    "Tomorrow." He goes, and leaves the gloves on the bar. # speaker: Tino
+    "Tomorrow." # speaker: Tino
+    He goes, and leaves the gloves on the bar.
     -> END

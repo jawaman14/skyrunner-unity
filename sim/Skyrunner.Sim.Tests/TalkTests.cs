@@ -153,7 +153,7 @@ namespace Skyrunner.Sim.Tests
             Assert.That(s.Acts.Last(), Does.StartWith("> bonus " + lt.Id + "\nok"));
             Assert.That(lt.Loyalty, Is.EqualTo(0.3 + g.Bal.BonusLoyalty).Within(1e-9));
             Assert.That(g.Ledger.Balance(Ledger.Dirty(Orgs.Player)), Is.EqualTo(safe - cost));
-            Assert.That(s.Text, Does.Contain("I won't forget it"));
+            Assert.That(s.Text, Does.Contain(lt.Name + ": \"I won't forget it, boss.\""));
             s.Choose(Pick(s, "That's all"));
             Assert.That(s.Done, Is.True);
             var nobody = new Scene(sh, Json.Value, "lieutenant", who: "nobody");
