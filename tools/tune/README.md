@@ -56,6 +56,8 @@ the lab. On a sim with no `Balance` table, the lab runs the defaults and refuses
 | `districts.X.end`, `stashes.X.end`, `dealers.X.end` | holdings at the end |
 | `raids.law.stash`, `raids.law.hq`, `raids.law.per_week`, `raids.gang`, `raids.gang.per_week` | raids launched |
 | `events.fight.per_week`, `events.law.per_week` | fight and law entries in the event log |
+| `supply.scarce.share`, `supply.mul.mean` | with supply on: the share of source shelves (one per source and good, hourly) priced above normal, and the mean wholesale multiplier |
+| `loyalty.rivals.low.share` | the share of hours in which some rival lieutenant sat below `TroubleBelow` |
 | `takeover_day`, `ending`, `ending_day` | the first ending, if any (its day is censored at the length) |
 
 **Scripts.** A player script holds one shell command per line (`help` in the console client lists them). A line runs
@@ -76,8 +78,11 @@ python3 -m venv .venv && .venv/bin/pip install -r tools/tune/requirements.txt
 .venv/bin/python tools/tune/tune.py --study e3 --trials 100            # adds 100 more to the same study
 ```
 
-- **What it searches:** `space_e3b.json`, the knobs with their ranges (`log` for a log scale). Whole-number knobs are
-  searched as integers.
+- **What it searches:** a space file such as `space_e3d.json` (E3d, the current one; `space_e3b.json` and
+  `space_e3c.json` are the earlier passes): the knobs with their ranges (`log` for a log scale). Whole-number knobs are
+  searched as integers. `{"value": 1}` pins a knob for the whole study (E3d turns `SupplyOn` on that way).
+- **What it wants:** `targets_e3d.json` adds four targets to `targets_e3.json`: the rivals pay their way without
+  hoarding, an idle player doesn't get rich, source shelves run short now and then, and rival lieutenants waver.
 - **What it wants:** `targets_e3.json`. Each target is a band on one aggregate metric. It scores 1 inside the band, and
   the score falls linearly to 0 at `scale` outside it. The trial's score is the weighted sum. A batch with a failed
   campaign scores 0, so the search never prefers numbers that crash or break the books. Edit the targets to change

@@ -25,7 +25,7 @@ namespace Skyrunner.Sim.Empire
         public double OutUntil;
     }
 
-    public enum OrderKind { None, Move, Patrol, Garrison, SupplyRun, Collect, Raid, Follow, Hunt }
+    public enum OrderKind { None, Move, Patrol, Garrison, SupplyRun, Collect, Raid, Follow, Hunt, Hijack }
 
     /// <summary>A standing order a party follows (the player's lieutenants and every AI party use the same ones).</summary>
     public sealed class Order
@@ -33,7 +33,7 @@ namespace Skyrunner.Sim.Empire
         public OrderKind Kind;
         /// <summary>Move, Garrison, Raid: the site. Patrol: the district. Follow, Hunt: the party.</summary>
         public string Target = "";
-        /// <summary>SupplyRun: buy at From, sell or store at Target.</summary>
+        /// <summary>SupplyRun: buy at From, sell or store at Target. Hijack: wait at Target (the source) for load From.</summary>
         public string From = "";
         public string Good = "";
         public long Lb;
@@ -159,6 +159,10 @@ namespace Skyrunner.Sim.Empire
         public string Owner = "";
         public long LastRevenue;
         public long LastLaundered;
+        /// <summary>E4e: the night booked (<c>band</c>, <c>headliner</c>, <c>private</c>), when it happens, and the last one held.</summary>
+        public string Night = "";
+        public double NightAt;
+        public double LastNight = -1e9;
     }
 
     public enum EventKind { Info, Money, Fight, Law, Story, Goal, Warning }
