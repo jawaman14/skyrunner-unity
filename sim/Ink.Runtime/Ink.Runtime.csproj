@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    inkle's ink runtime (MIT, THIRD_PARTY.md), built from the third_party/ink submodule at its pinned tag. The sources are
+    theirs, so this project relaxes the repository's own rules (nullable, warnings as errors) for them alone. Unity gets the
+    same runtime from the ink-unity-integration package instead.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>ink-engine-runtime</AssemblyName>
+    <RootNamespace>Ink.Runtime</RootNamespace>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);1701;1702;1591;CS0168;CS0219;CS0414;CS0649;CS0162</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../third_party/ink/ink-engine-runtime/**/*.cs" />
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>ink_compiler</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

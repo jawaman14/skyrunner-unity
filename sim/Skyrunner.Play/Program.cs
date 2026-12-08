@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Skyrunner.Sim.Empire;
+using Skyrunner.Talk;
 
 namespace Skyrunner.Play
 {
@@ -14,6 +15,99 @@ namespace Skyrunner.Play
     /// </summary>
     public static class Program
     {
+        private static Scene? _scene;
+        private static string? _story;
+
+        /// <summary>
+        /// The talk commands sit here, not in <see cref="Shell"/>: the sim knows nothing of ink. <c>talk club|casino|&lt;lieutenant&gt;</c> opens a
+        /// scene; <c>say N</c> takes its Nth choice. Anything else goes to the shell.
+        /// </summary>
+        private static string Do(Shell shell, string line)
+        {
+            string[] w = line.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (w.Length == 0)
+                return shell.Do(line);
+            if (w[0] == "talk")
+            {
+                _story ??= CompileStory();
+                if (_story == null)
+                    return "refused: can't find unity/Assets/Skyrunner/Talk/skyrunner.ink";
+                string knot = w.Length > 1 ? w[1].ToLowerInvariant() : "";
+                string who = "";
+                if (knot != "club" && knot != "casino" && knot != "rafa")
+                {
+                    string q = string.Join(" ", w, 1, w.Length - 1).ToLowerInvariant();
+                    Game g = shell.Game;
+                    Person? p = q.Length == 0 ? null : g.People.Find(x => x.Alive && x.Org == Orgs.Player && !x.Boss && x.Id != g.PlayerPerson
+                                                                           && x.Name.ToLowerInvariant().StartsWith(q, StringComparison.Ordinal));
+                    if (p == null)
+                        return "refused: talk club | casino | rafa | <lieutenant>";
+                    knot = "lieutenant";
+                    who = p.Id;
+                }
+                _scene = new Scene(shell, _story, knot, 0, who);
+                return SceneText();
+            }
+            if (w[0] == "say")
+            {
+                if (_scene == null || _scene.Done)
+                    return "refused: nobody is talking to you (talk club | casino | rafa | <lieutenant>)";
+                int n = w.Length > 1 && int.TryParse(w[1], out int k) ? k : 0;
+                int acts = _scene.Acts.Count;
+                string r = _scene.Choose(n - 1);
+                return r.StartsWith("refused", StringComparison.Ordinal) ? r : SceneText(acts);
+            }
+            _scene = null;
+            Game before = shell.Game;
+            Phase phase = before.Phase;
+            int endings = before.Endings.Count;
+            string answer = shell.Do(line);
+            // The night Rafa dies, and an ending, open their own scenes (the same game, and it just happened).
+            string opens = shell.Game != before ? ""
+                : phase == Phase.Prologue && shell.Game.Phase == Phase.Boss ? "takeover"
+                : shell.Game.Endings.Count > endings ? "ending" : "";
+            if (opens.Length > 0)
+            {
+                _story ??= CompileStory();
+                if (_story != null)
+                {
+                    _scene = new Scene(shell, _story, opens);
+                    answer += "\n\n" + SceneText();
+                }
+            }
+            return answer;
+        }
+
+        private static string SceneText(int actsFrom = 0)
+        {
+            var lines = new List<string>();
+            for (int i = actsFrom; i < _scene!.Acts.Count; i++)
+                lines.Add(_scene.Acts[i]);
+            lines.Add(_scene.Text);
+            for (int i = 0; i < _scene.Choices.Count; i++)
+                lines.Add("  " + (i + 1) + ". " + _scene.Choices[i]);
+            if (!_scene.Done)
+                lines.Add("(say <number>)");
+            return string.Join("\n", lines);
+        }
+
+        private static string? CompileStory()
+        {
+            foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+                for (string? d = start; d != null; d = Path.GetDirectoryName(d))
+                {
+                    string p = Path.Combine(d, "unity", "Assets", "Skyrunner", "Talk", "skyrunner.ink");
+                    if (!File.Exists(p))
+                        continue;
+                    var errors = new List<string>();
+                    var story = new Ink.Compiler(File.ReadAllText(p), new Ink.Compiler.Options { sourceFilename = p, errorHandler = (m, t) => errors.Add(m) }).Compile();
+                    foreach (string e in errors)
+                        Console.Error.WriteLine(e);
+                    return story?.ToJson();
+                }
+            return null;
+        }
+
         public static int Main(string[] args)
         {
             long seed = 1;
@@ -69,7 +163,7 @@ namespace Skyrunner.Play
                 string? line = Console.ReadLine();
                 if (line == null || line.Trim() == "quit" || line.Trim() == "exit")
                     break;
-                Console.WriteLine(shell.Do(line));
+                Console.WriteLine(Do(shell, line));
                 if (shell.Game.OrgFallen)
                 {
                     Console.WriteLine("\nYour organisation is finished. Load a save, or start again.");
@@ -87,7 +181,7 @@ namespace Skyrunner.Play
                 if (t.Length == 0 || t.StartsWith("#", StringComparison.Ordinal))
                     continue;
                 Console.WriteLine("> " + t);
-                Console.WriteLine(shell.Do(t));
+                Console.WriteLine(Do(shell, t));
                 Console.WriteLine();
             }
             return 0;

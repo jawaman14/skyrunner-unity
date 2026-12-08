@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The talk layer (E4e, ROADMAP "Reuse": ink): scenes written in ink that read the sim and act through the Shell's
+    commands, so a scene can never do what the console can't. It sits beside the sim, not in it: the ink runtime seeds
+    itself from the clock unless told otherwise, which SimPurityTests rightly forbids in Skyrunner.Sim. A Scene sets the
+    story's seed itself, so a talk is the same on every run.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <RootNamespace>Skyrunner.Talk</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Skyrunner.Sim\Skyrunner.Sim.csproj" />
+    <ProjectReference Include="..\Ink.Runtime\Ink.Runtime.csproj" />
+  </ItemGroup>
+</Project>
