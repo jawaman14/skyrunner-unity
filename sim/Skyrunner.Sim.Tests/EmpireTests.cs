@@ -255,11 +255,12 @@ namespace Skyrunner.Sim.Tests
             Result m = g.Muster(me, main.Id, lalo.Id, new[] { 2, 0, 0 }, Array.Empty<string>(), 0, out string pid);
             Assert.That(m.Ok, Is.True, m.Reason);
             Assert.That(g.TakeVehicles(me, pid).Ok, Is.True);
-            Result o = g.SetOrder(me, pid, new Order { Kind = OrderKind.SupplyRun, From = "src-finca", Target = "w7", Good = "grass", Lb = 400 });
+            // Warehouse 7 went to Los Cuervos at the takeover; the barn is still ours.
+            Result o = g.SetOrder(me, pid, new Order { Kind = OrderKind.SupplyRun, From = "src-finca", Target = "barn", Good = "grass", Lb = 400 });
             Assert.That(o.Ok, Is.True, o.Reason);
-            long before = g.Stock.Get(Ledger.Stash("w7"), "grass") + g.Counter("dealer_lb");
+            long before = g.Stock.Get(Ledger.Stash("barn"), "grass") + g.Counter("dealer_lb");
             Run(g, 18, Game.Choice.Flee);
-            long after = g.Stock.Get(Ledger.Stash("w7"), "grass") + g.Counter("dealer_lb");
+            long after = g.Stock.Get(Ledger.Stash("barn"), "grass") + g.Counter("dealer_lb");
             Assert.That(after, Is.GreaterThan(before), "the run delivered (blocked: " + (g.FindParty(pid)?.Order.Blocked ?? "party lost") + ")");
             AssertBooks(g);
         }
@@ -273,7 +274,7 @@ namespace Skyrunner.Sim.Tests
             int kids = o.Garrison[0];
             Assert.That(kids, Is.GreaterThan(0));
             Assert.That(g.Dismiss(Orgs.Player, 0, 1).Ok, Is.True);
-            Assert.That(g.DailyWages(Orgs.Player), Is.EqualTo(before - Tiers.All[0].Wage));
+            Assert.That(g.DailyWages(Orgs.Player), Is.EqualTo(before - g.TierWage(0)));
             Result no = g.Dismiss(Orgs.Player, 0, kids + 5);
             Assert.That(no.Ok, Is.False);
             Assert.That(no.Reason, Is.Not.Empty);
@@ -326,5 +327,67 @@ namespace Skyrunner.Sim.Tests
                     Assert.That(p.State != PartyState.Moving || p.Chasing.Length > 0 || p.Dest.Length > 0, Is.True, p.Id + " moves with nowhere to go");
             }
         }
-    }
+
+        [Test]
+        public void The_takeover_costs_what_D35_says()
+        {
+            // D-35, D-100: the best-known stash houses go to Los Cuervos, half the garrison and the dealers walk, three
+            // quarters of the street cash in the kept stashes goes to the killers, and the safe is not touched.
+            Game g = Game.New(Map, 3);
+            OrgState po = g.PlayerOrg;
+            g.Ledger.Move(g.T, "outside:start", Ledger.Stash("barn"), 400, "start", "test");
+            long safe = g.Ledger.Balance(Ledger.Dirty(Orgs.Player));
+            int[] garrison = (int[])po.Garrison.Clone();
+            g.Takeover();
+            Assert.That(g.Stash("w7")!.Owner, Is.EqualTo(Orgs.Cuervos), "the warehouse with the dealers is the best known");
+            Assert.That(g.Stash("barn")!.Owner, Is.EqualTo(Orgs.Player));
+            Assert.That(g.Stash("shack")!.Owner, Is.EqualTo(Orgs.Player), "the odd one out stays");
+            Assert.That(g.Ledger.Balance(Ledger.Dirty(Orgs.Player)), Is.EqualTo(safe), "the safe is untouched");
+            Assert.That(g.Ledger.Balance(Ledger.Stash("barn")), Is.EqualTo(100), "a quarter of the street cash is left");
+            for (int t = 0; t < garrison.Length; t++)
+                Assert.That(po.Garrison[t], Is.EqualTo(garrison[t] - garrison[t] / 2));
+            Assert.That(g.People.Any(p => p.Name == "Lalo Medina" && p.Alive), Is.True);
+            AssertBooks(g);
+        }
+
+        [Test]
+        public void The_most_loyal_heir_takes_the_seat_with_half_the_name()
+        {
+            Game g = Game.New(Map, 3);
+            g.Takeover();
+            OrgState po = g.PlayerOrg;
+            Person lalo = g.People.Single(p => p.Name == "Lalo Medina");
+            Person tino = g.People.Single(p => p.Name == "Tino Reyes");
+            Assert.That(g.LineOfSuccession(po)[0], Is.EqualTo(lalo));
+            lalo.Loyalty = 0.5;
+            Assert.That(g.LineOfSuccession(po)[0], Is.EqualTo(tino), "the line reads loyalty");
+            po.Renown = 200;
+            Person boss = g.Person(g.PlayerPerson);
+            boss.Alive = false;
+            g.Succeed(po, "Los Cuervos");
+            Assert.That(g.PlayerPerson, Is.EqualTo(tino.Id));
+            Assert.That(tino.Boss, Is.True);
+            Assert.That(po.Renown, Is.EqualTo(100));
+            AssertBooks(g);
+        }
+
+        [Test]
+        public void When_the_line_runs_out_a_man_from_the_hall_steps_up()
+        {
+            // D-83: an ending is never a game over.
+            Game g = Game.New(Map, 3);
+            g.Takeover();
+            OrgState po = g.PlayerOrg;
+            foreach (Person p in g.LineOfSuccession(po))
+                p.Alive = false;
+            g.Person(g.PlayerPerson).Alive = false;
+            g.Succeed(po, "Los Cuervos");
+            Assert.That(g.OrgFallen, Is.False);
+            Assert.That(g.Endings.Any(e => e.StartsWith("The fall", StringComparison.Ordinal)), Is.True);
+            Person heir = g.Person(g.PlayerPerson);
+            Assert.That(heir.Alive && heir.Boss, Is.True);
+            Run(g, 24);
+            AssertBooks(g);
+        }
+}
 }

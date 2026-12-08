@@ -226,7 +226,7 @@ namespace Skyrunner.Client
                 GUILayout.EndHorizontal();
             }
             GUILayout.BeginHorizontal();
-            if (s.Kind == SiteKind.Hq && g.OwnerOfHq(s.Id) == Orgs.Player)
+            if (g.OwnerOfHq(s.Id) == Orgs.Player)
             {
                 if (GUILayout.Button("Deposit all")) Act("deposit all");
                 if (GUILayout.Button("Withdraw $")) Act("withdraw " + _cash);

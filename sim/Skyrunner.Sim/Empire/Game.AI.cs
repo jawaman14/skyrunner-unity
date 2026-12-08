@@ -80,7 +80,7 @@ namespace Skyrunner.Sim.Empire
                 long wages = DailyWages(org);
                 long room = (long)(spare / (rebuilding ? Bal.RebuildRunway : Bal.HireRunway)) - wages; // daily wages the runway can still take on
                 long price = RecruitPrice(tier, true);
-                int n = (int)Math.Min(Math.Min(4, spare / price), Math.Max(0, room) / Tiers.All[tier].Wage);
+                int n = (int)Math.Min(Math.Min(4, spare / price), Math.Max(0, room) / TierWage(tier));
                 if (n > 0 && safe < n * price)
                 {
                     // Recruits are paid in cash: draw what the safe lacks from the bank.
@@ -102,10 +102,10 @@ namespace Skyrunner.Sim.Empire
                 long over = wagesNow - (long)(fundsNow / Bal.DismissDays);
                 for (int t = 0; t < Tiers.Count && over > 0; t++)
                 {
-                    int n = (int)Math.Min(o.Garrison[t], (over + Tiers.All[t].Wage - 1) / Tiers.All[t].Wage);
+                    int n = (int)Math.Min(o.Garrison[t], (over + TierWage(t) - 1) / TierWage(t));
                     if (n > 0 && Dismiss(org, t, n).Ok)
                     {
-                        over -= n * Tiers.All[t].Wage;
+                        over -= n * TierWage(t);
                         Note(o, "dismiss", "wages outrun the money (" + n + " let go)");
                     }
                 }

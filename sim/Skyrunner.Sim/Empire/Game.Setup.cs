@@ -114,7 +114,7 @@ namespace Skyrunner.Sim.Empire
 
             // Los Cuervos: a gang with a war chest, a crew on the streets and a runner bringing grass down from the farms.
             Person cuervo = AddPerson(Orgs.Cuervos, "Hector \"El Cuervo\" Salcedo", true, 4, 4, 2, 2, 0);
-            Person flaco = AddPerson(Orgs.Cuervos, "Memo \"Flaco\" Ibarra", false, 2, 3, 1, 1, 200);
+            Person flaco = AddPerson(Orgs.Cuervos, "Memo \"Flaco\" Arriaga", false, 2, 3, 1, 1, 200);
             Person chato = AddPerson(Orgs.Cuervos, "Raul \"Chato\" Tovar", false, 1, 1, 2, 2, 150);
             OrgState co = Org(Orgs.Cuervos);
             co.BossId = cuervo.Id;
@@ -150,7 +150,7 @@ namespace Skyrunner.Sim.Empire
             Goods0(Ledger.Stash("estate"), "coke", 15);
 
             // The law: a task force with a budget, two patrol cars and a cutter.
-            Person captain = AddPerson(Orgs.Police, "Captain Ramon Vega", true, 3, 3, 0, 0, 0);
+            Person captain = AddPerson(Orgs.Police, "Captain Elena Castellanos", true, 3, 3, 0, 0, 0);
             OrgState law = Org(Orgs.Police);
             law.BossId = captain.Id;
             law.Garrison[1] = 10;
@@ -165,7 +165,7 @@ namespace Skyrunner.Sim.Empire
             cutter.Order = new Order { Kind = OrderKind.Patrol, Target = "sea" };
 
             RollForHire();
-            Log(EventKind.Story, "Costa Brava, 1980. Your uncle Rafa runs the Club Tropicana and everything behind it. You work for him.", true);
+            Log(EventKind.Story, "Costa Brava, 1980. Your uncle Rafa runs Costa Brava Air Services, the Club Tropicana and everything behind them. You work for him.", true);
             Log(EventKind.Story, PrologueText(0), true);
         }
 

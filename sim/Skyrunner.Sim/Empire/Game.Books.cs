@@ -46,8 +46,9 @@ namespace Skyrunner.Sim.Empire
             o.Heat = Gd.Clampf(o.Heat + by, 0, 100);
         }
 
+        // Tier names per D-121: "Kingpin" is kept for the ending.
         public static readonly double[] RenownTiers = { 0, 60, 180, 450, 1000 };
-        public static readonly string[] RenownNames = { "Nobody", "Runner", "Known", "Feared", "Kingpin" };
+        public static readonly string[] RenownNames = { "Nobody", "A name on the street", "Known", "Feared", "A legend" };
 
         public static int RenownTier(double renown)
         {
@@ -67,7 +68,7 @@ namespace Skyrunner.Sim.Empire
             o.Renown = Math.Max(0, o.Renown + by);
             int after = RenownTier(o.Renown);
             if (after > before && org == Orgs.Player)
-                Log(EventKind.Goal, "Your name is getting around: " + RenownNames[after] + ". Bigger crews, better men and more attention.", true);
+                Log(EventKind.Goal, "Your name is getting around: " + RenownNames[after] + ". Bigger crews and better men.", true);
         }
 
         // ---------------------------------------------------------------- every hour
@@ -141,19 +142,22 @@ namespace Skyrunner.Sim.Empire
             return paid;
         }
 
+        /// <summary>A man's daily wage at a tier, after <see cref="Balance.WageScale"/>.</summary>
+        public long TierWage(int tier) => Math.Max(1, Gd.Roundi(Tiers.All[tier].Wage * Bal.WageScale));
+
         public long DailyWages(string org)
         {
             OrgState o = Org(org);
             long w = 0;
             int[] men = MenOf(org);
             for (int t = 0; t < Tiers.Count; t++)
-                w += men[t] * Tiers.All[t].Wage;
+                w += men[t] * TierWage(t);
             foreach (Person p in People)
                 if (p.Org == org && p.Alive && !p.Boss)
                     w += p.Wage;
             foreach (StashState st in Stashes)
                 if (st.Owner == org)
-                    w += st.Dealers * 40;
+                    w += st.Dealers * Gd.Roundi(40 * Bal.WageScale);
             return o.Destroyed ? 0 : w;
         }
 
@@ -194,6 +198,7 @@ namespace Skyrunner.Sim.Empire
                 if (o.Destroyed)
                     continue;
                 Books(o);
+                Trouble(o);
             }
             foreach (Market m in Markets)
             {
@@ -220,6 +225,7 @@ namespace Skyrunner.Sim.Empire
                 {
                     OrgAi(o);
                     WorksAi(o);
+                    LoyaltyAi(o);
                 }
             LawAi();
             CaptivesDaily();
@@ -247,6 +253,8 @@ namespace Skyrunner.Sim.Empire
             long paid = PayFromSafe(org, wages, "wages");
             if (paid < wages)
                 Unpaid(o, wages - paid);
+            else
+                PaidDay(o);
             PayFromSafe(org, DailyUpkeep(org), "upkeep");
             long revenue = 0, laundered = 0;
             foreach (BusinessState b in Businesses)
@@ -335,7 +343,7 @@ namespace Skyrunner.Sim.Empire
                     if (st.Owner.Length == 0 || Site(st.Site).District != m.District)
                         continue;
                     int guards = 0;
-                    foreach (int g in Site(st.Site).Kind == SiteKind.Hq ? Org(st.Owner).Garrison : st.Guards)
+                    foreach (int g in IsHq(Site(st.Site)) ? Org(st.Owner).Garrison : st.Guards)
                         guards += g;
                     presence[st.Owner] += 3 + guards + st.Dealers;
                 }

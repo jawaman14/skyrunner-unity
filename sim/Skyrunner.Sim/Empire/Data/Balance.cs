@@ -10,47 +10,63 @@ namespace Skyrunner.Sim.Empire
     {
         // Heat
         /// <summary>An outfit's heat lost each morning.</summary>
-        public double HeatDecay = 2.7;
+        public double HeatDecay = 5.65;
         /// <summary>Outfit heat per lb of a good's heat that its dealers sell.</summary>
-        public double DealHeat = 0.32;
+        public double DealHeat = 0.35;
         /// <summary>Stash heat per lb of a good's heat sold there.</summary>
-        public double StashDealHeat = 1.4;
+        public double StashDealHeat = 2.83;
         /// <summary>Stash heat lost each morning, on top of <see cref="StashHeatDecay"/> each hour.</summary>
-        public double StashHeatDaily = 3;
+        public double StashHeatDaily = 3.3;
         /// <summary>Stash heat lost each hour.</summary>
-        public double StashHeatDecay = 0.28;
+        public double StashHeatDecay = 0.34;
 
         // The law
         /// <summary>The stash heat at which the law knows the address and may raid.</summary>
-        public double RaidStashHeat = 49;
+        public double RaidStashHeat = 38;
         /// <summary>Raid chance per day: (stash heat - 20) / this.</summary>
-        public double RaidChanceDiv = 140;
+        public double RaidChanceDiv = 297;
         /// <summary>The chance a patrol pulls over a party it sees, before heat, crew size and night.</summary>
-        public double Suspicion = 0.46;
+        public double Suspicion = 0.33;
         /// <summary>A bribe: this, plus heat times <see cref="BribeHeat"/>, plus a share of the street value carried.</summary>
-        public double BribeBase = 450;
-        public double BribeHeat = 26;
-        public double BribeShare = 0.1;
+        public double BribeBase = 207;
+        public double BribeHeat = 61;
+        public double BribeShare = 0.033;
         /// <summary>The law's budget each morning.</summary>
-        public long PoliceBudget = 4900;
+        public long PoliceBudget = 3784;
 
         // Money
         /// <summary>What dealers get of the street price.</summary>
-        public double DealerCut = 0.93;
+        public double DealerCut = 0.94;
+        /// <summary>Scales every man's and dealer's daily wage (the tiers in Tables.cs, $40 a dealer).</summary>
+        public double WageScale = 0.61;
         /// <summary>A front's revenue multiplier.</summary>
-        public double FrontRevenue = 1.16;
+        public double FrontRevenue = 2.8;
         /// <summary>One man walks off for every this many dollars a payday comes up short.</summary>
-        public double UnpaidPerMan = 100;
+        public double UnpaidPerMan = 106;
 
         // The outfits' minds
         /// <summary>An outfit lies low (no new supply runs) above this heat, and adds no dealers.</summary>
-        public double LieLowHeat = 30;
+        public double LieLowHeat = 24;
         /// <summary>Below this many men an outfit rebuilds from the street, on <see cref="RebuildRunway"/> days of wages.</summary>
-        public int RebuildFloor = 6;
-        public double RebuildRunway = 7.4;
+        public int RebuildFloor = 5;
+        public double RebuildRunway = 4.14;
         /// <summary>Days of wages an outfit keeps in hand when it hires.</summary>
-        public double HireRunway = 11.4;
+        public double HireRunway = 10.6;
         /// <summary>An outfit lets men go when it holds less than this many days of wages.</summary>
-        public double DismissDays = 2;
+        public double DismissDays = 1;
+
+        // E4c, lieutenant loyalty (Game.Loyalty.cs). Untuned: the E4c defaults.
+        /// <summary>Below this loyalty a lieutenant may make trouble each morning.</summary>
+        public double TroubleBelow = 0.35;
+        /// <summary>The chance, each morning, that a lieutenant below <see cref="TroubleBelow"/> makes trouble.</summary>
+        public double TroubleChance = 0.15;
+        /// <summary>Loyalty every lieutenant gains on a payday met.</summary>
+        public double PaidLoyalty = 0.02;
+        /// <summary>Loyalty a bonus buys.</summary>
+        public double BonusLoyalty = 0.1;
+        /// <summary>A bonus is this many days of the man's wage.</summary>
+        public double BonusDays = 5;
+        /// <summary>Loyalty the others lose when a lieutenant is killed.</summary>
+        public double GriefLoyalty = 0.05;
     }
 }
