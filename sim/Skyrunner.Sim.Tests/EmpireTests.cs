@@ -137,7 +137,7 @@ namespace Skyrunner.Sim.Tests
         public void A_newer_save_is_refused_with_a_reason()
         {
             Game a = Game.New(Map, 5);
-            string save = a.Save().Replace("\"version\":1", "\"version\":99");
+            string save = a.Save().Replace("\"version\":" + Game.SaveVersion, "\"version\":99");
             Assert.That(Game.Load(Map, save, out string err), Is.Null);
             Assert.That(err, Does.Contain("newer"));
         }
@@ -255,11 +255,12 @@ namespace Skyrunner.Sim.Tests
             Result m = g.Muster(me, main.Id, lalo.Id, new[] { 2, 0, 0 }, Array.Empty<string>(), 0, out string pid);
             Assert.That(m.Ok, Is.True, m.Reason);
             Assert.That(g.TakeVehicles(me, pid).Ok, Is.True);
-            Result o = g.SetOrder(me, pid, new Order { Kind = OrderKind.SupplyRun, From = "src-finca", Target = "w7", Good = "grass", Lb = 400 });
+            // Warehouse 7 went to Los Cuervos at the takeover; the barn is still ours.
+            Result o = g.SetOrder(me, pid, new Order { Kind = OrderKind.SupplyRun, From = "src-finca", Target = "barn", Good = "grass", Lb = 400 });
             Assert.That(o.Ok, Is.True, o.Reason);
-            long before = g.Stock.Get(Ledger.Stash("w7"), "grass") + g.Counter("dealer_lb");
+            long before = g.Stock.Get(Ledger.Stash("barn"), "grass") + g.Counter("dealer_lb");
             Run(g, 18, Game.Choice.Flee);
-            long after = g.Stock.Get(Ledger.Stash("w7"), "grass") + g.Counter("dealer_lb");
+            long after = g.Stock.Get(Ledger.Stash("barn"), "grass") + g.Counter("dealer_lb");
             Assert.That(after, Is.GreaterThan(before), "the run delivered (blocked: " + (g.FindParty(pid)?.Order.Blocked ?? "party lost") + ")");
             AssertBooks(g);
         }
@@ -273,7 +274,7 @@ namespace Skyrunner.Sim.Tests
             int kids = o.Garrison[0];
             Assert.That(kids, Is.GreaterThan(0));
             Assert.That(g.Dismiss(Orgs.Player, 0, 1).Ok, Is.True);
-            Assert.That(g.DailyWages(Orgs.Player), Is.EqualTo(before - Tiers.All[0].Wage));
+            Assert.That(g.DailyWages(Orgs.Player), Is.EqualTo(before - g.TierWage(0)));
             Result no = g.Dismiss(Orgs.Player, 0, kids + 5);
             Assert.That(no.Ok, Is.False);
             Assert.That(no.Reason, Is.Not.Empty);
@@ -282,17 +283,111 @@ namespace Skyrunner.Sim.Tests
         [Test]
         public void Sixty_days_leave_both_rivals_standing()
         {
-            // E3's floor: with the AI alone, neither rival is wiped out in two months (districts may change hands) (seed 2).
-            Game g = Game.New(Map, 2);
-            for (int day = 0; day < 60; day++)
-                Run(g, 24);
-            AssertBooks(g);
-            foreach (string org in new[] { Orgs.Cuervos, Orgs.Morettis })
+            // E3b's floor, measured over seeds rather than one: with the AI alone for two months, Los Cuervos are never
+            // wiped out and the Morettis survive in most games (a lost gang war can still finish them; so can lying low too long, E3c).
+            // The books balance throughout.
+            int cuervos = 0, morettis = 0;
+            long[] seeds = { 1, 2, 3, 4, 5, 6 };
+            foreach (long seed in seeds)
             {
-                Assert.That(g.Org(org).Destroyed, Is.False, org);
-                TestContext.Out.WriteLine(org + ": men " + g.MenOf(org).Sum() + ", districts " + g.DistrictsHeld(org) + ", safe " + g.Ledger.Balance(Ledger.Dirty(org)) + ", bank " + g.Ledger.Balance(Ledger.Clean(org)));
-                Assert.That(g.MenOf(org).Sum(), Is.GreaterThan(0), org + " still has men");
+                Game g = Game.New(Map, seed);
+                for (int day = 0; day < 60; day++)
+                    Run(g, 24);
+                AssertBooks(g);
+                foreach (string org in new[] { Orgs.Cuervos, Orgs.Morettis })
+                    TestContext.Out.WriteLine("seed " + seed + " " + org + ": men " + g.MenOf(org).Sum() + ", districts " + g.DistrictsHeld(org) + ", heat " + Gd.Roundi(g.Org(org).Heat));
+                if (!g.Org(Orgs.Cuervos).Destroyed && g.MenOf(Orgs.Cuervos).Sum() > 0) cuervos++;
+                if (!g.Org(Orgs.Morettis).Destroyed && g.MenOf(Orgs.Morettis).Sum() > 0) morettis++;
+            }
+            Assert.That(cuervos, Is.EqualTo(seeds.Length), "Los Cuervos standing at day 60");
+            Assert.That(morettis, Is.GreaterThanOrEqualTo(seeds.Length / 2), "the Morettis standing at day 60 (E3c: a hot outfit can still starve while it lies low)");
+        }
+
+        [Test]
+        public void A_hunt_that_ends_never_lands_a_party_at_a_stale_destination()
+        {
+            // E3b: a chase took the hunter off the road but kept its old destination; when the quarry got away, the next
+            // step "arrived" there without travelling, or crashed when that destination was empty. This balance set (an
+            // Optuna trial) reproduced the crash on seeds 5 and 6.
+            var bal = new Balance
+            {
+                HeatDecay = 1.61, DealHeat = 0.28, StashDealHeat = 2.41, StashHeatDecay = 0.19, RaidStashHeat = 36.5,
+                RaidChanceDiv = 280, Suspicion = 0.153, BribeBase = 385, BribeHeat = 65, BribeShare = 0.0735,
+                PoliceBudget = 3137, DealerCut = 0.8, FrontRevenue = 1.19, UnpaidPerMan = 63.5, LieLowHeat = 29.3,
+                RebuildFloor = 7, RebuildRunway = 7.03, HireRunway = 10.15, DismissDays = 1.94,
+            };
+            foreach (long seed in new long[] { 5, 6 })
+            {
+                Game g = Game.New(Map, seed, bal);
+                g.Takeover();
+                for (int day = 0; day < 60; day++)
+                    Run(g, 24, Game.Choice.Flee);
+                AssertBooks(g);
+                foreach (Party p in g.Parties)
+                    Assert.That(p.State != PartyState.Moving || p.Chasing.Length > 0 || p.Dest.Length > 0, Is.True, p.Id + " moves with nowhere to go");
             }
         }
-    }
+
+        [Test]
+        public void The_takeover_costs_what_D35_says()
+        {
+            // D-35, D-100: the best-known stash houses go to Los Cuervos, half the garrison and the dealers walk, three
+            // quarters of the street cash in the kept stashes goes to the killers, and the safe is not touched.
+            Game g = Game.New(Map, 3);
+            OrgState po = g.PlayerOrg;
+            g.Ledger.Move(g.T, "outside:start", Ledger.Stash("barn"), 400, "start", "test");
+            long safe = g.Ledger.Balance(Ledger.Dirty(Orgs.Player));
+            int[] garrison = (int[])po.Garrison.Clone();
+            g.Takeover();
+            Assert.That(g.Stash("w7")!.Owner, Is.EqualTo(Orgs.Cuervos), "the warehouse with the dealers is the best known");
+            Assert.That(g.Stash("barn")!.Owner, Is.EqualTo(Orgs.Player));
+            Assert.That(g.Stash("shack")!.Owner, Is.EqualTo(Orgs.Player), "the odd one out stays");
+            Assert.That(g.Ledger.Balance(Ledger.Dirty(Orgs.Player)), Is.EqualTo(safe), "the safe is untouched");
+            Assert.That(g.Ledger.Balance(Ledger.Stash("barn")), Is.EqualTo(100), "a quarter of the street cash is left");
+            for (int t = 0; t < garrison.Length; t++)
+                Assert.That(po.Garrison[t], Is.EqualTo(garrison[t] - garrison[t] / 2));
+            Assert.That(g.People.Any(p => p.Name == "Lalo Medina" && p.Alive), Is.True);
+            AssertBooks(g);
+        }
+
+        [Test]
+        public void The_most_loyal_heir_takes_the_seat_with_half_the_name()
+        {
+            Game g = Game.New(Map, 3);
+            g.Takeover();
+            OrgState po = g.PlayerOrg;
+            Person lalo = g.People.Single(p => p.Name == "Lalo Medina");
+            Person tino = g.People.Single(p => p.Name == "Tino Reyes");
+            Assert.That(g.LineOfSuccession(po)[0], Is.EqualTo(lalo));
+            lalo.Loyalty = 0.5;
+            Assert.That(g.LineOfSuccession(po)[0], Is.EqualTo(tino), "the line reads loyalty");
+            po.Renown = 200;
+            Person boss = g.Person(g.PlayerPerson);
+            boss.Alive = false;
+            g.Succeed(po, "Los Cuervos");
+            Assert.That(g.PlayerPerson, Is.EqualTo(tino.Id));
+            Assert.That(tino.Boss, Is.True);
+            Assert.That(po.Renown, Is.EqualTo(100));
+            AssertBooks(g);
+        }
+
+        [Test]
+        public void When_the_line_runs_out_a_man_from_the_hall_steps_up()
+        {
+            // D-83: an ending is never a game over.
+            Game g = Game.New(Map, 3);
+            g.Takeover();
+            OrgState po = g.PlayerOrg;
+            foreach (Person p in g.LineOfSuccession(po))
+                p.Alive = false;
+            g.Person(g.PlayerPerson).Alive = false;
+            g.Succeed(po, "Los Cuervos");
+            Assert.That(g.OrgFallen, Is.False);
+            Assert.That(g.Endings.Any(e => e.StartsWith("The fall", StringComparison.Ordinal)), Is.True);
+            Person heir = g.Person(g.PlayerPerson);
+            Assert.That(heir.Alive && heir.Boss, Is.True);
+            Run(g, 24);
+            AssertBooks(g);
+        }
+}
 }

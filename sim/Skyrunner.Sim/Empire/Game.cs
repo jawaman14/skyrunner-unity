@@ -44,6 +44,9 @@ namespace Skyrunner.Sim.Empire
         public long Seed;
         public double T;
         public Streams Rng;
+
+        /// <summary>The balance numbers (defaults unless a balance run passed others to New).</summary>
+        public Balance Bal = new Balance();
         public readonly Ledger Ledger = new Ledger();
         public readonly Inventory Stock = new Inventory();
 

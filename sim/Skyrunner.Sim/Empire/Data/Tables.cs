@@ -234,7 +234,7 @@ namespace Skyrunner.Sim.Empire
             new SiteDef { Id = "src-finca", Name = "Finca Morales growers", Kind = SiteKind.Source, X = -1400, Y = -2400, Sells = new[] { "grass" }, PriceMul = 1.0 },
             new SiteDef { Id = "src-sierra", Name = "Mesa del Aguila growers", Kind = SiteKind.Source, X = -7000, Y = 7800, Sells = new[] { "grass" }, PriceMul = 0.8 },
             new SiteDef { Id = "src-selva", Name = "La Selva lab", Kind = SiteKind.Source, X = 5600, Y = 8400, Sells = new[] { "grass", "coke" }, PriceMul = 1.15 },
-            new SiteDef { Id = "src-cove", Name = "The Company's contact", Kind = SiteKind.Source, X = 12000, Y = -10700, Coastal = true, Sells = new[] { "coke", "guns" }, PriceMul = 1.0 },
+            new SiteDef { Id = "src-cove", Name = "The cove connection", Kind = SiteKind.Source, X = 12000, Y = -10700, Coastal = true, Sells = new[] { "coke", "guns" }, PriceMul = 1.0 },
             new SiteDef { Id = "src-isla", Name = "Isla Soberana boats", Kind = SiteKind.Source, X = 13500, Y = -14200, Coastal = true, Sells = new[] { "coke" }, PriceMul = 0.75 },
             // Stash houses (brief.json A4, as in map_city.gd STASHES); owners at the start
             new SiteDef { Id = "barn", Name = "The barn", Kind = SiteKind.Stash, X = -700, Y = -3350, Owner = Orgs.Player, Cap = 1500, Upkeep = 60 },
@@ -314,7 +314,8 @@ namespace Skyrunner.Sim.Empire
             new BusinessDef { Id = "b-dragon", Name = "Bar Dragon Rojo", Kind = "bar", Town = "t-chino", Owner = Orgs.Cuervos, Price = 9000 },
             new BusinessDef { Id = "b-palmas", Name = "Bar Las Palmas", Kind = "bar", Town = "t-valle", Owner = "", Price = 9000 },
             new BusinessDef { Id = "b-lavavalle", Name = "Lavanderia Valle", Kind = "laundromat", Town = "t-valle", Owner = "", Price = 5000 },
-            new BusinessDef { Id = "b-cielo", Name = "Hotel Cielo", Kind = "hotel", Town = "t-airport", Owner = "", Price = 90000 },
+            // The id predates the name: the Hotel Cielo is Isla Soberana's casino (D-120), so this front is the Miramar.
+            new BusinessDef { Id = "b-cielo", Name = "Hotel Miramar", Kind = "hotel", Town = "t-airport", Owner = "", Price = 90000 },
             new BusinessDef { Id = "b-faro", Name = "Restaurante El Faro", Kind = "restaurant", Town = "t-este", Owner = "", Price = 20000 },
             new BusinessDef { Id = "b-cantina", Name = "Cantina del Puerto", Kind = "bar", Town = "t-cove", Owner = Orgs.Cuervos, Price = 7000 },
             new BusinessDef { Id = "b-cayo", Name = "Cayo dive shop", Kind = "travel", Town = "t-cayo", Owner = "", Price = 14000 },
@@ -323,7 +324,7 @@ namespace Skyrunner.Sim.Empire
 
     public static class Names
     {
-        // Fictional names for lieutenants and bosses.
+        // Fictional names for lieutenants and bosses. None repeats a named character's surname (D-121).
         public static readonly string[] First =
         {
             "Lalo", "Nico", "Tito", "Rosa", "Beto", "Chucho", "Marisol", "Paco", "Ines", "Raul", "Dolores", "Hector",
@@ -332,8 +333,8 @@ namespace Skyrunner.Sim.Empire
 
         public static readonly string[] Last =
         {
-            "Arce", "Bravo", "Cienfuegos", "Duarte", "Escobedo", "Fuentes", "Galindo", "Herrera", "Ibarra", "Jurado",
-            "Lozano", "Marin", "Navas", "Ochoa", "Pena", "Quiroga", "Rivas", "Salcedo", "Tovar", "Urrutia", "Vega",
+            "Arce", "Bravo", "Cienfuegos", "Duran", "Escobedo", "Fuentes", "Galindo", "Herrera", "Ibanez", "Jurado",
+            "Lozano", "Marin", "Navas", "Olmedo", "Pena", "Quiroga", "Rivas", "Solis", "Toledo", "Urrutia", "Varela",
         };
     }
 }

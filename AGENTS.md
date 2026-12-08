@@ -5,8 +5,9 @@ This is the single rules file; `CLAUDE.md` only imports it. This repository is t
 [jawaman14/skyrunner](https://github.com/jawaman14/skyrunner), is the reference, checked out read-only as the `godot/`
 submodule. Since D-116 (6 December 2026) this is a focused empire game in the manner of Mount & Blade, built fresh in C#
 from the Godot design, its numbers and its map data, not a line-for-line port: [DESIGN.md](DESIGN.md) says what was kept,
-transformed and cut. The older port plan is `godot/docs/UNITY_PORT.md` (superseded in part), and owner decisions about the port, as about the game,
-go into its ledger, `docs/DECISIONS.md`, through a PR there. Its `AGENTS.md` describes the game and the process the owner
+transformed and cut. The older port plan is `godot/docs/UNITY_PORT.md` (superseded in part), and owner decisions go into this repository's ledger,
+[DECISIONS.md](DECISIONS.md), from D-122 on (all work, docs included, lands here since 6 December 2026; D-01 to D-121
+stay in `godot/docs/DECISIONS.md`). The Godot repo's `AGENTS.md` describes the game and the process the owner
 set; where this file differs, this file wins here.
 
 **Working mode: Claude alone** (D-98). Claude Code plans, builds, tests, reviews its own diff and merges its own PRs.
