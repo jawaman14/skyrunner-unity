@@ -31,7 +31,7 @@ dotnet run --project sim/Skyrunner.Play    # play in the terminal (help lists th
 gives the same bytes), then loads it through the sim, checks it and plays 20 days on it. `--seed N --out <dir>` makes
 another island; `--check <dir> --compare godot/data/maps/costa_brava` checks a map folder and compares travel times.
 
-In a clone made without submodules, `git submodule update --init --depth 1` fetches `godot/`.
+In a clone made without submodules, `git submodule update --init --depth 1` fetches `godot/` and `third_party/ink/` (inkle's ink, for the talk scenes).
 
 The Unity project needs the Unity 6 LTS editor with Windows Build Support (IL2CPP), installed through Unity Hub on a
 machine with a GPU. The sim needs neither Unity nor Godot.

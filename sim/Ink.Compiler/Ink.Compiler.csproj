@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    inkle's ink compiler (MIT, THIRD_PARTY.md), from the third_party/ink submodule. Only the tests and tools use it, to
+    compile the .ink stories; the game ships with the runtime alone.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>ink_compiler</AssemblyName>
+    <RootNamespace>Ink</RootNamespace>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);1701;1702;1591;CS0168;CS0219;CS0414;CS0649;CS0162</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../third_party/ink/compiler/**/*.cs" />
+    <ProjectReference Include="../Ink.Runtime/Ink.Runtime.csproj" />
+  </ItemGroup>
+</Project>
