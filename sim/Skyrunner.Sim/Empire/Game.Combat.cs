@@ -343,6 +343,8 @@ namespace Skyrunner.Sim.Empire
             Log(EventKind.Story, l.Name + " was killed by " + by + ".", l.Org == Orgs.Player);
             if (o.BossId == l.Id || l.Id == PlayerPerson)
                 Succeed(o, by);
+            else
+                Grief(l);
         }
 
         /// <summary>
