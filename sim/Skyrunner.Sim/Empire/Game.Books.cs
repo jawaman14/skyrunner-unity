@@ -18,12 +18,20 @@ namespace Skyrunner.Sim.Empire
 
         public double EventDemand(string district, string good)
         {
+            double mul = 1.0;
+            if (good.Length > 0)
+            {
+                // E4a: the customers who waited out a price war are back for a day.
+                Market? m = MarketIn(district);
+                if (m != null && m.BumpGood == good && T < m.BumpUntil)
+                    mul = PentUpDemand;
+            }
             if (EventId.Length == 0 || T >= EventUntil)
-                return 1.0;
+                return mul;
             foreach (var e in Calendar)
                 if (e.id == EventId && (e.district.Length == 0 || e.district == district) && (e.good.Length == 0 || e.good == good))
-                    return e.mul;
-            return 1.0;
+                    return e.mul * mul;
+            return mul;
         }
 
         public bool Crackdown => EventId == "crackdown" && T < EventUntil;
@@ -68,7 +76,7 @@ namespace Skyrunner.Sim.Empire
         {
             foreach (StashState st in Stashes)
             {
-                st.Heat = Math.Max(0, st.Heat - 0.25 * GuardCoolFactor(st));
+                st.Heat = Math.Max(0, st.Heat - Bal.StashHeatDecay * GuardCoolFactor(st));
                 if (st.Owner.Length == 0 || st.Dealers <= 0)
                     continue;
                 Site s = Site(st.Site);
@@ -84,17 +92,19 @@ namespace Skyrunner.Sim.Empire
                     long have = Stock.Get(place, g.Id);
                     if (have <= 0)
                         continue;
-                    double want = st.Dealers * g.DealerPerHour * share * EventDemand(m.District, g.Id) * (0.6 + 0.8 * m.Prosperity);
+                    if (!WarTerms(st.Owner, m.District, g.Id, out double custom, out double cut))
+                        continue; // holding the stock back through a price war
+                    double want = st.Dealers * g.DealerPerHour * share * custom * EventDemand(m.District, g.Id) * (0.6 + 0.8 * m.Prosperity);
                     long lb = Math.Min(have, (long)Gd.Floori(want + Rng.Market.Random()));
                     if (lb <= 0)
                         continue;
-                    long value = Gd.Roundi(StreetPrice(m, g.Id) * 0.9 * lb);
+                    long value = Gd.Roundi(StreetPrice(m, g.Id) * Bal.DealerCut * cut * lb);
                     Stock.Move(place, "outside:street", g.Id, lb);
                     if (value > 0)
                         Ledger.Move(T, "outside:street", place, value, "dealer_sale", st.Owner);
                     m.Supply[g.Id] += lb;
-                    st.Heat = Gd.Clampf(st.Heat + lb * g.HeatPerLb * 1.5 * GuardHeatFactor(st), 0, 100);
-                    AddHeat(st.Owner, lb * g.HeatPerLb * 0.25);
+                    st.Heat = Gd.Clampf(st.Heat + lb * g.HeatPerLb * Bal.StashDealHeat * GuardHeatFactor(st), 0, 100);
+                    AddHeat(st.Owner, lb * g.HeatPerLb * Bal.DealHeat);
                     m.Heat = Gd.Clampf(m.Heat + lb * g.HeatPerLb * 0.2, 0, 100);
                     if (st.Owner == Orgs.Player)
                         Count("dealer_lb", lb);
@@ -106,6 +116,7 @@ namespace Skyrunner.Sim.Empire
                     double target = 0.9 * m.Demand[g.Id] * EventDemand(m.District, g.Id);
                     m.Supply[g.Id] += (target - m.Supply[g.Id]) / 36.0;
                 }
+            TradeHour();
             CheckPrologue();
             if (Phase == Phase.Boss)
                 UpdateGoals();
@@ -175,8 +186,9 @@ namespace Skyrunner.Sim.Empire
 
         private void Daily()
         {
+            ForgetSightings();
             if (!Org(Orgs.Police).Destroyed)
-                Ledger.Move(T, "outside:state", Ledger.Clean(Orgs.Police), 3500, "police_budget", "books");
+                Ledger.Move(T, "outside:state", Ledger.Clean(Orgs.Police), Bal.PoliceBudget, "police_budget", "books");
             foreach (OrgState o in OrgList)
             {
                 if (o.Destroyed)
@@ -197,11 +209,12 @@ namespace Skyrunner.Sim.Empire
                     m.Recruits[2]++;
             }
             foreach (StashState st in Stashes)
-                st.Heat = Math.Max(0, st.Heat - 3 * GuardCoolFactor(st));
+                st.Heat = Math.Max(0, st.Heat - Bal.StashHeatDaily * GuardCoolFactor(st));
             UpdateControl();
             if (DayIndex % 3 == 0)
                 RollForHire();
             RollCalendar();
+            TradeDay();
             foreach (OrgState o in OrgList)
                 if (!o.Destroyed && o.Kind != OrgKind.Player && o.Kind != OrgKind.Law)
                 {
@@ -209,6 +222,7 @@ namespace Skyrunner.Sim.Empire
                     WorksAi(o);
                 }
             LawAi();
+            CaptivesDaily();
             CheckLoans();
             CheckPrologue();
             if (Phase == Phase.Prologue && DayIndex >= 6)
@@ -242,7 +256,7 @@ namespace Skyrunner.Sim.Empire
                 BusinessKind k = BusinessKinds.Get(b.Def.Kind);
                 Market? m = MarketIn(Site(b.Def.Town).District);
                 double pros = m?.Prosperity ?? 0.5;
-                long rev = Gd.Roundi(k.Revenue * (0.5 + pros) * (EventDemand(m?.District ?? "", "") > 1 ? 1.3 : 1.0));
+                long rev = Gd.Roundi(k.Revenue * Bal.FrontRevenue * (0.5 + pros) * (EventDemand(m?.District ?? "", "") > 1 ? 1.3 : 1.0));
                 b.LastRevenue = rev;
                 Ledger.Move(T, "outside:market", Ledger.Clean(org), rev, "business_revenue", "books");
                 Ledger.Move(T, Ledger.Clean(org), "outside:landlords", k.Costs, "rent", "books");
@@ -268,7 +282,7 @@ namespace Skyrunner.Sim.Empire
             long street = Ledger.Balance(Ledger.Dirty(org));
             if (street > 25000)
                 AddHeat(org, 2.0 * (street - 25000) / 10000.0);
-            o.Heat = Math.Max(0, o.Heat - 3);
+            o.Heat = Math.Max(0, o.Heat - Bal.HeatDecay);
             if (org == Orgs.Player)
                 Log(EventKind.Money, "The books at 06:00: wages " + Money(wages) + ", businesses took " + Money(revenue) + ", laundered " + Money(laundered) + ". Bank " + Money(Ledger.Balance(Ledger.Clean(org))) + ", safe " + Money(Ledger.Balance(Ledger.Dirty(org))) + ".", true);
         }
@@ -276,7 +290,7 @@ namespace Skyrunner.Sim.Empire
         private void Unpaid(OrgState o, long shortBy)
         {
             // Men walk off when they aren't paid: street kids first, from the garrison and the parties.
-            LetGo(o, (int)Math.Max(1, shortBy / 60));
+            LetGo(o, (int)Math.Max(1, shortBy / Bal.UnpaidPerMan));
             foreach (Person p in People)
                 if (p.Org == o.Id && p.Alive && !p.Boss)
                     p.Loyalty = Math.Max(0, p.Loyalty - 0.2);

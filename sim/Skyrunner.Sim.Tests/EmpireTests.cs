@@ -137,7 +137,7 @@ namespace Skyrunner.Sim.Tests
         public void A_newer_save_is_refused_with_a_reason()
         {
             Game a = Game.New(Map, 5);
-            string save = a.Save().Replace("\"version\":1", "\"version\":99");
+            string save = a.Save().Replace("\"version\":" + Game.SaveVersion, "\"version\":99");
             Assert.That(Game.Load(Map, save, out string err), Is.Null);
             Assert.That(err, Does.Contain("newer"));
         }
@@ -282,16 +282,48 @@ namespace Skyrunner.Sim.Tests
         [Test]
         public void Sixty_days_leave_both_rivals_standing()
         {
-            // E3's floor: with the AI alone, neither rival is wiped out in two months (districts may change hands) (seed 2).
-            Game g = Game.New(Map, 2);
-            for (int day = 0; day < 60; day++)
-                Run(g, 24);
-            AssertBooks(g);
-            foreach (string org in new[] { Orgs.Cuervos, Orgs.Morettis })
+            // E3b's floor, measured over seeds rather than one: with the AI alone for two months, Los Cuervos are never
+            // wiped out and the Morettis survive in most games (a lost gang war can still finish them; so can lying low too long, E3c).
+            // The books balance throughout.
+            int cuervos = 0, morettis = 0;
+            long[] seeds = { 1, 2, 3, 4, 5, 6 };
+            foreach (long seed in seeds)
             {
-                Assert.That(g.Org(org).Destroyed, Is.False, org);
-                TestContext.Out.WriteLine(org + ": men " + g.MenOf(org).Sum() + ", districts " + g.DistrictsHeld(org) + ", safe " + g.Ledger.Balance(Ledger.Dirty(org)) + ", bank " + g.Ledger.Balance(Ledger.Clean(org)));
-                Assert.That(g.MenOf(org).Sum(), Is.GreaterThan(0), org + " still has men");
+                Game g = Game.New(Map, seed);
+                for (int day = 0; day < 60; day++)
+                    Run(g, 24);
+                AssertBooks(g);
+                foreach (string org in new[] { Orgs.Cuervos, Orgs.Morettis })
+                    TestContext.Out.WriteLine("seed " + seed + " " + org + ": men " + g.MenOf(org).Sum() + ", districts " + g.DistrictsHeld(org) + ", heat " + Gd.Roundi(g.Org(org).Heat));
+                if (!g.Org(Orgs.Cuervos).Destroyed && g.MenOf(Orgs.Cuervos).Sum() > 0) cuervos++;
+                if (!g.Org(Orgs.Morettis).Destroyed && g.MenOf(Orgs.Morettis).Sum() > 0) morettis++;
+            }
+            Assert.That(cuervos, Is.EqualTo(seeds.Length), "Los Cuervos standing at day 60");
+            Assert.That(morettis, Is.GreaterThanOrEqualTo(seeds.Length / 2), "the Morettis standing at day 60 (E3c: a hot outfit can still starve while it lies low)");
+        }
+
+        [Test]
+        public void A_hunt_that_ends_never_lands_a_party_at_a_stale_destination()
+        {
+            // E3b: a chase took the hunter off the road but kept its old destination; when the quarry got away, the next
+            // step "arrived" there without travelling, or crashed when that destination was empty. This balance set (an
+            // Optuna trial) reproduced the crash on seeds 5 and 6.
+            var bal = new Balance
+            {
+                HeatDecay = 1.61, DealHeat = 0.28, StashDealHeat = 2.41, StashHeatDecay = 0.19, RaidStashHeat = 36.5,
+                RaidChanceDiv = 280, Suspicion = 0.153, BribeBase = 385, BribeHeat = 65, BribeShare = 0.0735,
+                PoliceBudget = 3137, DealerCut = 0.8, FrontRevenue = 1.19, UnpaidPerMan = 63.5, LieLowHeat = 29.3,
+                RebuildFloor = 7, RebuildRunway = 7.03, HireRunway = 10.15, DismissDays = 1.94,
+            };
+            foreach (long seed in new long[] { 5, 6 })
+            {
+                Game g = Game.New(Map, seed, bal);
+                g.Takeover();
+                for (int day = 0; day < 60; day++)
+                    Run(g, 24, Game.Choice.Flee);
+                AssertBooks(g);
+                foreach (Party p in g.Parties)
+                    Assert.That(p.State != PartyState.Moving || p.Chasing.Length > 0 || p.Dest.Length > 0, Is.True, p.Id + " moves with nowhere to go");
             }
         }
     }

@@ -41,7 +41,9 @@ namespace Skyrunner.Sim.Empire
             "Lieutenants: muster <person> <kids> [soldiers] [veterans] [cash] | merge <party>",
             "          send <party> supply <from> <to> <good> <lb> [sell] | collect | garrison <place> | patrol <district>",
             "          send <party> raid <place> | move <place> | hunt <party> | stop",
+            "Market:   market (the board, the war, the orders) | orders | war <match|hold|none>",
             "War:      attack <party> | assault (the stash or HQ here) | truce <org>",
+            "Prisoners: captives | ransom <id> | enlist <id> | release <id>",
             "Encounter: fight | flee | bribe | surrender",
             "Saves:    save <name> | load <name>",
             "Goods: grass, coke, guns, groceries. Places and parties by id or the start of their name.",
@@ -76,6 +78,35 @@ namespace Skyrunner.Sim.Empire
             return sb.ToString();
         }
 
+        /// <summary>The prisoners we hold and those of ours held by others, with their price.</summary>
+        private string CaptivesList()
+        {
+            var sb = new StringBuilder();
+            foreach (Captive c in Game.Captives)
+            {
+                if (c.HeldBy != Me && c.From != Me)
+                    continue;
+                string who = c.HeldBy == Me ? "we hold " : Game.Org(c.HeldBy).Name + " hold ";
+                sb.Append(c.Id).Append(": ").Append(who).Append(Game.CaptiveText(c)).Append(", ransom ")
+                    .Append(Game.Money(Game.RansomPrice(c))).Append(", ").Append(Gd.Format("%.0f", (Game.T - c.Since) / Game.Day)).Append(" days\n");
+            }
+            return sb.Length == 0 ? "No prisoners, ours or theirs." : sb.ToString().TrimEnd();
+        }
+
+        /// <summary>A prisoner group by id, or the only one when the id is left out.</summary>
+        private string CaptiveId(string arg)
+        {
+            var mine = Game.Captives.FindAll(c => c.HeldBy == Me || c.From == Me);
+            if (arg.Length == 0)
+            {
+                if (mine.Count == 1)
+                    return mine[0].Id;
+                throw new ArgumentException(mine.Count == 0 ? "there are no prisoners" : "which? (see `captives`)");
+            }
+            Captive? hit = mine.Find(c => c.Id == arg || c.Id == "held-" + arg);
+            return hit != null ? hit.Id : arg;
+        }
+
         private string Dispatch(string cmd, string[] w)
         {
             if (Game.Pending != null && cmd != "fight" && cmd != "flee" && cmd != "bribe" && cmd != "surrender"
@@ -92,6 +123,9 @@ namespace Skyrunner.Sim.Empire
                 case "crew": return Crew();
                 case "empire": case "books": return Empire();
                 case "parties": return PartiesList();
+                case "market": case "board": return MarketBoard();
+                case "orders": return OrdersList();
+                case "war": return Game.AnswerWar(Me, Arg(w, 1).ToLowerInvariant()).ToString();
                 case "goals": return Game.Objective();
                 case "log": return Log(w.Length > 1 ? (int)Num(w[1], 20) : 20);
                 case "go": case "g":
@@ -171,6 +205,10 @@ namespace Skyrunner.Sim.Empire
                 case "attack": return Game.Attack(Me, pid, FindParty(Rest(w, 1)).Id).ToString();
                 case "assault": return Game.Assault(Me, pid).ToString();
                 case "truce": return Game.Truce(Me, pid, OrgId(Arg(w, 1))).ToString();
+                case "captives": case "prisoners": return CaptivesList();
+                case "ransom": return Game.Ransom(Me, CaptiveId(Arg(w, 1))).ToString();
+                case "enlist": return Game.Enlist(Me, CaptiveId(Arg(w, 1))).ToString();
+                case "release": return Game.Release(Me, CaptiveId(Arg(w, 1))).ToString();
                 case "fight": return Answer(Game.Choice.Fight);
                 case "flee": return Answer(Game.Choice.Flee);
                 case "bribe": return Answer(Game.Choice.Bribe);
@@ -340,6 +378,9 @@ namespace Skyrunner.Sim.Empire
                     sb.Append("; for hire: ").Append(Game.Person(m.ForHire).Name);
                 sb.Append('\n');
             }
+            foreach (BuyerOrder o in Game.BuyerOrders)
+                if (o.Town == s.Id)
+                    sb.Append("  ").Append(OrderLine(o)).Append('\n');
             if (s.Def.Sells.Length > 0)
             {
                 sb.Append("  Wholesale $/lb:");
@@ -575,6 +616,73 @@ namespace Skyrunner.Sim.Empire
             if (Game.Endings.Count > 0)
                 sb.Append("\nEndings: ").Append(string.Join("; ", Game.Endings));
             return sb.ToString();
+        }
+
+        /// <summary>The market board: each market's goods against normal, how hungry the street is, the day's trend.</summary>
+        public string MarketBoard()
+        {
+            var sb = new StringBuilder();
+            sb.Append(WarLine()).Append('\n');
+            sb.Append("Market              good    $/lb   vs normal  demand/supply  since 06:00\n");
+            foreach (Game.BoardRow r in Game.Board())
+            {
+                string trend = r.Trend > 1.03 ? "up" : r.Trend < 0.97 ? "down" : "flat";
+                sb.Append(_map.District(r.District).Name.PadRight(20)).Append(r.Good.PadRight(6))
+                    .Append(Gd.Format("%7.2f", r.Price)).Append(Gd.Format("%9.0f%%", r.VsNormal * 100))
+                    .Append(Gd.Format("%13.2f", r.Hunger)).Append("    ").Append(trend).Append('\n');
+            }
+            sb.Append(OrdersList());
+            return sb.ToString();
+        }
+
+        private string WarLine()
+        {
+            PriceWar? w = Game.War;
+            if (w == null)
+                return "No price war on.";
+            string g = Goods.Get(w.Good).Name.ToLowerInvariant();
+            string left = Game.TravelTime(w.Until - Game.T);
+            string what = w.Kind switch
+            {
+                WarKind.Undercut => "Price war: Los Cuervos undercut " + g + " in " + _map.District(w.District).Name,
+                WarKind.Flood => "Cocaine glut in " + _map.District(w.District).Name,
+                _ => "Supply cut: " + g + " short island-wide (wholesale x" + Gd.Format("%.1f", Game.CutWholesale) + ")",
+            };
+            var sb = new StringBuilder(what).Append(", ").Append(left).Append(" left.");
+            if (w.Kind != WarKind.Cut)
+            {
+                w.Answers.TryGetValue(Me, out string? mine);
+                sb.Append(Game.DealersIn(Me, w.District) > 0
+                    ? " Your dealers there: " + (mine ?? "unanswered (a third of the custom lost)") + ". war match | war hold"
+                    : " You have no dealers there.");
+            }
+            return sb.ToString();
+        }
+
+        private string OrderLine(BuyerOrder o)
+        {
+            return (o.Rush ? "RUSH " : "") + "order [" + o.Id + "] at " + Game.Site(o.Town).Name + ": " + o.Buyer + " wants "
+                + (o.Lb - o.Filled) + (o.Filled > 0 ? " more" : "") + " lb of " + o.Good + ", +" + Gd.Format("%.0f", o.Premium * 100)
+                + "% over the street, " + Game.TravelTime(Math.Max(0, o.Due - Game.T)) + " left"
+                + (o.By.Length > 0 && o.By != Me ? " (taken on by " + Orgs.Get(o.By).Name + ")" : "");
+        }
+
+        private string OrdersList()
+        {
+            var sb = new StringBuilder();
+            if (Game.BuyerOrders.Count == 0)
+                sb.Append("No buyers' orders open.\n");
+            foreach (BuyerOrder o in Game.BuyerOrders)
+                sb.Append(OrderLine(o)).Append('\n');
+            if (Game.PastOrders.Count > 0)
+            {
+                sb.Append("Recent:");
+                foreach (BuyerOrder o in Game.PastOrders)
+                    sb.Append(' ').Append(Game.Site(o.Town).Name).Append(' ').Append(o.Good).Append(' ').Append(o.Outcome)
+                        .Append(o.By.Length > 0 ? " (" + Orgs.Get(o.By).Name + ")" : "").Append(';');
+                sb.Append('\n');
+            }
+            return sb.ToString().TrimEnd('\n');
         }
 
         private string PartiesList()
