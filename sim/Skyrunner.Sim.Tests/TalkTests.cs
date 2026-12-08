@@ -217,5 +217,56 @@ namespace Skyrunner.Sim.Tests
             s.Choose(Pick(s, "Carry on"));
             Assert.That(s.Done, Is.True);
         }
+
+        private static Captive Take(Game g, string holder, string from, int men)
+        {
+            var c = new Captive { Id = "held-t" + g.Captives.Count, HeldBy = holder, From = from, Since = g.T };
+            c.Troops[0] = men;
+            g.Captives.Add(c);
+            return c;
+        }
+
+        [Test]
+        public void Prisoners_we_hold_are_sold_back_or_enlisted_through_the_console()
+        {
+            Shell sh = Started(2);
+            Game g = sh.Game;
+            g.Ledger.Move(g.T, "outside:test", Ledger.Dirty(Orgs.Cuervos), 50000, "start", "test");
+            Captive c = Take(g, Orgs.Player, Orgs.Cuervos, 3);
+            long price = g.RansomPrice(c);
+            long safe = g.Ledger.Balance(Ledger.Dirty(Orgs.Player));
+            var s = new Scene(sh, Json.Value, "captives", who: c.Id);
+            Assert.That(s.Text, Does.Contain("Los Cuervos").Or.Contain(g.Org(Orgs.Cuervos).Name));
+            Assert.That(s.Text, Does.Contain(Game.Money(price)));
+            s.Choose(Pick(s, "Take the money"));
+            Assert.That(s.Acts.Last(), Does.StartWith("> ransom " + c.Id + "\nok"));
+            Assert.That(g.Ledger.Balance(Ledger.Dirty(Orgs.Player)), Is.EqualTo(safe + price));
+            Assert.That(s.Done, Is.True);
+
+            Captive d = Take(g, Orgs.Player, Orgs.Morettis, 2);
+            int garrison = g.PlayerOrg.Garrison[0];
+            var e = new Scene(sh, Json.Value, "captives", who: d.Id);
+            e.Choose(Pick(e, "Put the men on our payroll"));
+            Assert.That(g.PlayerOrg.Garrison[0], Is.EqualTo(garrison + 2));
+            Assert.That(e.Done, Is.True, "nobody left to bargain over");
+            EmpireTests.AssertBooks(g);
+        }
+
+        [Test]
+        public void Our_men_held_by_a_rival_are_bought_back_from_the_safe()
+        {
+            Shell sh = Started(2);
+            Game g = sh.Game;
+            Captive c = Take(g, Orgs.Cuervos, Orgs.Player, 2);
+            long price = g.RansomPrice(c);
+            g.Ledger.Move(g.T, "outside:test", Ledger.Dirty(Orgs.Player), price, "start", "test");
+            var s = new Scene(sh, Json.Value, "captives", who: c.Id);
+            Assert.That(s.Text, Does.Contain("A note under the club door").And.Contain(Game.Money(price)));
+            s.Choose(Pick(s, "Pay it from the safe"));
+            Assert.That(s.Acts.Last(), Does.StartWith("> ransom " + c.Id + "\nok"));
+            Assert.That(g.Captives, Has.None.Matches<Captive>(x => x.Id == c.Id));
+            Assert.That(new Scene(sh, Json.Value, "captives", who: c.Id).Text, Does.Contain("nobody to bargain over"));
+            EmpireTests.AssertBooks(g);
+        }
 }
 }

@@ -31,7 +31,7 @@ namespace Skyrunner.Talk
         /// <summary>The answers of the commands the scene ran, in order (for the log and the tests).</summary>
         public List<string> Acts { get; } = new List<string>();
 
-        /// <summary>The person a scene is about (the <c>lieutenant</c> knot), by id; empty for the others.</summary>
+        /// <summary>Who a scene is about, by id: a person (the <c>lieutenant</c> knot) or a group of prisoners (<c>captives</c>).</summary>
         public string Who { get; }
 
         public Scene(Shell shell, string storyJson, string knot, int seed = 0, string who = "")
@@ -122,6 +122,15 @@ namespace Skyrunner.Talk
             string last = g.Endings.Count > 0 ? g.Endings[g.Endings.Count - 1] : "";
             int colon = last.IndexOf(':');
             Set("ending_title", colon > 0 ? last.Substring(0, colon) : last);
+            Captive? cap = Who.Length > 0 ? g.FindCaptive(Who) : null;
+            bool open = cap != null && (cap.HeldBy == Orgs.Player || cap.From == Orgs.Player);
+            Set("cap_id", open ? cap!.Id : "");
+            Set("cap_text", open ? g.CaptiveText(cap!) : "");
+            Set("cap_price", open ? g.RansomPrice(cap!) : 0);
+            Set("cap_from", open ? g.Org(cap!.From).Name : "");
+            Set("cap_holder", open ? g.Org(cap!.HeldBy).Name : "");
+            Set("cap_ours", open && cap!.From == Orgs.Player);
+            Set("cap_men", open ? cap!.Men() : 0);
             int[] men = g.MenOf(Orgs.Player);
             int total = 0;
             foreach (int n in men)
