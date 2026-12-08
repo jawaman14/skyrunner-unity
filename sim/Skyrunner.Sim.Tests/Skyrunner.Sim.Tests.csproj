@@ -16,5 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Skyrunner.Sim\Skyrunner.Sim.csproj" />
     <ProjectReference Include="..\Skyrunner.Lab\Skyrunner.Lab.csproj" />
+    <ProjectReference Include="..\Skyrunner.Talk\Skyrunner.Talk.csproj" />
+    <ProjectReference Include="..\Ink.Compiler\Ink.Compiler.csproj" />
   </ItemGroup>
 </Project>

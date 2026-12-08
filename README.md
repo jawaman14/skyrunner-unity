@@ -26,7 +26,7 @@ dotnet run --project sim/Skyrunner.Play    # play in the terminal (help lists th
 `sim/Skyrunner.Play` takes `--seed N`, `--saves <dir>` and `--script <file|->` (one command per line, echoed with its
 answer: how the tests and playtests drive it).
 
-In a clone made without submodules, `git submodule update --init --depth 1` fetches `godot/`.
+In a clone made without submodules, `git submodule update --init --depth 1` fetches `godot/` and `third_party/ink/` (inkle's ink, for the talk scenes).
 
 The Unity project needs the Unity 6 LTS editor with Windows Build Support (IL2CPP), installed through Unity Hub on a
 machine with a GPU. The sim needs neither Unity nor Godot.

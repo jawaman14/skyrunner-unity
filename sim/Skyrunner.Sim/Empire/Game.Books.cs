@@ -75,6 +75,8 @@ namespace Skyrunner.Sim.Empire
 
         private void Hourly()
         {
+            SupplyHourly();
+            NightsHourly();
             foreach (StashState st in Stashes)
             {
                 st.Heat = Math.Max(0, st.Heat - Bal.StashHeatDecay * GuardCoolFactor(st));
@@ -219,6 +221,7 @@ namespace Skyrunner.Sim.Empire
             if (DayIndex % 3 == 0)
                 RollForHire();
             RollCalendar();
+            SupplyDaily();
             TradeDay();
             foreach (OrgState o in OrgList)
                 if (!o.Destroyed && o.Kind != OrgKind.Player && o.Kind != OrgKind.Law)
@@ -226,9 +229,12 @@ namespace Skyrunner.Sim.Empire
                     OrgAi(o);
                     WorksAi(o);
                     LoyaltyAi(o);
+                    NightsAi(o);
+                    CasinoAi(o);
                 }
             LawAi();
             CaptivesDaily();
+            CasinoDaily();
             CheckLoans();
             CheckPrologue();
             if (Phase == Phase.Prologue && DayIndex >= 6)

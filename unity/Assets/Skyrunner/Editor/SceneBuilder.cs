@@ -52,11 +52,44 @@ namespace Skyrunner.Client.Editor
             hud.runner = runner;
             hud.mapView = map;
             hud.cam = rts;
+            hud.talkStory = EnsureTalkStory();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
             Debug.Log("Skyrunner: scene built at " + ScenePath);
+        }
+
+        public const string TalkInk = "Assets/Skyrunner/Talk/skyrunner.ink";
+        public const string TalkJson = "Assets/Skyrunner/Talk/skyrunner.json";
+
+        /// <summary>
+        /// Compiles the talk story (E4e-3) with the ink package's compiler into skyrunner.json, whatever the package's own
+        /// auto-compile setting, and returns it as a TextAsset for the HUD. Errors go to the console and leave the talk off.
+        /// </summary>
+        public static TextAsset? EnsureTalkStory()
+        {
+            if (!File.Exists(TalkInk))
+            {
+                Debug.LogWarning("Skyrunner: no " + TalkInk + "; the talk scenes are off.");
+                return null;
+            }
+            var errors = new System.Collections.Generic.List<string>();
+            var compiler = new Ink.Compiler(File.ReadAllText(TalkInk), new Ink.Compiler.Options
+            {
+                sourceFilename = TalkInk,
+                errorHandler = (m, t) => { if (t == Ink.ErrorType.Error) errors.Add(m); else Debug.LogWarning("Skyrunner talk: " + m); },
+            });
+            Ink.Runtime.Story? story = compiler.Compile();
+            if (story == null || errors.Count > 0)
+            {
+                foreach (string e in errors)
+                    Debug.LogError("Skyrunner talk: " + e);
+                return null;
+            }
+            File.WriteAllText(TalkJson, story.ToJson());
+            AssetDatabase.ImportAsset(TalkJson);
+            return AssetDatabase.LoadAssetAtPath<TextAsset>(TalkJson);
         }
 
         /// <summary>Creates and assigns a URP asset if URP is installed and none is set.</summary>

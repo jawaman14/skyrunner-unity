@@ -32,3 +32,7 @@ unity/Assets/StreamingAssets.meta
 # the tuner's studies and results (tools/tune/tune.py)
 tools/tune/out/
 __pycache__/
+
+# Written by SceneBuilder from skyrunner.ink (E4e-3)
+unity/Assets/Skyrunner/Talk/skyrunner.json
+unity/Assets/Skyrunner/Talk/skyrunner.json.meta
