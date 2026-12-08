@@ -24,8 +24,6 @@ namespace Skyrunner.Sim.Empire
         public bool Sea;
         /// <summary>The words for a late or lost shipment ("the boats from Isla Soberana").</summary>
         public string Carrier = "";
-        /// <summary>Where a load comes from, as an offset in metres from the source: it travels in a straight line.</summary>
-        public double FromDx, FromDy;
         /// <summary>The men riding with each load, by tier.</summary>
         public int[] Guards = new int[Tiers.Count];
 
@@ -93,14 +91,11 @@ namespace Skyrunner.Sim.Empire
         public static readonly SupplyLane[] Lanes =
         {
             new SupplyLane { Id = "isla-gofast", Name = "Isla Soberana go-fasts", Source = "src-isla", Origin = "outside:connection",
-                Goods = new[] { "coke" }, Lb = new[] { 400L }, EveryDays = 2.3, Sea = true, Carrier = "the boats from Isla Soberana",
-                FromDx = 9000, FromDy = -6000, Guards = new[] { 2, 2, 0 } },
+                Goods = new[] { "coke" }, Lb = new[] { 400L }, EveryDays = 2.3, Sea = true, Carrier = "the boats from Isla Soberana", Guards = new[] { 2, 2, 0 } },
             new SupplyLane { Id = "selva-planes", Name = "Jungle strip planes", Source = "src-selva", Origin = "outside:connection",
-                Goods = new[] { "coke" }, Lb = new[] { 300L }, EveryDays = 3.5, Carrier = "the planes into La Selva",
-                FromDx = 0, FromDy = 25000, Guards = new[] { 1, 2, 0 } },
+                Goods = new[] { "coke" }, Lb = new[] { 300L }, EveryDays = 3.5, Carrier = "the planes into La Selva", Guards = new[] { 1, 2, 0 } },
             new SupplyLane { Id = "cove-drop", Name = "The cove drop", Source = "src-cove", Origin = "outside:north",
-                Goods = new[] { "coke", "guns" }, Lb = new[] { 250L, 250L }, EveryDays = 7, Carrier = "the drop at the cove",
-                FromDx = 6000, FromDy = 22000, Guards = new[] { 2, 3, 1 } },
+                Goods = new[] { "coke", "guns" }, Lb = new[] { 250L, 250L }, EveryDays = 7, Carrier = "the drop at the cove", Guards = new[] { 2, 3, 1 } },
             new SupplyLane { Id = "finca-crop", Name = "Finca Morales fields", Source = "src-finca", Origin = "outside:growers",
                 Goods = new[] { "grass" }, Lb = new[] { 350L }, Carrier = "the Finca Morales growers" },
             new SupplyLane { Id = "sierra-crop", Name = "Mesa del Aguila fields", Source = "src-sierra", Origin = "outside:growers",
@@ -317,7 +312,44 @@ namespace Skyrunner.Sim.Empire
             if (sh.Landed)
                 return (s.X, s.Y);
             double t = sh.Due > sh.Sailed ? Gd.Clampf((T - sh.Sailed) / (sh.Due - sh.Sailed), 0, 1) : 1;
-            return (s.X + l.FromDx * (1 - t), s.Y + l.FromDy * (1 - t));
+            var (dx, dy) = EntryOffset(l.Sea, s);
+            return (s.X + dx * (1 - t), s.Y + dy * (1 - t));
+        }
+
+        /// <summary>How far offshore a load sets out: by sea 12 km, by air 25 km.</summary>
+        public const double SeaEntryKm = 12, AirEntryKm = 25;
+
+        /// <summary>
+        /// Where a load sets out from, as an offset from where it lands: straight out from the island's middle (the mean of
+        /// the sites) through the landing, far enough to be off the land. Worked out from the map, so every map has its
+        /// lanes come in from the sea around it.
+        /// </summary>
+        public (double dx, double dy) EntryOffset(bool sea, Site dest)
+        {
+            double cx = 0, cy = 0;
+            foreach (Site q in Map.Sites)
+            {
+                cx += q.X;
+                cy += q.Y;
+            }
+            cx /= Math.Max(1, Map.Sites.Count);
+            cy /= Math.Max(1, Map.Sites.Count);
+            double ux = dest.X - cx, uy = dest.Y - cy;
+            double len = Math.Sqrt(ux * ux + uy * uy);
+            if (len < 1)
+            {
+                ux = 0;
+                uy = -1;
+            }
+            else
+            {
+                ux /= len;
+                uy /= len;
+            }
+            double d = (sea ? SeaEntryKm : AirEntryKm) * 1000;
+            for (int i = 0; i < 10 && Map.DistrictAt(dest.X + ux * d, dest.Y + uy * d) != null; i++)
+                d += 2000; // still over land: further out
+            return (ux * d, uy * d);
         }
 
         public int GuardMen(Shipment sh)
