@@ -308,5 +308,20 @@ namespace Skyrunner.Sim.Tests
             TestContext.Out.WriteLine("hijacks " + hits + ", by Los Cuervos " + cuervos);
             Assert.That(cuervos, Is.GreaterThan(0), "the aggressive gang hits a load now and then");
         }
+
+        [Test]
+        public void Every_lane_comes_in_from_off_the_island()
+        {
+            Game g = Started(1);
+            foreach (SupplyLane l in Game.Lanes)
+            {
+                if (l.Harvest)
+                    continue;
+                Site s = g.Site(l.Source);
+                var (dx, dy) = g.EntryOffset(l.Sea, s);
+                Assert.That(Map.DistrictAt(s.X + dx, s.Y + dy), Is.Null, l.Id + " sets out over land");
+                Assert.That(System.Math.Sqrt(dx * dx + dy * dy), Is.GreaterThanOrEqualTo((l.Sea ? Game.SeaEntryKm : Game.AirEntryKm) * 1000 - 1));
+            }
+        }
     }
 }
