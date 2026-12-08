@@ -68,5 +68,18 @@ namespace Skyrunner.Sim.Empire
         public double BonusDays = 5;
         /// <summary>Loyalty the others lose when a lieutenant is killed.</summary>
         public double GriefLoyalty = 0.05;
+
+        // Supply v1 (Game.Supply.cs), with SupplyOn. Untuned: the reference bible's numbers.
+        /// <summary>Multiplies every lane's pounds (shipments and harvests).</summary>
+        public double SupplyScale = 1;
+        /// <summary>Days of inflow a source holds when normally stocked; it holds at most <see cref="SupplyCapX"/> that.</summary>
+        public double SupplyNormalDays = 5;
+        public double SupplyCapX = 3;
+        /// <summary>The scarcity multiplier on wholesale, sqrt(normal / stock), is held between these.</summary>
+        public double ScarcityMin = 0.7;
+        public double ScarcityMax = 2.5;
+        /// <summary>Chance a sea or an air load is taken offshore (doubled in a crackdown).</summary>
+        public double SeizeSea = 0.05;
+        public double SeizeAir = 0.03;
     }
 }

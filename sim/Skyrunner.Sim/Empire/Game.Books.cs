@@ -75,6 +75,7 @@ namespace Skyrunner.Sim.Empire
 
         private void Hourly()
         {
+            SupplyHourly();
             NightsHourly();
             foreach (StashState st in Stashes)
             {
@@ -220,6 +221,7 @@ namespace Skyrunner.Sim.Empire
             if (DayIndex % 3 == 0)
                 RollForHire();
             RollCalendar();
+            SupplyDaily();
             TradeDay();
             foreach (OrgState o in OrgList)
                 if (!o.Destroyed && o.Kind != OrgKind.Player && o.Kind != OrgKind.Law)
