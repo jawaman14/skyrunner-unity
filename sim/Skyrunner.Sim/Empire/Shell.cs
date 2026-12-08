@@ -330,6 +330,8 @@ namespace Skyrunner.Sim.Empire
             sb.Append(Game.Clock()).Append("   ").Append(you.Name).Append(Game.Phase == Phase.Prologue ? ", working for Rafa" : ", boss of the crew")
                 .Append("   renown ").Append(Gd.Format("%.0f", o.Renown)).Append(" (").Append(Game.RenownNames[Game.RenownTier(o.Renown)]).Append(")")
                 .Append("   heat ").Append(Gd.Format("%.0f", o.Heat)).Append('\n');
+            if (Game.Phase != Phase.Prologue)
+                sb.Append("  The name: ").Append(Game.InfamyLine(Me)).Append('\n');
             sb.Append("Bank ").Append(Game.Money(Game.Ledger.Balance(Ledger.Clean(Me))))
                 .Append("   safe ").Append(Game.Money(Game.Ledger.Balance(Ledger.Dirty(Me))))
                 .Append("   districts held ").Append(Game.DistrictsHeld(Me)).Append('\n');
