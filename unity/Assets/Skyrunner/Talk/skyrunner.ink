@@ -1,7 +1,8 @@
 // Skyrunner's talk (E4e). Each knot is a scene the game opens: `club` at the player's nightclub or hotel, `casino` at
 // the Hotel Cielo on Isla Soberana, `lieutenant` with one of your lieutenants (the game names who), `rafa`
 // with your uncle during the prologue's errands, `takeover`, which the game opens by itself the night he dies, `ending`, opened when an
-// ending is reached (the game names which), and `captives`, over one group of prisoners (the game names which). The game sets the variables below before every line, and the scene acts only
+// ending is reached (the game names which), `captives`, over one group of prisoners (the game names which), and `week`, Tino on the week's
+// goals and the buyers' orders. The game sets the variables below before every line, and the scene acts only
 // through act(cmd), a console command whose answer comes back as text; ok() says whether it was done. So a scene can
 // never do what the console can't, and every refusal the player hears is the sim's own reason. money(n) writes $1,500.
 // Content is fictional (AGENTS.md). Lines tagged "speaker:" are said by that person.
@@ -36,6 +37,12 @@ VAR prologue_step = 0
 VAR me = ""
 VAR men = 0
 VAR ending_title = ""
+VAR goals = ""
+VAR goals_left = 0
+VAR goals_count = 0
+VAR order_count = 0
+VAR order_text = ""
+VAR war_text = ""
 VAR cap_id = ""
 VAR cap_text = ""
 VAR cap_price = 0
@@ -340,4 +347,38 @@ A note under the club door, in pencil: {cap_holder} have {cap_text} of yours. {m
     -> END
 + [Not yet.]
     Tino folds the note and puts it in the ledger.
+    -> END
+
+// ------------------------------------------------------------------ the week (Tino keeps the book of what the island wants)
+
+=== week ===
+{prologue:
+    Tino is polishing Rafa's car. "Ask your uncle, kid. He gives the orders." # speaker: Tino
+    -> END
+}
+Tino has the week written on the back of a beer mat.
+{goals_count == 0:
+    "Nothing written down this week, boss." # speaker: Tino
+- else:
+    {goals_left == 0: "Everything on the list is done. Rafa never managed that." | "{goals_left} of {goals_count} still to do." } # speaker: Tino
+}
+-> ask
+
+= ask
++ {goals_count > 0} [Read me the list.]
+    {goals}
+    -> ask
++ [Anyone buying?]
+    {order_count == 0:
+        "Nobody's asking. Sell on the street, or wait for a hotel to run dry." # speaker: Tino
+    - else:
+        "{order_text}{order_count > 1: And {order_count - 1} more.}" # speaker: Tino
+        "Whoever gets the first load there has it. The rest of the island can watch." # speaker: Tino
+    }
+    -> ask
++ {war_text != ""} [What's going on with the prices?]
+    "{war_text}" # speaker: Tino
+    -> ask
++ [That's all.]
+    "Boss." # speaker: Tino
     -> END
