@@ -295,10 +295,13 @@ namespace Skyrunner.Sim.Empire
 
         // ---------------------------------------------------------------- trade
 
-        public long WholesaleCents(Site src, string good, Person? buyer)
+        public long WholesaleCents(Site src, string good, Person? buyer) => WholesaleCents(src, good, buyer?.Org ?? "", buyer?.Trade ?? 0);
+
+        /// <summary>The price an outfit pays at a source before its buyer's haggling: its grudge, partner discount and landing fee.</summary>
+        public long WholesaleCents(Site src, string good, string org, int trade = 0)
         {
-            double p = Goods.Get(good).Wholesale * src.Def.PriceMul * CutMul(good) * ScarcityMul(src.Id, good) * GrudgeMul(src.Id, buyer?.Org ?? "") * PartnerMul(src.Id, good, buyer?.Org ?? "") * LandingMul(src.Id, good, buyer?.Org ?? "") * (1 - 0.03 * (buyer?.Trade ?? 0));
-            return Math.Max(1, Gd.Roundi(p * 100)) ; // in cents per lb
+            double p = Goods.Get(good).Wholesale * src.Def.PriceMul * CutMul(good) * ScarcityMul(src.Id, good) * GrudgeMul(src.Id, org) * PartnerMul(src.Id, good, org) * LandingMul(src.Id, good, org) * (1 - 0.03 * trade);
+            return Math.Max(1, Gd.Roundi(p * 100)); // in cents per lb
         }
 
         /// <summary>Buys product at a source (or guns and groceries at the customs house), paid from the party's cash.</summary>

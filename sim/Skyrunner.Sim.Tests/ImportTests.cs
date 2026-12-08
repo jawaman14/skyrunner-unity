@@ -173,5 +173,38 @@ namespace Skyrunner.Sim.Tests
                 EmpireTests.Run(g, 1);
             Assert.That(done(), Is.True, "timed out");
         }
-    }
+    
+        [Test]
+        public void A_rival_importer_starts_a_weekly_load_and_stops_when_broke()
+        {
+            Game g = Started(3);
+            Stand(g, Orgs.Cuervos, Game.ImporterLb);
+            g.Org(Orgs.Cuervos).Renown = 1000;
+            g.Ledger.Move(g.T, "outside:test", Ledger.Dirty(Orgs.Cuervos), 100000, "start", "test");
+            Assert.That(g.TierWith(Orgs.Cuervos, Connection), Is.EqualTo(SupplyTier.Importer));
+            EmpireTests.Run(g, 30);
+            ImportPlan? ip = g.Imports.FirstOrDefault(i => i.Org == Orgs.Cuervos);
+            Assert.That(ip, Is.Not.Null, "the Cuervos import once the Connection ships to them");
+            Assert.That(ip!.Origin, Is.EqualTo(Connection));
+            Assert.That(g.Site(ip.Stash).Def.Coastal, Is.True, "a sea lane lands on the water");
+            Assert.That(ip.Lb, Is.InRange(50, Game.ImportMaxLb));
+            Assert.That(g.Imports.Any(i => i.Org == Orgs.Morettis), Is.False, "no standing, no import");
+            long safe = g.Ledger.Balance(Ledger.Dirty(Orgs.Cuervos));
+            g.Ledger.Move(g.T, Ledger.Dirty(Orgs.Cuervos), "outside:test", safe, "start", "test");
+            EmpireTests.Run(g, 30);
+            Assert.That(g.Imports.Any(i => i.Org == Orgs.Cuervos), Is.False, "a broke safe stops the loads");
+            EmpireTests.AssertBooks(g);
+        }
+
+        [Test]
+        public void The_ai_prices_a_run_with_its_own_grudge()
+        {
+            Game g = Started(2);
+            Site isla = g.Site("src-isla");
+            long before = g.WholesaleCents(isla, "coke", Orgs.Cuervos);
+            g.Counters["grudge:" + Orgs.Cuervos + ":" + Connection] = (long)(g.T + 10 * Game.Day);
+            Assert.That(g.WholesaleCents(isla, "coke", Orgs.Cuervos), Is.GreaterThan(before));
+            Assert.That(g.WholesaleCents(isla, "coke", (Person?)null), Is.EqualTo(before), "an outfit with no grudge pays the list price");
+        }
+}
 }
