@@ -54,6 +54,7 @@ namespace Skyrunner.Sim.Empire
             d["supply_started"] = SupplyStarted;
             d["shipments"] = Snapshot.ToVar(Shipments);
             d["imports"] = Snapshot.ToVar(Imports);
+            d["casino"] = Snapshot.ToVar(Casino);
             var accounts = new GdDict();
             foreach (string a in Ledger.Accounts)
                 accounts[a] = Ledger.Balance(a);
@@ -142,6 +143,8 @@ namespace Skyrunner.Sim.Empire
             }
             if (d.Has("imports")) // saves from before S3 have none
                 g.Imports = Snapshot.From<List<ImportPlan>>(d["imports"]);
+            if (d.Has("casino")) // saves from before E4e-2 hold no stakes
+                g.Casino = Snapshot.From<CasinoState>(d["casino"]);
             foreach (var kv in (GdDict)d["ledger"]!)
                 g.Ledger.Restore((string)kv.Key!, (long)(double)kv.Value!);
             g.Ledger.Serial = (long)(double)d["ledger_serial"]!;
