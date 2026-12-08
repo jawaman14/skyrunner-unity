@@ -203,7 +203,9 @@ namespace Skyrunner.Sim.Empire
                     Stock.MoveAll(from, "outside:spilled");
                     Ledger.MoveUpTo(T, from, Ledger.Dirty(w.Org), Cash(q), "loot", w.Org);
                 }
-                // Stragglers: the law arrests them; a gang takes some in.
+                // Stragglers: the law arrests them; a gang takes a third prisoner (E4b) and some of the rest in.
+                if (!w.Police && !q.Police && winner != null)
+                    TakeCaptives(w.Org, q);
                 int survivors = q.Men();
                 if (!w.Police && winner != null && survivors > 0)
                 {
@@ -263,6 +265,8 @@ namespace Skyrunner.Sim.Empire
                     Kill(l, Org(w.Org).Name);
                     return;
                 }
+                if (!l.Boss && TakeLeader(w.Org, l))
+                    return;
                 l.OutUntil = T + 12 * Hour;
                 if (l.Org == Orgs.Player && l.Id == PlayerPerson)
                     Log(EventKind.Fight, "You wake up at the club, patched up. Twelve hours lost.", true);
@@ -384,6 +388,7 @@ namespace Skyrunner.Sim.Empire
             if (actor == Orgs.Player)
                 Count("fights_won", 1);
             string place = Ledger.Stash(s.Id);
+            string saved = s.Kind == SiteKind.Stash ? SpiritAway(st, owner) : "";
             if (a.Police)
             {
                 long lb = Stock.MoveContraband(place, "outside:evidence");
@@ -403,7 +408,7 @@ namespace Skyrunner.Sim.Empire
                 else
                 {
                     AddHeat(owner, 6);
-                    text += ": " + lb + " lb and " + Money(till) + " seized";
+                    text += ": " + lb + " lb and " + Money(till) + " seized" + saved;
                 }
                 Log(EventKind.Law, "Raid. " + text + ".", owner == Orgs.Player);
                 return Result.Done(text);
@@ -422,7 +427,7 @@ namespace Skyrunner.Sim.Empire
                 st.Owner = actor;
                 st.Dealers = 0;
                 Log(EventKind.Fight, Org(actor).Name + " took " + s.Name + " from " + Org(owner).Name + ".", mine);
-                text += ": the stash is " + (actor == Orgs.Player ? "yours" : Org(actor).Name + "'");
+                text += ": the stash is " + (actor == Orgs.Player ? "yours" : Org(actor).Name + "'") + saved;
             }
             return Result.Done(text);
         }
