@@ -1,0 +1,2 @@
+# tools/tune/tune.py: the balance search over the headless lab (sim/Skyrunner.Lab). Not shipped with the game.
+optuna>=4,<5

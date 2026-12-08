@@ -15,5 +15,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Skyrunner.Sim\Skyrunner.Sim.csproj" />
+    <ProjectReference Include="..\Skyrunner.Lab\Skyrunner.Lab.csproj" />
   </ItemGroup>
 </Project>

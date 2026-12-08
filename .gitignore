@@ -28,3 +28,7 @@ unity/Assets/StreamingAssets.meta
 .idea/
 *.user
 *.suo
+
+# the tuner's studies and results (tools/tune/tune.py)
+tools/tune/out/
+__pycache__/

@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Skyrunner.Sim.Tests", "Skyr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Skyrunner.Play", "Skyrunner.Play\Skyrunner.Play.csproj", "{3BD74EFA-7F57-4906-BDFA-514483CEF3C7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Skyrunner.Lab", "Skyrunner.Lab\Skyrunner.Lab.csproj", "{225B5A27-1273-45EC-9F29-CF046A8B426B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -55,6 +57,18 @@ Global
 		{3BD74EFA-7F57-4906-BDFA-514483CEF3C7}.Release|x64.Build.0 = Release|Any CPU
 		{3BD74EFA-7F57-4906-BDFA-514483CEF3C7}.Release|x86.ActiveCfg = Release|Any CPU
 		{3BD74EFA-7F57-4906-BDFA-514483CEF3C7}.Release|x86.Build.0 = Release|Any CPU
+		{225B5A27-1273-45EC-9F29-CF046A8B426B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{225B5A27-1273-45EC-9F29-CF046A8B426B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{225B5A27-1273-45EC-9F29-CF046A8B426B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{225B5A27-1273-45EC-9F29-CF046A8B426B}.Debug|x64.Build.0 = Debug|Any CPU
+		{225B5A27-1273-45EC-9F29-CF046A8B426B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{225B5A27-1273-45EC-9F29-CF046A8B426B}.Debug|x86.Build.0 = Debug|Any CPU
+		{225B5A27-1273-45EC-9F29-CF046A8B426B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{225B5A27-1273-45EC-9F29-CF046A8B426B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{225B5A27-1273-45EC-9F29-CF046A8B426B}.Release|x64.ActiveCfg = Release|Any CPU
+		{225B5A27-1273-45EC-9F29-CF046A8B426B}.Release|x64.Build.0 = Release|Any CPU
+		{225B5A27-1273-45EC-9F29-CF046A8B426B}.Release|x86.ActiveCfg = Release|Any CPU
+		{225B5A27-1273-45EC-9F29-CF046A8B426B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -35,6 +35,16 @@ jobs:
           global-json-file: global.json
       - name: Build and test
         run: dotnet test sim/Skyrunner.Sim.sln --configuration Release
+      - name: Balance lab soak (seeds 1-4, 30 days)
+        # The headless game end to end (sim/Skyrunner.Lab): fails when a campaign throws or the books break. The report
+        # goes to the job summary, so every commit shows how the island plays.
+        run: |
+          rc=0
+          dotnet run --project sim/Skyrunner.Lab --configuration Release --no-build -- run --seeds 1-4 --days 30 \
+            --targets tools/tune/targets_e3.json > lab.txt || rc=$?
+          cat lab.txt
+          { echo '### Balance lab: seeds 1-4, 30 days, the player at home'; echo '```'; cat lab.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
 
   unity-compile:
     # The Unity project's scripts and the sim package, compiled against the Unity 6000.3.30f1 editor's own assemblies
