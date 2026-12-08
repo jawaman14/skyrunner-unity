@@ -55,8 +55,8 @@ namespace Skyrunner.Sim.Tests
             if (g.Main?.At == "src-cove") // the road can be shut by a fight the boss loses; the rest of the script runs either way
             {
                 Assert.That(Do(sh, "look", t), Does.Contain("lb on hand"), Log());
-                if (g.Cash(g.Main!) < 500)
-                    Do(sh, "borrow", t); // robbed on the road: the shark's money buys the sample
+                if (g.Cash(g.Main!) < 500) // robbed on the road (the shark lends only at the Morettis' estate): the test stakes the sample
+                    g.Ledger.Move(g.T, "outside:test", Ledger.Party(g.Main!.Id), 1000, "start", "test");
                 Assert.That(Do(sh, "buy coke 20", t), Does.StartWith("ok"), Log());
                 Assert.That(Do(sh, "standing", t), Does.Contain("The people up north: buyer, 20 lb bought"), Log());
                 Assert.That(Do(sh, "hijack load-0", t), Does.Contain("which load"), Log());

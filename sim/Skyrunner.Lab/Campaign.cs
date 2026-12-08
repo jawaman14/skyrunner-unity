@@ -187,6 +187,9 @@ namespace Skyrunner.Lab
             m["raids.law.per_week"] = (p.LawRaidsStash + p.LawRaidsHq) / weeks;
             m["raids.gang"] = p.GangRaids;
             m["raids.gang.per_week"] = p.GangRaids / weeks;
+            m["supply.scarce.share"] = p.ShelfHours > 0 ? p.ScarceShelfHours / (double)p.ShelfHours : 0;
+            m["supply.mul.mean"] = p.ShelfHours > 0 ? p.ScarcitySum / p.ShelfHours : 1;
+            m["loyalty.rivals.low.share"] = p.Hours > 0 ? p.RivalLoyaltyLowHours / (double)p.Hours : 0;
             m["events.fight.per_week"] = p.FightEvents / weeks;
             m["events.law.per_week"] = p.LawEvents / weeks;
             foreach (string id in p.OrgIds)
