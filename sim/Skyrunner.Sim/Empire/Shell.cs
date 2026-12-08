@@ -534,6 +534,12 @@ namespace Skyrunner.Sim.Empire
             }
             foreach (Site s in _map.Sites)
                 Put(s.X, s.Y, SiteChar(s));
+            // Loads on their way in (supply on): * at sea or in the air, under the parties, which may be chasing them.
+            foreach (Shipment sh in Game.Shipments)
+            {
+                var (x, y) = Game.ShipmentPos(sh);
+                Put(x, y, '*');
+            }
             foreach (Party q in Game.Parties)
                 if (q.Id != Game.PlayerParty)
                     Put(q.X, q.Y, q.Police ? 'P' : q.Org == Me ? 'L' : 'R');
@@ -547,7 +553,7 @@ namespace Skyrunner.Sim.Empire
                     sb.Append(grid[r, c]);
                 sb.Append('\n');
             }
-            sb.Append("@ you  L your lieutenants  R rivals  P police  H HQ  T town  + strip  $ source  s stash  C customs  M marina\n");
+            sb.Append("@ you  L your lieutenants  R rivals  P police  H HQ  T town  + strip  $ source  s stash  C customs  M marina" + (Game.Shipments.Count > 0 ? "  * a load coming in" : "") + "\n");
             var legend = new List<string>();
             foreach (District d in _map.Districts)
             {
