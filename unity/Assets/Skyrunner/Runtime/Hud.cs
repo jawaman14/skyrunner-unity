@@ -31,7 +31,7 @@ namespace Skyrunner.Client
             g.Captives.Find(c => (c.HeldBy == Orgs.Player || c.From == Orgs.Player) && !_captivesSeen.Contains(c.Id));
         private Vector2 _talkScroll;
 
-        private enum Panel { None, Crew, Empire, Market, Orders, Log, Console, Menu, Help }
+        private enum Panel { None, Crew, Empire, Market, Orders, Supply, Log, Console, Menu, Help }
 
         private Panel _panel = Panel.None;
         private string _toast = "";
@@ -181,7 +181,7 @@ namespace Skyrunner.Client
                     runner.speedIndex = i;
             }
             GUILayout.Space(12);
-            foreach (Panel p in new[] { Panel.Crew, Panel.Empire, Panel.Market, Panel.Orders, Panel.Log, Panel.Console, Panel.Menu, Panel.Help })
+            foreach (Panel p in new[] { Panel.Crew, Panel.Empire, Panel.Market, Panel.Orders, Panel.Supply, Panel.Log, Panel.Console, Panel.Menu, Panel.Help })
                 if (GUILayout.Toggle(_panel == p, p.ToString(), GUI.skin.button, GUILayout.Width(70)) != (_panel == p))
                     _panel = _panel == p ? Panel.None : p;
             if (GUILayout.Button("Find me", GUILayout.Width(70)) && cam != null && g.Main != null)
@@ -287,6 +287,7 @@ namespace Skyrunner.Client
             foreach (BusinessState b in g.Businesses)
                 if (b.Def.Town == s.Id && b.Owner.Length == 0 && GUILayout.Button("Buy front: " + b.Def.Name + " (" + Game.Money(b.Def.Price) + ")"))
                     Act("front " + b.Def.Id);
+            SupplyButtons(g, p, s, myStash);
             // E4e: nights at our clubs and hotels in this town, and the Hotel Cielo's stake and cage.
             foreach (BusinessState b in g.Businesses)
             {
@@ -317,6 +318,54 @@ namespace Skyrunner.Client
                 if (q != p && q.At == s.Id && q.Org == Orgs.Player && GUILayout.Button("Merge " + q.Name))
                     Act("merge " + q.Id);
             GUILayout.EndScrollView();
+        }
+
+        /// <summary>Hijack a load in reach (supply S2), and start an import to this stash where the player ships (S3).</summary>
+        private void SupplyButtons(Game g, Party p, Site s, bool myStash)
+        {
+            if (!g.SupplyOn)
+                return;
+            foreach (Shipment sh in g.Shipments)
+            {
+                if (sh.For == Orgs.Player)
+                    continue;
+                var (x, y) = g.ShipmentPos(sh);
+                if (WorldMap.Dist(p.X, p.Y, x, y) <= Game.HijackRange
+                    && GUILayout.Button("Hijack " + sh.Id + (sh.Landed ? " (unloading)" : " (at sea)")))
+                    Act("hijack " + sh.Id);
+            }
+            if (!myStash)
+                return;
+            foreach (var o in Game.Origins)
+            {
+                if (o.Template.Length == 0 || g.TierWith(Orgs.Player, o.Account) < SupplyTier.Importer)
+                    continue;
+                SupplyLane? lane = Game.Lane(o.Template);
+                if (lane == null || (lane.Sea && !s.Def.Coastal))
+                    continue;
+                GUILayout.BeginHorizontal();
+                GUILayout.Label("Import from " + o.Name, _small, GUILayout.Width(170));
+                foreach (string good in lane.Goods)
+                    if (GUILayout.Button(good)) Act("import " + o.Key + " " + s.Id + " " + good + " " + _amount);
+                GUILayout.EndHorizontal();
+            }
+        }
+
+        /// <summary>The supply panel: loads on their way in, standing with each origin, and the player's imports.</summary>
+        private void SupplyPanel(Game g)
+        {
+            _panelScroll = GUILayout.BeginScrollView(_panelScroll);
+            GUILayout.Label(g.SupplyOn ? Sh!.Do("standing") + "\n\n" + Sh!.Do("shipments")
+                : "The sources sell from bottomless stock: there are no loads to follow or hijack.", _small);
+            GUILayout.EndScrollView();
+            foreach (ImportPlan i in g.Imports)
+                if (i.Org == Orgs.Player)
+                {
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(i.Lb + " lb " + i.Good + " a week from " + Game.OriginName(i.Origin) + " to " + g.Site(i.Stash).Name, _small);
+                    if (GUILayout.Button("Stop", GUILayout.Width(60))) Act("import stop " + i.Origin.Substring(i.Origin.IndexOf(':') + 1));
+                    GUILayout.EndHorizontal();
+                }
         }
 
         private void Feed()
@@ -410,6 +459,14 @@ namespace Skyrunner.Client
                         GUI.Label(new Rect(sp.x - 100, Screen.height - sp.y - 44, 200, 20), order, Centered());
                     }
             }
+            if (near)
+                foreach (Shipment sh in g.Shipments)
+                {
+                    var (x, y) = g.ShipmentPos(sh);
+                    Vector3 lp = c.WorldToScreenPoint(MapView.ToWorld(x, y, 2.4f));
+                    if (lp.z > 0)
+                        GUI.Label(new Rect(lp.x - 80, Screen.height - lp.y - 18, 160, 20), "<color=#f2d873>load " + sh.Id + (sh.Lb > 0 ? ", " + sh.Lb + " lb " + sh.Good : "") + "</color>", Centered());
+                }
             Party? me = g.Main;
             foreach (Party q in g.Parties)
             {
@@ -617,6 +674,9 @@ namespace Skyrunner.Client
                 case Panel.Orders:
                     OrdersPanel(g);
                     break;
+                case Panel.Supply:
+                    SupplyPanel(g);
+                    break;
                 case Panel.Log:
                     _panelScroll = GUILayout.BeginScrollView(_panelScroll);
                     GUILayout.Label(Sh!.Do("log 60"), _small);
@@ -727,6 +787,9 @@ namespace Skyrunner.Client
             "above the safe's float. Hold districts with stashes, dealers and men, and they pay tribute weekly.\n\n" +
             "Lieutenants: muster them with men in the Orders panel, then select a source and a stash on the map (Supply from, " +
             "Supply to) and send them on a supply run, or to garrison, raid or patrol.\n\n" +
+            "Loads (when supply is on): the gold hulls and spheres on the map are loads on their way in. Get a boat within 1.5 km " +
+            "at sea, or stand at the source while one unloads, to hijack it. Buy enough from an origin and it will ship to your " +
+            "stash: the Supply panel shows your standing and your imports.\n\n" +
             "Every command of the console client works in the Console panel (help lists them).";
     }
 }
