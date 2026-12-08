@@ -381,6 +381,7 @@ namespace Skyrunner.Sim.Empire
             if (actor == Orgs.Player)
                 Count("fights_won", 1);
             Count("supply_hijacked", 1);
+            Count("supply_hijacked:" + actor, 1);
             var took = new List<string>();
             for (int g = 0; g < l.Goods.Length; g++)
             {
@@ -399,6 +400,74 @@ namespace Skyrunner.Sim.Empire
                 + (took.Count > 0 ? "took " + string.Join(" and ", took) : "no room to take anything") + "; " + Site(l.Source).Def.Name + " will be short.";
             Log(EventKind.Fight, text, true);
             return Result.Done(text);
+        }
+
+        // ---------------------------------------------------------------- crews sent to hit a load
+
+        /// <summary>The daily chance, times the outfit's aggression, that a gang's street crew goes after a load.</summary>
+        public const double AiHijackAppetite = 0.3;
+        /// <summary>A crew goes only when it outguns the riders by this much.</summary>
+        public const double AiHijackEdge = 1.4;
+
+        /// <summary>
+        /// A standing order to hit a load: go to its source, wait for it to land, hit it while it unloads, then take
+        /// what was taken home. If the load is gone (in, seized, or hit by someone else) the crew goes home.
+        /// </summary>
+        private void HijackLeg(Party p)
+        {
+            Order o = p.Order;
+            Shipment? sh = FindShipment(o.From);
+            if (sh == null)
+            {
+                p.Order = new Order { Kind = OrderKind.Move, Target = Org(p.Org).Hq };
+                return;
+            }
+            if (p.At != o.Target)
+            {
+                Go(p, o.Target);
+                return;
+            }
+            if (!sh.Landed)
+                return; // waiting at the strip or the beach
+            Result r = Hijack(p.Org, p.Id, sh.Id);
+            if (!r.Ok)
+                o.Blocked = r.Reason;
+            if (Parties.Contains(p))
+                p.Order = new Order { Kind = OrderKind.Move, Target = Org(p.Org).Hq };
+        }
+
+        /// <summary>
+        /// A gang's street crew on patrol may go after a load coming into a source it can drive to, when it clearly
+        /// outguns the riders and the load lands within a day. Drawn on the supply stream, once a day.
+        /// </summary>
+        private void HijackAi(OrgState o, Party crew)
+        {
+            if (!SupplyOn || crew.Order.Kind != OrderKind.Patrol || PartyWithOrder(o.Id, OrderKind.Hijack) != null)
+                return;
+            if (Rng.Supply.Random() >= Orgs.Get(o.Id).Aggression * AiHijackAppetite)
+                return;
+            Shipment? best = null;
+            double soonest = double.PositiveInfinity;
+            foreach (Shipment sh in Shipments)
+            {
+                SupplyLane l = Lane(sh.Lane)!;
+                Site s = Site(l.Source);
+                if (sh.Landed || sh.Due - T > Day || sh.Due - T < 3 * Hour)
+                    continue;
+                if (crew.TravelMode == Mode.Land && !Map.IsMainland(s.X, s.Y))
+                    continue;
+                if (Strength(crew) < AiHijackEdge * Strength(sh.Guards, null, false))
+                    continue;
+                if (sh.Due < soonest)
+                {
+                    soonest = sh.Due;
+                    best = sh;
+                }
+            }
+            if (best == null)
+                return;
+            if (SetOrder(o.Id, crew.Id, new Order { Kind = OrderKind.Hijack, From = best.Id }).Ok)
+                Note(o, "hijack", Lane(best.Lane)!.Name.ToLowerInvariant() + " comes in at " + Site(Lane(best.Lane)!.Source).Def.Name + " and the crew outguns its riders");
         }
 
         /// <summary>A line for the status: each tracked source's stock against normal.</summary>

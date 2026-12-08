@@ -40,7 +40,7 @@ namespace Skyrunner.Sim.Empire
             "          build <vault|guard> [stash] (works at a stash house, from the safe)",
             "Lieutenants: muster <person> <kids> [soldiers] [veterans] [cash] | merge <party>",
             "          send <party> supply <from> <to> <good> <lb> [sell] | collect | garrison <place> | patrol <district>",
-            "          send <party> raid <place> | move <place> | hunt <party> | stop",
+            "          send <party> raid <place> | move <place> | hunt <party> | hijack <load> | stop",
             "Market:   market (the board, the war, the orders) | orders | war <match|hold|none>",
             "War:      attack <party> | assault (the stash or HQ here) | truce <org>",
             "Supply:   shipments (loads on their way in) | hijack <load> (at sea by boat, or unloading at the source)",
@@ -302,8 +302,9 @@ namespace Skyrunner.Sim.Empire
                 case "raid": o.Kind = OrderKind.Raid; o.Target = FindSite(Rest(w, 3)).Id; break;
                 case "move": o.Kind = OrderKind.Move; o.Target = FindSite(Rest(w, 3)).Id; break;
                 case "hunt": o.Kind = OrderKind.Hunt; o.Target = FindParty(Rest(w, 3)).Id; break;
+                case "hijack": o.Kind = OrderKind.Hijack; o.From = Arg(w, 3); break;
                 case "stop": o.Kind = OrderKind.None; break;
-                default: return "refused: orders are supply, collect, garrison, patrol, raid, move, hunt or stop";
+                default: return "refused: orders are supply, collect, garrison, patrol, raid, move, hunt, hijack or stop";
             }
             return Game.SetOrder(Me, p.Id, o).ToString();
         }

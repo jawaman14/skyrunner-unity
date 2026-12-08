@@ -923,6 +923,14 @@ namespace Skyrunner.Sim.Empire
                     if (FindParty(order.Target) == null)
                         return Result.No("no such party");
                     break;
+                case OrderKind.Hijack:
+                {
+                    Shipment? sh = FindShipment(order.From);
+                    if (sh == null)
+                        return Result.No("hit which load? (shipments lists them)");
+                    order.Target = Lane(sh.Lane)!.Source; // the crew waits there and hits it as it unloads
+                    break;
+                }
             }
             order.Blocked = "";
             order.Leg = 0;

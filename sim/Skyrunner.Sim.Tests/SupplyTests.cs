@@ -129,19 +129,19 @@ namespace Skyrunner.Sim.Tests
         [Test]
         public void The_law_takes_some_loads_offshore()
         {
-            int seized = 0, landed = 0;
-            bool told = false;
-            for (int seed = 1; seed <= 2; seed++)
-            {
-                Game g = Started(seed);
-                EmpireTests.Run(g, 30 * 24);
-                seized += (int)g.Counter("supply_seized");
-                landed += (int)g.Counter("supply_landed");
-                told |= g.Events.Any(e => e.Text.Contains("taken offshore"));
-            }
-            Assert.That(seized, Is.GreaterThan(0));
-            Assert.That(landed, Is.GreaterThan(10 * seized));
-            Assert.That(told, Is.True);
+            // Every load taken: the shelves of the shipping lanes only empty, and the news says why.
+            Game g = Game.New(Map, 2, new Balance { SeizeSea = 1, SeizeAir = 1 });
+            g.SupplyOn = true;
+            g.Takeover();
+            g.StartSupply();
+            long isla = g.Stock.Get(Game.SourcePlace("src-isla"), "coke");
+            EmpireTests.Run(g, 8 * 24);
+            Assert.That(g.Counter("supply_seized"), Is.GreaterThanOrEqualTo(3));
+            Assert.That(g.Counter("supply_landed"), Is.Zero);
+            Assert.That(g.Stock.Get(Game.SourcePlace("src-isla"), "coke"), Is.LessThanOrEqualTo(isla));
+            Assert.That(g.Events.Any(e => e.Text.Contains("taken offshore")), Is.True);
+            Assert.That(g.Shipments.Count, Is.EqualTo(3), "the next load of each lane is on its way");
+            EmpireTests.AssertBooks(g);
         }
 
         [Test]
@@ -265,6 +265,48 @@ namespace Skyrunner.Sim.Tests
             Assert.That(g.Shipments, Does.Contain(sh));
             Assert.That(g.Carrying(p, "coke"), Is.Zero);
             EmpireTests.AssertBooks(g);
+        }
+
+        // ---------------------------------------------------------------- crews sent to hit a load
+
+        [Test]
+        public void A_lieutenant_sent_to_hit_a_load_waits_hits_it_and_brings_it_home()
+        {
+            Game g = Started(4);
+            Shipment sh = NextLoad(g, "selva-planes");
+            OrgState me = g.PlayerOrg;
+            Person lt = g.People.First(p => p.Org == Orgs.Player && p.Alive && !p.Boss && p.Id != g.PlayerPerson && (p.Party.Length == 0 || p.Party == "hq"));
+            me.Garrison[1] += 6;
+            me.Garrison[2] += 2;
+            Assert.That(g.Muster(Orgs.Player, me.Hq, lt.Id, new[] { 0, 6, 2 }, System.Array.Empty<string>(), 0, out string pid).Ok, Is.True);
+            Result r = g.SetOrder(Orgs.Player, pid, new Order { Kind = OrderKind.Hijack, From = sh.Id });
+            Assert.That(r.Ok, Is.True, r.Reason);
+            Assert.That(g.FindParty(pid)!.Order.Target, Is.EqualTo("src-selva"));
+            Assert.That(g.SetOrder(Orgs.Player, pid, new Order { Kind = OrderKind.Hijack, From = "load-0" }).Reason, Does.Contain("which load"));
+            g.SetOrder(Orgs.Player, pid, new Order { Kind = OrderKind.Hijack, From = sh.Id });
+            RunUntil(g, () => g.Counter("supply_hijacked") > 0 || !g.Shipments.Contains(sh), 24 * 12);
+            Assert.That(g.Counter("supply_hijacked:" + Orgs.Player), Is.EqualTo(1), "the crew was there when it landed and hit it");
+            Party? p = g.FindParty(pid);
+            Assert.That(p, Is.Not.Null);
+            Assert.That(g.Carrying(p!, "coke"), Is.GreaterThan(0));
+            Assert.That(p!.Order.Kind == OrderKind.Move && p.Order.Target == me.Hq || p.Order.Kind == OrderKind.None, Is.True, "then it heads home");
+            EmpireTests.AssertBooks(g);
+        }
+
+        [Test]
+        public void Gangs_go_after_loads_and_the_books_still_balance()
+        {
+            long hits = 0, cuervos = 0;
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                Game g = Started(seed);
+                EmpireTests.Run(g, 40 * 24);
+                hits += g.Counter("supply_hijacked");
+                cuervos += g.Counter("supply_hijacked:" + Orgs.Cuervos);
+                EmpireTests.AssertBooks(g);
+            }
+            TestContext.Out.WriteLine("hijacks " + hits + ", by Los Cuervos " + cuervos);
+            Assert.That(cuervos, Is.GreaterThan(0), "the aggressive gang hits a load now and then");
         }
     }
 }
