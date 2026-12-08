@@ -1,0 +1,91 @@
+{
+  "name": "e3c",
+  "about": "E3c: the E3b knobs plus StashHeatDaily and WageScale; DealerCut capped at 1 (a share of the street price), FrontRevenue and HireRunway widened because E3b's optimum sat on their edges.",
+  "knobs": {
+    "HeatDecay": {
+      "low": 1,
+      "high": 6
+    },
+    "DealHeat": {
+      "low": 0.1,
+      "high": 0.5
+    },
+    "StashDealHeat": {
+      "low": 0.5,
+      "high": 3
+    },
+    "StashHeatDecay": {
+      "low": 0.02,
+      "high": 0.6
+    },
+    "RaidStashHeat": {
+      "low": 20,
+      "high": 50
+    },
+    "RaidChanceDiv": {
+      "low": 60,
+      "high": 400,
+      "log": true
+    },
+    "Suspicion": {
+      "low": 0.1,
+      "high": 0.5
+    },
+    "BribeBase": {
+      "low": 150,
+      "high": 600
+    },
+    "BribeHeat": {
+      "low": 20,
+      "high": 80
+    },
+    "BribeShare": {
+      "low": 0.02,
+      "high": 0.1
+    },
+    "PoliceBudget": {
+      "low": 2000,
+      "high": 6000
+    },
+    "DealerCut": {
+      "low": 0.7,
+      "high": 1.0
+    },
+    "FrontRevenue": {
+      "low": 0.8,
+      "high": 3.0
+    },
+    "UnpaidPerMan": {
+      "low": 30,
+      "high": 120
+    },
+    "LieLowHeat": {
+      "low": 20,
+      "high": 60
+    },
+    "RebuildFloor": {
+      "low": 4,
+      "high": 12
+    },
+    "RebuildRunway": {
+      "low": 3,
+      "high": 10
+    },
+    "HireRunway": {
+      "low": 4,
+      "high": 20
+    },
+    "DismissDays": {
+      "low": 1,
+      "high": 4
+    },
+    "WageScale": {
+      "low": 0.4,
+      "high": 1.2
+    },
+    "StashHeatDaily": {
+      "low": 0,
+      "high": 4
+    }
+  }
+}

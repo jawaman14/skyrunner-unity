@@ -297,7 +297,7 @@ namespace Skyrunner.Sim.Empire
 
         public long WholesaleCents(Site src, string good, Person? buyer)
         {
-            double p = Goods.Get(good).Wholesale * src.Def.PriceMul * (1 - 0.03 * (buyer?.Trade ?? 0));
+            double p = Goods.Get(good).Wholesale * src.Def.PriceMul * CutMul(good) * (1 - 0.03 * (buyer?.Trade ?? 0));
             return Math.Max(1, Gd.Roundi(p * 100)) ; // in cents per lb
         }
 
@@ -388,13 +388,15 @@ namespace Skyrunner.Sim.Empire
                     ChangeRelation(actor, m.Holder, -Math.Min(10, 1 + lb / 100.0));
             }
             AddRenown(actor, value / 2500.0);
+            long premium = FillOrders(actor, p, good, lb, value);
+            string extra = premium > 0 ? ", and " + Money(premium) + " on the order" : "";
             if (actor == Orgs.Player)
             {
                 Count("sold_lb", lb);
                 Count("sold_lb_" + m.District, lb);
-                Log(EventKind.Money, "Sold " + lb + " lb of " + gd.Name.ToLowerInvariant() + " in " + Map.District(m.District).Name + " for " + Money(value) + ".", true);
+                Log(EventKind.Money, "Sold " + lb + " lb of " + gd.Name.ToLowerInvariant() + " in " + Map.District(m.District).Name + " for " + Money(value) + extra + ".", true);
             }
-            return Result.Done("sold " + lb + " lb for " + Money(value));
+            return Result.Done("sold " + lb + " lb for " + Money(value) + extra);
         }
 
         /// <summary>Puts goods from the party into one of the organisation's stashes (or its headquarters).</summary>

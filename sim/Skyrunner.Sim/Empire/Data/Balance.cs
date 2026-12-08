@@ -1,0 +1,58 @@
+namespace Skyrunner.Sim.Empire
+{
+    /// <summary>
+    /// The sim's balance numbers that E3 tunes, in one table. The defaults are the game: E3b set them with an Optuna
+    /// search (ROADMAP E3) over 60-day AI-only games, checked on held-out seeds. A balance run can hand
+    /// <see cref="Game.New(WorldMap, long, Balance)"/> other values to measure them; those are not saved, and a loaded
+    /// game plays with the defaults. Change a default only with a soak report in the PR (ROADMAP E3).
+    /// </summary>
+    public sealed class Balance
+    {
+        // Heat
+        /// <summary>An outfit's heat lost each morning.</summary>
+        public double HeatDecay = 5.65;
+        /// <summary>Outfit heat per lb of a good's heat that its dealers sell.</summary>
+        public double DealHeat = 0.35;
+        /// <summary>Stash heat per lb of a good's heat sold there.</summary>
+        public double StashDealHeat = 2.83;
+        /// <summary>Stash heat lost each morning, on top of <see cref="StashHeatDecay"/> each hour.</summary>
+        public double StashHeatDaily = 3.3;
+        /// <summary>Stash heat lost each hour.</summary>
+        public double StashHeatDecay = 0.34;
+
+        // The law
+        /// <summary>The stash heat at which the law knows the address and may raid.</summary>
+        public double RaidStashHeat = 38;
+        /// <summary>Raid chance per day: (stash heat - 20) / this.</summary>
+        public double RaidChanceDiv = 297;
+        /// <summary>The chance a patrol pulls over a party it sees, before heat, crew size and night.</summary>
+        public double Suspicion = 0.33;
+        /// <summary>A bribe: this, plus heat times <see cref="BribeHeat"/>, plus a share of the street value carried.</summary>
+        public double BribeBase = 207;
+        public double BribeHeat = 61;
+        public double BribeShare = 0.033;
+        /// <summary>The law's budget each morning.</summary>
+        public long PoliceBudget = 3784;
+
+        // Money
+        /// <summary>What dealers get of the street price.</summary>
+        public double DealerCut = 0.94;
+        /// <summary>Scales every man's and dealer's daily wage (the tiers in Tables.cs, $40 a dealer).</summary>
+        public double WageScale = 0.61;
+        /// <summary>A front's revenue multiplier.</summary>
+        public double FrontRevenue = 2.8;
+        /// <summary>One man walks off for every this many dollars a payday comes up short.</summary>
+        public double UnpaidPerMan = 106;
+
+        // The outfits' minds
+        /// <summary>An outfit lies low (no new supply runs) above this heat, and adds no dealers.</summary>
+        public double LieLowHeat = 24;
+        /// <summary>Below this many men an outfit rebuilds from the street, on <see cref="RebuildRunway"/> days of wages.</summary>
+        public int RebuildFloor = 5;
+        public double RebuildRunway = 4.14;
+        /// <summary>Days of wages an outfit keeps in hand when it hires.</summary>
+        public double HireRunway = 10.6;
+        /// <summary>An outfit lets men go when it holds less than this many days of wages.</summary>
+        public double DismissDays = 1;
+    }
+}
