@@ -3,7 +3,9 @@
     "rootNamespace": "Skyrunner.Client.Editor",
     "references": [
         "Skyrunner.Client",
-        "Skyrunner.Sim"
+        "Skyrunner.Sim",
+        "Skyrunner.Talk",
+        "Ink-Libraries"
     ],
     "includePlatforms": [
         "Editor"

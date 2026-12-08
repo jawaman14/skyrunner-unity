@@ -37,12 +37,16 @@ namespace Skyrunner.Sim.Empire
             "Cash:     deposit <$|all> | withdraw <$> | collect | float <$> | borrow | repay",
             "Men:      recruit <kid|soldier|veteran> <n> | hqrecruit <tier> <n> | dismiss <tier> <n> | hire | promote | guard <n> | bonus <person>",
             "Holdings: stash (buy the one here) | dealers <n> | front <business> | vehicle <kind> | garage | order <kind>",
+            "          night <business> <band|headliner|private> (a club or hotel, once a week, from the bank)",
+            "Casino:   casino | stake <tenths> | cage <$> (at Cayo Largo) | casino collect",
             "          build <vault|guard> [stash] (works at a stash house, from the safe)",
             "Lieutenants: muster <person> <kids> [soldiers] [veterans] [cash] | merge <party>",
             "          send <party> supply <from> <to> <good> <lb> [sell] | collect | garrison <place> | patrol <district>",
-            "          send <party> raid <place> | move <place> | hunt <party> | stop",
+            "          send <party> raid <place> | move <place> | hunt <party> | hijack <load> | stop",
             "Market:   market (the board, the war, the orders) | orders | war <match|hold|none>",
             "War:      attack <party> | assault (the stash or HQ here) | truce <org>",
+            "Supply:   shipments (loads on their way in) | hijack <load> (at sea by boat, or unloading at the source)",
+            "          standing (with the Connection, the north, the growers) | import <connection|north> <stash> <good> <lb> | import stop <origin>",
             "Prisoners: captives | ransom <id> | enlist <id> | release <id>",
             "Encounter: fight | flee | bribe | surrender",
             "Saves:    save <name> | load <name>",
@@ -196,6 +200,14 @@ namespace Skyrunner.Sim.Empire
                 case "build": return Game.Build(Me, w.Length > 2 ? FindSite(Rest(w, 2)).Id : (main?.At ?? ""), Arg(w, 1).ToLowerInvariant()).ToString();
                 case "dealers":
                     return main == null ? "refused: no party" : Game.HireDealers(Me, main.At, (int)Amount(w, 1, 1)).ToString();
+                case "casino":
+                    return Arg(w, 1) == "collect" ? Game.CollectCasino(Me).ToString() : Game.CasinoText(Me);
+                case "stake": return Game.BuyStake(Me, Amount(w, 1, 0)).ToString();
+                case "cage": return Game.Cage(Me, pid, Arg(w, 1) == "all" && main != null ? Game.Cash(main) : Amount(w, 1, 0)).ToString();
+                case "night":
+                    if (w.Length < 3)
+                        return "refused: night <business> <band|headliner|private>";
+                    return Game.BookNight(Me, FindBusiness(string.Join(" ", w, 1, w.Length - 2)), w[w.Length - 1].ToLowerInvariant()).ToString();
                 case "front": return Game.BuyBusiness(Me, FindBusiness(Rest(w, 1))).ToString();
                 case "vehicle": return Game.BuyVehicle(Me, pid, VehicleId(Arg(w, 1))).ToString();
                 case "order": return Game.OrderVehicle(Me, VehicleId(Arg(w, 1))).ToString();
@@ -203,6 +215,13 @@ namespace Skyrunner.Sim.Empire
                 case "muster": return Muster(w);
                 case "merge": return Game.Merge(Me, pid, FindParty(Rest(w, 1)).Id).ToString();
                 case "send": return Send(w);
+                case "shipments": case "loads": return ShipmentsList();
+                case "hijack": return Game.Hijack(Me, pid, Arg(w, 1)).ToString();
+                case "standing": return Game.StandingText(Me);
+                case "import":
+                    if (Arg(w, 1) == "stop")
+                        return Game.StopImport(Me, Arg(w, 2)).ToString();
+                    return Game.Import(Me, Arg(w, 1), FindSite(Arg(w, 2)).Id, Good(w, 3), Amount(w, 4, 0)).ToString();
                 case "attack": return Game.Attack(Me, pid, FindParty(Rest(w, 1)).Id).ToString();
                 case "assault": return Game.Assault(Me, pid).ToString();
                 case "truce": return Game.Truce(Me, pid, OrgId(Arg(w, 1))).ToString();
@@ -299,13 +318,25 @@ namespace Skyrunner.Sim.Empire
                 case "raid": o.Kind = OrderKind.Raid; o.Target = FindSite(Rest(w, 3)).Id; break;
                 case "move": o.Kind = OrderKind.Move; o.Target = FindSite(Rest(w, 3)).Id; break;
                 case "hunt": o.Kind = OrderKind.Hunt; o.Target = FindParty(Rest(w, 3)).Id; break;
+                case "hijack": o.Kind = OrderKind.Hijack; o.From = Arg(w, 3); break;
                 case "stop": o.Kind = OrderKind.None; break;
-                default: return "refused: orders are supply, collect, garrison, patrol, raid, move, hunt or stop";
+                default: return "refused: orders are supply, collect, garrison, patrol, raid, move, hunt, hijack or stop";
             }
             return Game.SetOrder(Me, p.Id, o).ToString();
         }
 
         // ---------------------------------------------------------------- views
+
+        private string ShipmentsList()
+        {
+            if (!Game.SupplyOn)
+                return "The sources sell from bottomless stock: no loads to watch.";
+            var sb = new StringBuilder("Loads on their way in:\n");
+            foreach (Shipment sh in Game.Shipments)
+                sb.Append("  ").Append(Game.ShipmentText(sh)).Append('\n');
+            sb.Append("Shelves: ").Append(Game.SupplyLine());
+            return sb.ToString();
+        }
 
         public string Status()
         {
@@ -386,9 +417,17 @@ namespace Skyrunner.Sim.Empire
                     sb.Append("  ").Append(OrderLine(o)).Append('\n');
             if (s.Def.Sells.Length > 0)
             {
+                string holder = Game.LandingHolder(s.Id);
+                if (holder.Length > 0)
+                    sb.Append("  The landing is held by ").Append(Game.Org(holder).Name).Append(holder == Me ? ": no fee for you" : ": a 15% fee to them").Append('\n');
                 sb.Append("  Wholesale $/lb:");
                 foreach (string g in s.Def.Sells)
+                {
                     sb.Append(' ').Append(g).Append(' ').Append(Gd.Format("%.2f", Game.WholesaleCents(s, g, Game.FindPerson(p.Leader)) / 100.0));
+                    long have = Game.SourceOnHand(s.Id, g);
+                    if (have != long.MaxValue)
+                        sb.Append(" (").Append(have).Append(" lb on hand)");
+                }
                 sb.Append('\n');
             }
             if (s.Def.Shops.Length > 0)
@@ -496,6 +535,7 @@ namespace Skyrunner.Sim.Empire
             for (int r = 0; r < rows; r++)
                 for (int c = 0; c < cols; c++)
                 {
+                    // North up: the map's y points north (the map files and MapGen agree), so the first row is the northern edge.
                     District? d = _map.DistrictAt(-half + (c + 0.5) * cw, half - (r + 0.5) * ch);
                     grid[r, c] = d == null ? '~' : DistrictChar(d);
                 }
@@ -506,6 +546,12 @@ namespace Skyrunner.Sim.Empire
             }
             foreach (Site s in _map.Sites)
                 Put(s.X, s.Y, SiteChar(s));
+            // Loads on their way in (supply on): * at sea or in the air, under the parties, which may be chasing them.
+            foreach (Shipment sh in Game.Shipments)
+            {
+                var (x, y) = Game.ShipmentPos(sh);
+                Put(x, y, '*');
+            }
             foreach (Party q in Game.Parties)
                 if (q.Id != Game.PlayerParty)
                     Put(q.X, q.Y, q.Police ? 'P' : q.Org == Me ? 'L' : 'R');
@@ -519,7 +565,7 @@ namespace Skyrunner.Sim.Empire
                     sb.Append(grid[r, c]);
                 sb.Append('\n');
             }
-            sb.Append("@ you  L your lieutenants  R rivals  P police  H HQ  T town  + strip  $ source  s stash  C customs  M marina\n");
+            sb.Append("North is up.  @ you  L your lieutenants  R rivals  P police  H HQ  T town  + strip  $ source  s stash  C customs  M marina" + (Game.Shipments.Count > 0 ? "  * a load coming in" : "") + "\n");
             var legend = new List<string>();
             foreach (District d in _map.Districts)
             {

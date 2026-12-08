@@ -31,6 +31,7 @@ namespace Skyrunner.Client
         /// <summary>A cube over a stash house that has become an outfit's headquarters (after a retreat, D-123).</summary>
         private readonly Dictionary<string, GameObject> _hqMarks = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, Transform> _parties = new Dictionary<string, Transform>();
+        private readonly Dictionary<string, Transform> _loads = new Dictionary<string, Transform>();
         private Transform? _root;
         private float _tintClock;
 
@@ -85,6 +86,7 @@ namespace Skyrunner.Client
             _parties.Clear();
             _lamps.Clear();
             _fills.Clear();
+            _loads.Clear();
             _hqMarks.Clear();
             WorldMap? map = runner != null ? runner.Map : null;
             if (map == null)
@@ -140,6 +142,7 @@ namespace Skyrunner.Client
                 }
             }
             SyncParties(true);
+            SyncLoads(true);
             Retint();
         }
 
@@ -361,6 +364,7 @@ namespace Skyrunner.Client
         private void Update()
         {
             SyncParties(false);
+            SyncLoads(false);
             _tintClock -= Time.unscaledDeltaTime;
             if (_tintClock <= 0)
             {
@@ -405,6 +409,50 @@ namespace Skyrunner.Client
                 _parties.Remove(id);
             }
         }
+
+        /// <summary>
+        /// Loads on their way in (supply S1-S3): a flat hull by sea, a small sphere by air, in the colour of the outfit an
+        /// import is for (a lane's load is pale gold). They glide like parties and go when the load is unloaded or taken.
+        /// </summary>
+        private void SyncLoads(bool snap)
+        {
+            Game? g = runner != null ? runner.Game : null;
+            if (g == null || _root == null)
+                return;
+            var seen = new HashSet<string>();
+            foreach (Shipment sh in g.Shipments)
+            {
+                seen.Add(sh.Id);
+                bool fresh = false;
+                if (!_loads.TryGetValue(sh.Id, out Transform t))
+                {
+                    bool sea = Game.Lane(sh.Lane)?.Sea ?? true;
+                    var go = GameObject.CreatePrimitive(sea ? PrimitiveType.Cube : PrimitiveType.Sphere);
+                    go.name = "Load " + sh.Id;
+                    Destroy(go.GetComponent<Collider>());
+                    go.transform.SetParent(_root, false);
+                    go.transform.localScale = sea ? new Vector3(2.2f, 0.5f, 0.9f) : new Vector3(0.9f, 0.9f, 0.9f);
+                    go.GetComponent<MeshRenderer>().sharedMaterial = Mat(sh.For.Length > 0 ? OrgColor(sh.For) : LoadColor);
+                    t = go.transform;
+                    _loads[sh.Id] = t;
+                    fresh = true;
+                }
+                var (x, y) = g.ShipmentPos(sh);
+                Vector3 target = Ground(x, y, sh.Landed ? 2.2f : 1.0f); // on the terrain (sea level offshore)
+                t.localPosition = snap || fresh ? target : Vector3.Lerp(t.localPosition, target, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
+            }
+            var gone = new List<string>();
+            foreach (var kv in _loads)
+                if (!seen.Contains(kv.Key))
+                    gone.Add(kv.Key);
+            foreach (string id in gone)
+            {
+                Destroy(_loads[id].gameObject);
+                _loads.Remove(id);
+            }
+        }
+
+        public static readonly Color LoadColor = new Color(0.95f, 0.85f, 0.45f);
 
         /// <summary>Districts take on the colour of the outfit that holds them.</summary>
         private static readonly Color Abandoned = new Color(0.35f, 0.33f, 0.3f);

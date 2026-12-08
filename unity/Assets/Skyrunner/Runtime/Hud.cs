@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Skyrunner.Sim.Empire;
+using Skyrunner.Talk;
 using UnityEngine;
 
 namespace Skyrunner.Client
@@ -21,8 +22,20 @@ namespace Skyrunner.Client
         private Vector3 At(double x, double y, float lift) =>
             mapView != null ? mapView.transform.TransformPoint(mapView.Ground(x, y, lift)) : MapView.ToWorld(x, y, lift);
         public RtsCamera? cam;
+        /// <summary>The compiled talk story (skyrunner.json, written by SceneBuilder from skyrunner.ink).</summary>
+        public TextAsset? talkStory;
+        private Scene? _talk;
+        private Game? _phaseGame;
+        private Phase _phaseSeen;
+        private int _endingsSeen;
+        private readonly HashSet<string> _captivesSeen = new HashSet<string>();
 
-        private enum Panel { None, Crew, Empire, Market, Orders, Log, Console, Menu, Help }
+        /// <summary>A group of prisoners, ours or taken by us, that was not there last frame.</summary>
+        private Captive? NewCaptive(Game g) =>
+            g.Captives.Find(c => (c.HeldBy == Orgs.Player || c.From == Orgs.Player) && !_captivesSeen.Contains(c.Id));
+        private Vector2 _talkScroll;
+
+        private enum Panel { None, Crew, Empire, Market, Orders, Supply, Log, Console, Menu, Help }
 
         private Panel _panel = Panel.None;
         private string _toast = "";
@@ -123,6 +136,19 @@ namespace Skyrunner.Client
             Game? g = G;
             if (g == null)
                 return;
+            // The night Rafa dies and an ending open their own scenes, when they happen in the game on screen.
+            if (g == _phaseGame && _phaseSeen == Phase.Prologue && g.Phase == Phase.Boss)
+                Talk("takeover");
+            else if (g == _phaseGame && g.Endings.Count > _endingsSeen)
+                Talk("ending");
+            else if (g == _phaseGame && NewCaptive(g) is Captive fresh)
+                Talk("captives", fresh.Id);
+            _phaseGame = g;
+            _phaseSeen = g.Phase;
+            _endingsSeen = g.Endings.Count;
+            _captivesSeen.Clear();
+            foreach (Captive c in g.Captives)
+                _captivesSeen.Add(c.Id);
             DrawLabels(g);
             HandleMapClicks(g);
             TopBar(g);
@@ -132,6 +158,8 @@ namespace Skyrunner.Client
                 GUILayout.Window(1, new Rect(Screen.width - 520, 44, 500, Screen.height - 150), PanelWindow, _panel.ToString());
             if (_selectedSite.Length > 0 || _selectedParty.Length > 0)
                 GUILayout.Window(2, new Rect(Screen.width / 2 - 170, Screen.height - 210, 340, 160), SelectionWindow, "Selected");
+            if (_talk != null)
+                GUILayout.Window(4, new Rect(Screen.width / 2 - 260, Screen.height / 2 - 170, 520, 340), TalkWindow, "Talk");
             if (g.Pending != null)
                 GUILayout.Window(3, new Rect(Screen.width / 2 - 230, Screen.height / 2 - 110, 460, 220), EncounterWindow, "Encounter");
             if (g.OrgFallen)
@@ -157,7 +185,7 @@ namespace Skyrunner.Client
                     runner.speedIndex = i;
             }
             GUILayout.Space(12);
-            foreach (Panel p in new[] { Panel.Crew, Panel.Empire, Panel.Market, Panel.Orders, Panel.Log, Panel.Console, Panel.Menu, Panel.Help })
+            foreach (Panel p in new[] { Panel.Crew, Panel.Empire, Panel.Market, Panel.Orders, Panel.Supply, Panel.Log, Panel.Console, Panel.Menu, Panel.Help })
                 if (GUILayout.Toggle(_panel == p, p.ToString(), GUI.skin.button, GUILayout.Width(70)) != (_panel == p))
                     _panel = _panel == p ? Panel.None : p;
             if (GUILayout.Button("Find me", GUILayout.Width(70)) && cam != null && g.Main != null)
@@ -172,6 +200,8 @@ namespace Skyrunner.Client
             GUILayout.BeginVertical(GUI.skin.box);
             GUILayout.Label(g.Phase == Phase.Prologue ? "Rafa's errand" : "This week", _title);
             GUILayout.Label(g.Objective(), _small);
+            if (g.Phase == Phase.Prologue && talkStory != null && g.Main?.At == "club" && GUILayout.Button("Talk to Rafa"))
+                Talk("rafa");
             GUILayout.EndVertical();
             Party? p = g.Main;
             if (p != null)
@@ -261,10 +291,85 @@ namespace Skyrunner.Client
             foreach (BusinessState b in g.Businesses)
                 if (b.Def.Town == s.Id && b.Owner.Length == 0 && GUILayout.Button("Buy front: " + b.Def.Name + " (" + Game.Money(b.Def.Price) + ")"))
                     Act("front " + b.Def.Id);
+            SupplyButtons(g, p, s, myStash);
+            // E4e: nights at our clubs and hotels in this town, and the Hotel Cielo's stake and cage.
+            foreach (BusinessState b in g.Businesses)
+            {
+                if (b.Def.Town != s.Id || b.Owner != Orgs.Player || (b.Def.Kind != "club" && b.Def.Kind != "hotel"))
+                    continue;
+                GUILayout.Label(b.Def.Name + (b.Night.Length > 0 ? ": " + b.Night + " booked for 20:00" : ": no night booked"), _small);
+                if (talkStory != null && GUILayout.Button("Talk to Nando")) Talk("club");
+                if (b.Night.Length == 0)
+                {
+                    GUILayout.BeginHorizontal();
+                    foreach (NightKind k in Game.NightKinds)
+                        if (GUILayout.Button(k.Id + " (" + Game.Money(k.Cost) + ")"))
+                            Act("night " + b.Def.Id + " " + k.Id);
+                    GUILayout.EndHorizontal();
+                }
+            }
+            if (s.Id == Game.CasinoTown && g.CasinoOn)
+            {
+                GUILayout.Label(g.CasinoText(Orgs.Player), _small);
+                if (talkStory != null && GUILayout.Button("Talk to Ochoa at the cage")) Talk("casino");
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Cage $")) Act("cage " + _cash);
+                if (GUILayout.Button("Buy a tenth (" + Game.Money(Game.TenthPrice) + ")")) Act("stake 1");
+                if (GUILayout.Button("Collect")) Act("casino collect");
+                GUILayout.EndHorizontal();
+            }
             foreach (Party q in g.Parties)
                 if (q != p && q.At == s.Id && q.Org == Orgs.Player && GUILayout.Button("Merge " + q.Name))
                     Act("merge " + q.Id);
             GUILayout.EndScrollView();
+        }
+
+        /// <summary>Hijack a load in reach (supply S2), and start an import to this stash where the player ships (S3).</summary>
+        private void SupplyButtons(Game g, Party p, Site s, bool myStash)
+        {
+            if (!g.SupplyOn)
+                return;
+            foreach (Shipment sh in g.Shipments)
+            {
+                if (sh.For == Orgs.Player)
+                    continue;
+                var (x, y) = g.ShipmentPos(sh);
+                if (WorldMap.Dist(p.X, p.Y, x, y) <= Game.HijackRange
+                    && GUILayout.Button("Hijack " + sh.Id + (sh.Landed ? " (unloading)" : " (at sea)")))
+                    Act("hijack " + sh.Id);
+            }
+            if (!myStash)
+                return;
+            foreach (var o in Game.Origins)
+            {
+                if (o.Template.Length == 0 || g.TierWith(Orgs.Player, o.Account) < SupplyTier.Importer)
+                    continue;
+                SupplyLane? lane = Game.Lane(o.Template);
+                if (lane == null || (lane.Sea && !s.Def.Coastal))
+                    continue;
+                GUILayout.BeginHorizontal();
+                GUILayout.Label("Import from " + o.Name, _small, GUILayout.Width(170));
+                foreach (string good in lane.Goods)
+                    if (GUILayout.Button(good)) Act("import " + o.Key + " " + s.Id + " " + good + " " + _amount);
+                GUILayout.EndHorizontal();
+            }
+        }
+
+        /// <summary>The supply panel: loads on their way in, standing with each origin, and the player's imports.</summary>
+        private void SupplyPanel(Game g)
+        {
+            _panelScroll = GUILayout.BeginScrollView(_panelScroll);
+            GUILayout.Label(g.SupplyOn ? Sh!.Do("standing") + "\n\n" + Sh!.Do("shipments")
+                : "The sources sell from bottomless stock: there are no loads to follow or hijack.", _small);
+            GUILayout.EndScrollView();
+            foreach (ImportPlan i in g.Imports)
+                if (i.Org == Orgs.Player)
+                {
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(i.Lb + " lb " + i.Good + " a week from " + Game.OriginName(i.Origin) + " to " + g.Site(i.Stash).Name, _small);
+                    if (GUILayout.Button("Stop", GUILayout.Width(60))) Act("import stop " + i.Origin.Substring(i.Origin.IndexOf(':') + 1));
+                    GUILayout.EndHorizontal();
+                }
         }
 
         private void Feed()
@@ -278,6 +383,38 @@ namespace Skyrunner.Client
             GUILayout.Label(sb.ToString(), _small);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
+        }
+
+        /// <summary>Opens an ink scene (E4e-3). Its actions go through the same console commands as the buttons.</summary>
+        private void Talk(string knot, string who = "")
+        {
+            if (Sh == null || talkStory == null)
+                return;
+            _talk = new Scene(Sh, talkStory.text, knot, 0, who);
+            _talkScroll = Vector2.zero;
+        }
+
+        private void TalkWindow(int id)
+        {
+            Scene t = _talk!;
+            _talkScroll = GUILayout.BeginScrollView(_talkScroll);
+            GUILayout.Label(t.Text, _small);
+            GUILayout.EndScrollView();
+            for (int i = 0; i < t.Choices.Count; i++)
+                if (GUILayout.Button(t.Choices[i]))
+                {
+                    int acts = t.Acts.Count;
+                    t.Choose(i);
+                    for (int a = acts; a < t.Acts.Count; a++)
+                    {
+                        string r = t.Acts[a].Substring(t.Acts[a].IndexOf('\n') + 1);
+                        int nl = r.IndexOf('\n');
+                        Toast(nl >= 0 ? r.Substring(0, nl) : r);
+                    }
+                    break;
+                }
+            if (GUILayout.Button(t.Done ? "Close" : "Walk away"))
+                _talk = null;
         }
 
         private void EncounterWindow(int id)
@@ -328,6 +465,14 @@ namespace Skyrunner.Client
                         GUI.Label(new Rect(sp.x - 100, Screen.height - sp.y - 44, 200, 20), order, Centered());
                     }
             }
+            if (near)
+                foreach (Shipment sh in g.Shipments)
+                {
+                    var (x, y) = g.ShipmentPos(sh);
+                    Vector3 lp = c.WorldToScreenPoint(MapView.ToWorld(x, y, 2.4f));
+                    if (lp.z > 0)
+                        GUI.Label(new Rect(lp.x - 80, Screen.height - lp.y - 18, 160, 20), "<color=#f2d873>load " + sh.Id + (sh.Lb > 0 ? ", " + sh.Lb + " lb " + sh.Good : "") + "</color>", Centered());
+                }
             Party? me = g.Main;
             foreach (Party q in g.Parties)
             {
@@ -484,7 +629,22 @@ namespace Skyrunner.Client
                         if (GUILayout.Button("Repay")) Act("repay");
                         if (GUILayout.Button("Truce: Cuervos")) Act("truce cuervos");
                         if (GUILayout.Button("Truce: Morettis")) Act("truce moretti");
+                        if (talkStory != null && GUILayout.Button("Talk to Tino")) Talk("week");
                         GUILayout.EndHorizontal();
+                        // E4b's prisoners, either side of the table: talk it over, or the plain commands.
+                        foreach (Captive c in g.Captives)
+                        {
+                            if (c.HeldBy != Orgs.Player && c.From != Orgs.Player)
+                                continue;
+                            GUILayout.BeginHorizontal();
+                            bool ours = c.From == Orgs.Player;
+                            GUILayout.Label((ours ? g.Org(c.HeldBy).Name + " hold " : "We hold ") + g.CaptiveText(c) + (ours ? " of ours" : " of " + g.Org(c.From).Name)
+                                            + ": " + Game.Money(g.RansomPrice(c)), _small);
+                            if (talkStory != null && GUILayout.Button("Talk", GUILayout.Width(50))) Talk("captives", c.Id);
+                            if (GUILayout.Button("Ransom", GUILayout.Width(70))) Act("ransom " + c.Id);
+                            if (!ours && GUILayout.Button("Release", GUILayout.Width(70))) Act("release " + c.Id);
+                            GUILayout.EndHorizontal();
+                        }
                     }
                     if (_panel == Panel.Crew)
                     {
@@ -493,6 +653,14 @@ namespace Skyrunner.Client
                         if (GUILayout.Button("Recruit kids at HQ")) Act("hqrecruit kid " + _men);
                         if (GUILayout.Button("Order a pickup to HQ")) Act("order pickup");
                         GUILayout.EndHorizontal();
+                        if (talkStory != null)
+                        {
+                            GUILayout.BeginHorizontal();
+                            foreach (Person lt in g.People)
+                                if (lt.Alive && lt.Org == Orgs.Player && !lt.Boss && lt.Id != g.PlayerPerson && GUILayout.Button("Talk to " + lt.Name))
+                                    Talk("lieutenant", lt.Id);
+                            GUILayout.EndHorizontal();
+                        }
                     }
                     break;
                 case Panel.Market:
@@ -511,6 +679,9 @@ namespace Skyrunner.Client
                     break;
                 case Panel.Orders:
                     OrdersPanel(g);
+                    break;
+                case Panel.Supply:
+                    SupplyPanel(g);
                     break;
                 case Panel.Log:
                     _panelScroll = GUILayout.BeginScrollView(_panelScroll);
@@ -622,6 +793,9 @@ namespace Skyrunner.Client
             "above the safe's float. Hold districts with stashes, dealers and men, and they pay tribute weekly.\n\n" +
             "Lieutenants: muster them with men in the Orders panel, then select a source and a stash on the map (Supply from, " +
             "Supply to) and send them on a supply run, or to garrison, raid or patrol.\n\n" +
+            "Loads (when supply is on): the gold hulls and spheres on the map are loads on their way in. Get a boat within 1.5 km " +
+            "at sea, or stand at the source while one unloads, to hijack it. Buy enough from an origin and it will ship to your " +
+            "stash: the Supply panel shows your standing and your imports.\n\n" +
             "Every command of the console client works in the Console panel (help lists them).";
     }
 }

@@ -10,63 +10,76 @@ namespace Skyrunner.Sim.Empire
     {
         // Heat
         /// <summary>An outfit's heat lost each morning.</summary>
-        public double HeatDecay = 5.65;
+        public double HeatDecay = 4.98;
         /// <summary>Outfit heat per lb of a good's heat that its dealers sell.</summary>
-        public double DealHeat = 0.35;
+        public double DealHeat = 0.336;
         /// <summary>Stash heat per lb of a good's heat sold there.</summary>
-        public double StashDealHeat = 2.83;
+        public double StashDealHeat = 2.5;
         /// <summary>Stash heat lost each morning, on top of <see cref="StashHeatDecay"/> each hour.</summary>
-        public double StashHeatDaily = 3.3;
+        public double StashHeatDaily = 0.334;
         /// <summary>Stash heat lost each hour.</summary>
-        public double StashHeatDecay = 0.34;
+        public double StashHeatDecay = 0.353;
 
         // The law
         /// <summary>The stash heat at which the law knows the address and may raid.</summary>
-        public double RaidStashHeat = 38;
+        public double RaidStashHeat = 23.5;
         /// <summary>Raid chance per day: (stash heat - 20) / this.</summary>
-        public double RaidChanceDiv = 297;
+        public double RaidChanceDiv = 107;
         /// <summary>The chance a patrol pulls over a party it sees, before heat, crew size and night.</summary>
-        public double Suspicion = 0.33;
+        public double Suspicion = 0.116;
         /// <summary>A bribe: this, plus heat times <see cref="BribeHeat"/>, plus a share of the street value carried.</summary>
-        public double BribeBase = 207;
-        public double BribeHeat = 61;
-        public double BribeShare = 0.033;
+        public double BribeBase = 321;
+        public double BribeHeat = 29.3;
+        public double BribeShare = 0.071;
         /// <summary>The law's budget each morning.</summary>
-        public long PoliceBudget = 3784;
+        public long PoliceBudget = 2967;
 
         // Money
         /// <summary>What dealers get of the street price.</summary>
-        public double DealerCut = 0.94;
+        public double DealerCut = 0.917;
         /// <summary>Scales every man's and dealer's daily wage (the tiers in Tables.cs, $40 a dealer).</summary>
-        public double WageScale = 0.61;
+        public double WageScale = 0.621;
         /// <summary>A front's revenue multiplier.</summary>
-        public double FrontRevenue = 2.8;
+        public double FrontRevenue = 1.74;
         /// <summary>One man walks off for every this many dollars a payday comes up short.</summary>
-        public double UnpaidPerMan = 106;
+        public double UnpaidPerMan = 63.4;
 
         // The outfits' minds
         /// <summary>An outfit lies low (no new supply runs) above this heat, and adds no dealers.</summary>
-        public double LieLowHeat = 24;
+        public double LieLowHeat = 49.6;
         /// <summary>Below this many men an outfit rebuilds from the street, on <see cref="RebuildRunway"/> days of wages.</summary>
-        public int RebuildFloor = 5;
-        public double RebuildRunway = 4.14;
+        public int RebuildFloor = 7;
+        public double RebuildRunway = 4.32;
         /// <summary>Days of wages an outfit keeps in hand when it hires.</summary>
-        public double HireRunway = 10.6;
+        public double HireRunway = 19.1;
         /// <summary>An outfit lets men go when it holds less than this many days of wages.</summary>
-        public double DismissDays = 1;
+        public double DismissDays = 3.58;
 
         // E4c, lieutenant loyalty (Game.Loyalty.cs). Untuned: the E4c defaults.
         /// <summary>Below this loyalty a lieutenant may make trouble each morning.</summary>
-        public double TroubleBelow = 0.35;
+        public double TroubleBelow = 0.44;
         /// <summary>The chance, each morning, that a lieutenant below <see cref="TroubleBelow"/> makes trouble.</summary>
-        public double TroubleChance = 0.15;
+        public double TroubleChance = 0.202;
         /// <summary>Loyalty every lieutenant gains on a payday met.</summary>
-        public double PaidLoyalty = 0.02;
+        public double PaidLoyalty = 0.03;
         /// <summary>Loyalty a bonus buys.</summary>
-        public double BonusLoyalty = 0.1;
+        public double BonusLoyalty = 0.198;
         /// <summary>A bonus is this many days of the man's wage.</summary>
         public double BonusDays = 5;
         /// <summary>Loyalty the others lose when a lieutenant is killed.</summary>
-        public double GriefLoyalty = 0.05;
+        public double GriefLoyalty = 0.041;
+
+        // Supply v1 (Game.Supply.cs), with SupplyOn. Untuned: the reference bible's numbers.
+        /// <summary>Multiplies every lane's pounds (shipments and harvests).</summary>
+        public double SupplyScale = 0.471;
+        /// <summary>Days of inflow a source holds when normally stocked; it holds at most <see cref="SupplyCapX"/> that.</summary>
+        public double SupplyNormalDays = 5.98;
+        public double SupplyCapX = 3.21;
+        /// <summary>The scarcity multiplier on wholesale, sqrt(normal / stock), is held between these.</summary>
+        public double ScarcityMin = 0.741;
+        public double ScarcityMax = 2.78;
+        /// <summary>Chance a sea or an air load is taken offshore (doubled in a crackdown).</summary>
+        public double SeizeSea = 0.116;
+        public double SeizeAir = 0.095;
     }
 }
