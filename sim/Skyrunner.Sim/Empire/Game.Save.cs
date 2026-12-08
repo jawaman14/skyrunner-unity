@@ -51,6 +51,7 @@ namespace Skyrunner.Sim.Empire
             d["past_wars"] = Snapshot.ToVar(PastWars);
             d["war_quiet_until"] = Snapshot.Bits(WarQuietUntil);
             d["captives"] = Snapshot.ToVar(Captives);
+            d["casino"] = Snapshot.ToVar(Casino);
             var accounts = new GdDict();
             foreach (string a in Ledger.Accounts)
                 accounts[a] = Ledger.Balance(a);
@@ -132,6 +133,8 @@ namespace Skyrunner.Sim.Empire
             }
             if (d.Has("captives")) // saves from before E4b hold none
                 g.Captives = Snapshot.From<List<Captive>>(d["captives"]);
+            if (d.Has("casino")) // saves from before E4e-2 hold no stakes
+                g.Casino = Snapshot.From<CasinoState>(d["casino"]);
             foreach (var kv in (GdDict)d["ledger"]!)
                 g.Ledger.Restore((string)kv.Key!, (long)(double)kv.Value!);
             g.Ledger.Serial = (long)(double)d["ledger_serial"]!;

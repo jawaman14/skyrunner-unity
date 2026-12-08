@@ -231,6 +231,7 @@ namespace Skyrunner.Sim.Empire
                 }
             LawAi();
             CaptivesDaily();
+            CasinoDaily();
             CheckLoans();
             CheckPrologue();
             if (Phase == Phase.Prologue && DayIndex >= 6)

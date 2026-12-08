@@ -38,6 +38,7 @@ namespace Skyrunner.Sim.Empire
             "Men:      recruit <kid|soldier|veteran> <n> | hqrecruit <tier> <n> | dismiss <tier> <n> | hire | promote | guard <n> | bonus <person>",
             "Holdings: stash (buy the one here) | dealers <n> | front <business> | vehicle <kind> | garage | order <kind>",
             "          night <business> <band|headliner|private> (a club or hotel, once a week, from the bank)",
+            "Casino:   casino | stake <tenths> | cage <$> (at Cayo Largo) | casino collect",
             "          build <vault|guard> [stash] (works at a stash house, from the safe)",
             "Lieutenants: muster <person> <kids> [soldiers] [veterans] [cash] | merge <party>",
             "          send <party> supply <from> <to> <good> <lb> [sell] | collect | garrison <place> | patrol <district>",
@@ -197,6 +198,10 @@ namespace Skyrunner.Sim.Empire
                 case "build": return Game.Build(Me, w.Length > 2 ? FindSite(Rest(w, 2)).Id : (main?.At ?? ""), Arg(w, 1).ToLowerInvariant()).ToString();
                 case "dealers":
                     return main == null ? "refused: no party" : Game.HireDealers(Me, main.At, (int)Amount(w, 1, 1)).ToString();
+                case "casino":
+                    return Arg(w, 1) == "collect" ? Game.CollectCasino(Me).ToString() : Game.CasinoText(Me);
+                case "stake": return Game.BuyStake(Me, Amount(w, 1, 0)).ToString();
+                case "cage": return Game.Cage(Me, pid, Arg(w, 1) == "all" && main != null ? Game.Cash(main) : Amount(w, 1, 0)).ToString();
                 case "night":
                     if (w.Length < 3)
                         return "refused: night <business> <band|headliner|private>";
