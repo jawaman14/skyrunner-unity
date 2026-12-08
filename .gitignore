@@ -32,3 +32,7 @@ unity/Assets/StreamingAssets.meta
 # the tuner's studies and results (tools/tune/tune.py)
 tools/tune/out/
 __pycache__/
+
+# CC0 textures and skies fetched by tools/assets/fetch_assets.py (U3b): fetched on each machine, never committed
+unity/Assets/Skyrunner/External/
+unity/Assets/Skyrunner/External.meta
