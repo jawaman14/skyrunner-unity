@@ -81,8 +81,10 @@ namespace Skyrunner.Sim.Empire
         }
 
         /// <summary>
-        /// Chapter 4's beat, brought forward: Los Cuervos kill Rafa outside the club; half his empire goes with him
-        /// (half of every stash's stock, a quarter of the street cash), and the seat is yours.
+        /// Chapter 4's beat, brought forward (D-09, D-35, D-100): Los Cuervos stop Rafa on the road, and half his empire
+        /// goes with him. The best-known half of the stash houses (the odd one stays) go to Los Cuervos with what is in
+        /// them; half the men in the garrison and half the dealers walk; three quarters of the street cash lying in the
+        /// stashes that are left goes to the killers. The safe is the family's and is not touched. The seat is yours.
         /// </summary>
         public void Takeover()
         {
@@ -97,15 +99,15 @@ namespace Skyrunner.Sim.Empire
             you.Leadership = Math.Max(you.Leadership, 2);
             po.BossId = you.Id;
             po.Succession.Remove(you.Id);
-            // The close friend next in line (D-101, D-105).
+            // The close friend next in line (D-101, D-105, D-119).
             var lalo = new Person
             {
-                Id = NewId("p"), Name = "Lalo Duarte", Org = Orgs.Player, Leadership = 2, Tactics = 3, Trade = 1, Stealth = 2,
+                Id = NewId("p"), Name = "Lalo Medina", Org = Orgs.Player, Leadership = 2, Tactics = 3, Trade = 1, Stealth = 2,
                 Wage = 150, Loyalty = 1.0, Party = Main != null ? "with:" + Main.Id : "hq",
             };
             People.Add(lalo);
             po.Succession.Insert(0, lalo.Id);
-            // Rafa's old driver stays on at the club: a second lieutenant to send out, and second in line.
+            // Rafa's driver got away from the ambush: a second lieutenant to send out.
             var tino = new Person
             {
                 Id = NewId("p"), Name = "Tino Reyes", Org = Orgs.Player, Leadership = 1, Tactics = 1, Trade = 2, Stealth = 3,
@@ -113,81 +115,177 @@ namespace Skyrunner.Sim.Empire
             };
             People.Add(tino);
             po.Succession.Insert(1, tino.Id);
+
+            // The stash houses: the better-known half goes to Los Cuervos (heat, then dealers, then stock; no draw).
+            var houses = new List<StashState>();
             foreach (StashState st in Stashes)
+                if (st.Owner == Orgs.Player && st.Site != po.Hq)
+                    houses.Add(st);
+            var ranked = new List<StashState>(houses);
+            ranked.Sort((a, b) =>
             {
-                if (st.Owner != Orgs.Player)
-                    continue;
-                string place = Ledger.Stash(st.Site);
-                foreach (string g in Goods.Ids)
-                {
-                    long half = Stock.Get(place, g) / 2;
-                    if (half > 0)
-                        Stock.Move(place, "outside:lost", g, half);
-                }
+                int c = b.Heat.CompareTo(a.Heat);
+                if (c == 0)
+                    c = b.Dealers.CompareTo(a.Dealers);
+                if (c == 0)
+                    c = StockLb(b.Site).CompareTo(StockLb(a.Site));
+                return c != 0 ? c : houses.IndexOf(a).CompareTo(houses.IndexOf(b));
+            });
+            var lostNames = new List<string>();
+            for (int i = 0; i < houses.Count / 2; i++)
+            {
+                StashState st = ranked[i];
+                st.Owner = Orgs.Cuervos;
+                st.Dealers = 0;
+                for (int t = 0; t < Tiers.Count; t++)
+                    st.Guards[t] = 0;
+                lostNames.Add(Site(st.Site).Name);
             }
-            long quarter = Ledger.Balance(Ledger.Dirty(Orgs.Player)) / 4;
-            if (quarter > 0)
-                Ledger.Move(T, Ledger.Dirty(Orgs.Player), Ledger.Dirty(Orgs.Cuervos), quarter, "takeover", Orgs.Cuervos);
+            // The men: half the garrison and half the dealers walk. The crew riding with you stays with you.
+            int walked = 0;
+            for (int t = 0; t < Tiers.Count; t++)
+            {
+                int go = po.Garrison[t] / 2;
+                po.Garrison[t] -= go;
+                walked += go;
+            }
+            foreach (StashState st in Stashes)
+                if (st.Owner == Orgs.Player)
+                {
+                    int go = st.Dealers / 2;
+                    st.Dealers -= go;
+                    walked += go;
+                }
+            // The street cash: three quarters of what lies in the stashes we kept goes with the killers.
+            long taken = 0;
+            foreach (StashState st in Stashes)
+                if (st.Owner == Orgs.Player)
+                {
+                    string place = Ledger.Stash(st.Site);
+                    long cut = Ledger.Balance(place) * 3 / 4;
+                    if (cut > 0)
+                    {
+                        Ledger.Move(T, place, Ledger.Dirty(Orgs.Cuervos), cut, "takeover", Orgs.Cuervos);
+                        taken += cut;
+                    }
+                }
             SetRelation(Orgs.Player, Orgs.Cuervos, -60);
             Phase = Phase.Boss;
-            Log(EventKind.Story, "Shots outside the Club Tropicana. Los Cuervos killed Rafa on his own doorstep.", true);
-            Log(EventKind.Story, "Half the stock is gone and a quarter of the safe went with the killers. The seat is yours, boss.", true);
-            Log(EventKind.Story, "Lalo Duarte, your oldest friend, rides with you now, and Tino Reyes, Rafa's driver, waits at the club. Buy fronts, send lieutenants out, take the districts. Los Cuervos owe you blood.", true);
+            Log(EventKind.Story, "The lookout called: Los Cuervos stopped Rafa's car on the coast road. Two people heard the shots. Nobody saw the end. Rafa is dead.", true);
+            Log(EventKind.Story, (lostNames.Count > 0 ? string.Join(" and ", lostNames) + " went to Los Cuervos with everything in them. " : "")
+                + walked + (walked == 1 ? " man walked" : " men walked") + (taken > 0 ? ", and " + Money(taken) + " of the street money went with the killers" : "")
+                + ". The safe is untouched. The seat is yours, boss.", true);
+            Log(EventKind.Story, "Lalo Medina, your oldest friend (you learned to fly together), rides with you now. Tino Reyes, Rafa's driver, got away and waits at the club. Buy fronts, send lieutenants out, take back what was taken. Los Cuervos owe you blood.", true);
             NewWeek();
         }
 
-        /// <summary>The boss is dead: the next in line takes over, and the player carries on as them (D-82).</summary>
-        private void Succeed(OrgState o, string by)
+        private long StockLb(string site)
         {
-            Person? heir = null;
+            long lb = 0;
+            foreach (string g in Goods.Ids)
+                lb += Stock.Get(Ledger.Stash(site), g);
+            return lb;
+        }
+
+        /// <summary>
+        /// The line of succession as it stands: the living heirs, the most loyal first, ties to the better leader, then
+        /// to who joined first (D-119). The number two starts at full loyalty, so he leads it while he stays loyal.
+        /// </summary>
+        public List<Person> LineOfSuccession(OrgState o)
+        {
+            var line = new List<Person>();
             foreach (string id in o.Succession)
             {
                 Person? p = FindPerson(id);
                 if (p != null && p.Alive)
-                {
-                    heir = p;
-                    break;
-                }
+                    line.Add(p);
             }
+            var order = new List<Person>(line);
+            line.Sort((a, b) =>
+            {
+                int c = b.Loyalty.CompareTo(a.Loyalty);
+                if (c == 0)
+                    c = b.Leadership.CompareTo(a.Leadership);
+                return c != 0 ? c : order.IndexOf(a).CompareTo(order.IndexOf(b));
+            });
+            return line;
+        }
+
+        /// <summary>
+        /// The boss is dead: the first in the line of succession takes over, and the player carries on as them (D-82,
+        /// D-101). A new boss is a smaller name: half the renown. When the player's line runs out a man from the hall
+        /// steps up, and the fall is recorded, never a game over (D-83, D-119). A rival with nobody left is finished.
+        /// </summary>
+        public void Succeed(OrgState o, string by)
+        {
+            List<Person> line = LineOfSuccession(o);
+            Person? heir = line.Count > 0 ? line[0] : null;
             if (heir == null)
             {
                 if (o.Id == Orgs.Player)
                 {
-                    OrgFallen = true;
-                    Ending("The fall: the organisation died with its last lieutenant.");
+                    heir = HallMan(o);
+                    Ending("The fall: the last of the old crew is gone, and a man from the hall takes the seat.");
                 }
-                else if (!o.Destroyed)
+                else
                 {
-                    o.Destroyed = true;
-                    foreach (StashState st in Stashes)
-                        if (st.Owner == o.Id)
-                            st.Owner = "";
-                    foreach (BusinessState b in Businesses)
-                        if (b.Owner == o.Id)
-                            b.Owner = "";
-                    foreach (Party q in Parties.ToArray())
-                        if (q.Org == o.Id)
-                            Parties.Remove(q);
-                    Log(EventKind.Story, o.Name + " have nobody left to lead them. They are finished.", true);
+                    if (!o.Destroyed)
+                    {
+                        o.Destroyed = true;
+                        foreach (StashState st in Stashes)
+                            if (st.Owner == o.Id)
+                                st.Owner = "";
+                        foreach (BusinessState b in Businesses)
+                            if (b.Owner == o.Id)
+                                b.Owner = "";
+                        foreach (Party q in Parties.ToArray())
+                            if (q.Org == o.Id)
+                                Parties.Remove(q);
+                        Log(EventKind.Story, o.Name + " have nobody left to lead them. They are finished.", true);
+                    }
+                    return;
                 }
-                return;
             }
             o.Succession.Remove(heir.Id);
             heir.Boss = true;
+            heir.Wage = 0;
             o.BossId = heir.Id;
+            double renown = o.Renown;
+            o.Renown = Math.Floor(renown / 2);
             Log(EventKind.Story, heir.Name + " takes over " + o.Name + ".", true);
             if (o.Id != Orgs.Player)
                 return;
+            Log(EventKind.Story, "A new boss is a smaller name: renown " + Gd.Format("%.0f", renown) + " to " + Gd.Format("%.0f", o.Renown) + ".", true);
             PlayerPerson = heir.Id;
             Party? led = FindParty(heir.Party);
-            if (led != null)
+            if (led == null && heir.Party.StartsWith("with:", StringComparison.Ordinal))
+                led = FindParty(heir.Party.Substring(5));
+            if (led != null && led.Org == o.Id)
+            {
+                led.Leader = heir.Id;
+                heir.Party = led.Id;
                 PlayerParty = led.Id;
+            }
             else
             {
                 heir.Party = "";
                 Respawn(heir);
             }
             Log(EventKind.Story, "You carry on as " + heir.Name + ".", true);
+        }
+
+        /// <summary>A man from the hiring hall steps up when nobody is left in the line (D-119). Named on the names stream.</summary>
+        private Person HallMan(OrgState o)
+        {
+            var rng = Rng.NamesRng;
+            string name = Names.First[rng.RandBelow(Names.First.Length)] + " " + Names.Last[rng.RandBelow(Names.Last.Length)];
+            var p = new Person
+            {
+                Id = NewId("p"), Name = name, Org = o.Id, Leadership = 1, Tactics = 1, Trade = 1, Stealth = 1, Loyalty = 1.0, Party = "",
+            };
+            People.Add(p);
+            o.Succession.Add(p.Id);
+            return p;
         }
 
         public void Ending(string text)

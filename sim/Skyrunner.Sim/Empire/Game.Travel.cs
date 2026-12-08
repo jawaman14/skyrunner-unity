@@ -44,6 +44,14 @@ namespace Skyrunner.Sim.Empire
                         left = 0;
                     }
                 }
+                if (p.Dest.Length == 0)
+                {
+                    // Off the road with nowhere to go (a hunt that ended): stand here until ordered on.
+                    p.State = PartyState.Idle;
+                    p.Path.Clear();
+                    p.PathIndex = 0;
+                    continue;
+                }
                 if (p.PathIndex >= p.Path.Count)
                 {
                     p.State = PartyState.Idle;
@@ -133,6 +141,8 @@ namespace Skyrunner.Sim.Empire
                         }
                         continue;
                     }
+                    if (a.Police && !Suspicious(a, b))
+                        continue;
                     double sa = Strength(a), sb = Strength(b);
                     bool attack = a.Police ? sa >= 0.6 * sb : sa >= 1.25 * sb;
                     if (!attack)
@@ -147,10 +157,54 @@ namespace Skyrunner.Sim.Empire
             }
         }
 
+        /// <summary>
+        /// A patrol that sees a party decides once whether to pull it over: likelier for a known outfit (its heat), a
+        /// big crew or in daylight. Waved through, the party isn't looked at again by that patrol for two hours.
+        /// </summary>
+        private bool Suspicious(Party cop, Party b)
+        {
+            string key = "eyed:" + cop.Id + ":" + b.Id;
+            if (Counters.TryGetValue(key, out long until) && until > T)
+                return false;
+            double p = Gd.Clampf(Bal.Suspicion + Org(b.Org).Heat / 100.0 + (b.Heads() > 8 ? 0.1 : 0.0) - (Night ? 0.1 : 0.0), 0.1, 0.95);
+            if (Rng.Suspicion.Random() < p)
+            {
+                Counters.Remove(key);
+                return true;
+            }
+            Counters[key] = (long)(T + 2 * Hour);
+            return false;
+        }
+
+        /// <summary>Patrols' memories of whom they waved through, dropped once they lapse.</summary>
+        private void ForgetSightings()
+        {
+            var stale = new List<string>();
+            foreach (KeyValuePair<string, long> kv in Counters)
+                if (kv.Key.StartsWith("eyed:", StringComparison.Ordinal) && kv.Value <= T)
+                    stale.Add(kv.Key);
+            foreach (string k in stale)
+                Counters.Remove(k);
+        }
+
         public string Describe(Party b)
         {
             string who = Org(b.Org).Name;
             return b.Name + " (" + who + ", " + b.Heads() + " men" + (b.Vehicles.Count > 0 ? ", " + Vehicles.Get(b.Vehicles[0]).Name.ToLowerInvariant() : "") + ")";
+        }
+
+        /// <summary>
+        /// A hunt is over: the hunter stands where the trail went cold, off the road (it routes from there when next
+        /// ordered). Its old destination is forgotten, or it would "arrive" there without travelling.
+        /// </summary>
+        internal void EndChase(Party p)
+        {
+            p.Chasing = "";
+            p.State = PartyState.Idle;
+            p.At = "";
+            p.Dest = "";
+            p.Path.Clear();
+            p.PathIndex = 0;
         }
 
         internal void ChaseStep(Party a, Party b)
@@ -237,7 +291,7 @@ namespace Skyrunner.Sim.Empire
         {
             runner.SafeUntil = T + Hour;
             chaser.SafeUntil = T + Hour * 0.5;
-            chaser.Chasing = "";
+            EndChase(chaser);
             bool mine = runner.Org == Orgs.Player || chaser.Org == Orgs.Player;
             Log(EventKind.Fight, runner.Name + " got away from " + chaser.Name + ".", mine);
         }
@@ -259,7 +313,7 @@ namespace Skyrunner.Sim.Empire
             foreach (string g in Goods.Ids)
                 if (Goods.Get(g).Illegal)
                     goods += Carrying(p, g) * Goods.Get(g).Street;
-            return 300 + (long)(Org(p.Org).Heat * 40) + goods / 20;
+            return (long)(Bal.BribeBase + Org(p.Org).Heat * Bal.BribeHeat + goods * Bal.BribeShare);
         }
 
         private void OfferEncounter(Party mine, Party theirs, bool theyAttack)

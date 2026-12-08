@@ -5,12 +5,13 @@ namespace Skyrunner.Sim.Empire
 {
     public sealed partial class Game
     {
-        /// <summary>Market towns' districts get a street market; the rest of the island is farms, jungle and hills.</summary>
-
         /// <summary>A new game: 1980, Rafa's organisation, the nephew working for him (the prologue).</summary>
-        public static Game New(WorldMap map, long seed)
+        public static Game New(WorldMap map, long seed) => New(map, seed, new Balance());
+
+        /// <summary>A new game on other balance numbers (balance runs only: they are not saved).</summary>
+        public static Game New(WorldMap map, long seed, Balance balance)
         {
-            var g = new Game(map, seed);
+            var g = new Game(map, seed) { Bal = balance };
             g.Setup();
             return g;
         }
@@ -110,7 +111,7 @@ namespace Skyrunner.Sim.Empire
 
             // Los Cuervos: a gang with a war chest, a crew on the streets and a runner bringing grass down from the farms.
             Person cuervo = AddPerson(Orgs.Cuervos, "Hector \"El Cuervo\" Salcedo", true, 4, 4, 2, 2, 0);
-            Person flaco = AddPerson(Orgs.Cuervos, "Memo \"Flaco\" Ibarra", false, 2, 3, 1, 1, 200);
+            Person flaco = AddPerson(Orgs.Cuervos, "Memo \"Flaco\" Arriaga", false, 2, 3, 1, 1, 200);
             Person chato = AddPerson(Orgs.Cuervos, "Raul \"Chato\" Tovar", false, 1, 1, 2, 2, 150);
             OrgState co = Org(Orgs.Cuervos);
             co.BossId = cuervo.Id;
@@ -146,7 +147,7 @@ namespace Skyrunner.Sim.Empire
             Goods0(Ledger.Stash("estate"), "coke", 15);
 
             // The law: a task force with a budget, two patrol cars and a cutter.
-            Person captain = AddPerson(Orgs.Police, "Captain Ramon Vega", true, 3, 3, 0, 0, 0);
+            Person captain = AddPerson(Orgs.Police, "Captain Elena Castellanos", true, 3, 3, 0, 0, 0);
             OrgState law = Org(Orgs.Police);
             law.BossId = captain.Id;
             law.Garrison[1] = 10;
@@ -161,7 +162,7 @@ namespace Skyrunner.Sim.Empire
             cutter.Order = new Order { Kind = OrderKind.Patrol, Target = "sea" };
 
             RollForHire();
-            Log(EventKind.Story, Map.Name + ", 1980. Your uncle Rafa runs the " + Map.Site("club").Name + " and everything behind it. You work for him.", true);
+            Log(EventKind.Story, Map.Name + ", 1980. Your uncle Rafa runs Costa Brava Air Services, " + Map.Site("club").Name + " and everything behind them. You work for him.", true);
             Log(EventKind.Story, PrologueText(0), true);
         }
 
