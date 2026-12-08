@@ -1,0 +1,98 @@
+{
+  "name": "e3d",
+  "about": "ROADMAP E3 (e3d, with supply on): with the player at home, the island should run by itself for the length of a campaign (60 days in the study, 30 in CI). The rivals stay in business with a working crew, dealing pays for them, the law raids now and then, and the gangs fight. Each target scores 1 inside its band and partial credit near it (scale: the distance at which credit reaches 0). Metrics are listed by `skyrunner-lab run --json`; agg is mean (share, for 0/1 metrics), min, p50 or max over the seeds. e3d adds: the rivals pay their way without hoarding, an idle player does not get rich, source shelves run short now and then, and rival lieutenants sometimes waver.",
+  "targets": [
+    {
+      "name": "Los Cuervos are still standing at the end",
+      "metric": "standing.cuervos",
+      "agg": "share",
+      "lo": 0.9,
+      "scale": 0.5
+    },
+    {
+      "name": "The Morettis are still standing at the end",
+      "metric": "standing.moretti",
+      "agg": "share",
+      "lo": 0.9,
+      "scale": 0.5
+    },
+    {
+      "name": "Los Cuervos keep a crew after the first week",
+      "metric": "men.cuervos.min",
+      "agg": "mean",
+      "lo": 10,
+      "scale": 8
+    },
+    {
+      "name": "The Morettis keep a crew after the first week",
+      "metric": "men.moretti.min",
+      "agg": "mean",
+      "lo": 7,
+      "scale": 6
+    },
+    {
+      "name": "Los Cuervos' business pays its way, without hoarding",
+      "metric": "net_week.cuervos",
+      "agg": "mean",
+      "lo": 0,
+      "scale": 3000,
+      "hi": 8000
+    },
+    {
+      "name": "The Morettis' business pays its way, without hoarding",
+      "metric": "net_week.moretti",
+      "agg": "mean",
+      "lo": 0,
+      "scale": 3000,
+      "hi": 8000
+    },
+    {
+      "name": "The law raids a stash or a headquarters now and then",
+      "metric": "raids.law.per_week",
+      "agg": "mean",
+      "lo": 0.25,
+      "hi": 1.5,
+      "scale": 0.5
+    },
+    {
+      "name": "The gangs raid each other's stashes now and then",
+      "metric": "raids.gang.per_week",
+      "agg": "mean",
+      "lo": 0.25,
+      "hi": 2,
+      "scale": 0.5
+    },
+    {
+      "name": "An idle player does not get rich",
+      "metric": "net_week.player",
+      "agg": "mean",
+      "lo": -1500,
+      "hi": 1500,
+      "scale": 3000
+    },
+    {
+      "name": "Source shelves run short now and then",
+      "metric": "supply.scarce.share",
+      "agg": "mean",
+      "lo": 0.15,
+      "hi": 0.5,
+      "scale": 0.15
+    },
+    {
+      "name": "Wholesale sits near its normal price",
+      "metric": "supply.mul.mean",
+      "agg": "mean",
+      "lo": 0.9,
+      "hi": 1.3,
+      "scale": 0.2
+    },
+    {
+      "name": "Rival lieutenants waver now and then",
+      "metric": "loyalty.rivals.low.share",
+      "agg": "mean",
+      "lo": 0.03,
+      "hi": 0.3,
+      "scale": 0.05
+    }
+  ]
+}
