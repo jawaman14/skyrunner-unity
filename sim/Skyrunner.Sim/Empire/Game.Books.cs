@@ -75,6 +75,7 @@ namespace Skyrunner.Sim.Empire
 
         private void Hourly()
         {
+            SupplyHourly();
             foreach (StashState st in Stashes)
             {
                 st.Heat = Math.Max(0, st.Heat - Bal.StashHeatDecay * GuardCoolFactor(st));
@@ -219,6 +220,7 @@ namespace Skyrunner.Sim.Empire
             if (DayIndex % 3 == 0)
                 RollForHire();
             RollCalendar();
+            SupplyDaily();
             TradeDay();
             foreach (OrgState o in OrgList)
                 if (!o.Destroyed && o.Kind != OrgKind.Player && o.Kind != OrgKind.Law)

@@ -343,6 +343,7 @@ namespace Skyrunner.Sim.Empire
                 long cents = WholesaleCents(Site(from), good, null);
                 long purse = RoadPurse(good, lb, org);
                 long buyable = Math.Min(lb, Math.Max(0, funds - Orgs.Get(org).Reserve / 2 - purse) * 100 / Math.Max(1, cents));
+                buyable = Math.Min(buyable, SourceOnHand(from, good)); // an empty source is no run
                 double street = m != null ? StreetPrice(m, good) : Goods.Get(good).Street;
                 double margin = (street * 0.9 * 100 - cents) * buyable / 100.0 - purse;
                 // Heat is a cost too: past 20 the law starts raiding, so a warm outfit weighs each point the load will

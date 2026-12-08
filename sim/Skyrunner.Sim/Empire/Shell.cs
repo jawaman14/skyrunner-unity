@@ -386,7 +386,12 @@ namespace Skyrunner.Sim.Empire
             {
                 sb.Append("  Wholesale $/lb:");
                 foreach (string g in s.Def.Sells)
+                {
                     sb.Append(' ').Append(g).Append(' ').Append(Gd.Format("%.2f", Game.WholesaleCents(s, g, Game.FindPerson(p.Leader)) / 100.0));
+                    long have = Game.SourceOnHand(s.Id, g);
+                    if (have != long.MaxValue)
+                        sb.Append(" (").Append(have).Append(" lb on hand)");
+                }
                 sb.Append('\n');
             }
             if (s.Def.Shops.Length > 0)
