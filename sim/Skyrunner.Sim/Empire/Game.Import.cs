@@ -193,7 +193,7 @@ namespace Skyrunner.Sim.Empire
                 Log(EventKind.Warning, "The import for " + name + " found someone else's men there and went back out.", mine);
                 return;
             }
-            long cents = Math.Max(1, Gd.Roundi(Goods.Get(sh.Good).Wholesale * CutMul(sh.Good) * ImportPriceMul * 100));
+            long cents = ImportCents(sh.Good);
             long room = Math.Max(0, StoreCap(sh.To) - Stock.Weight(Ledger.Stash(sh.To)));
             long afford = Math.Max(0, Ledger.Balance(Ledger.Dirty(sh.For))) * 100 / cents;
             long lb = Math.Min(sh.Lb, Math.Min(room, afford));
@@ -217,6 +217,77 @@ namespace Skyrunner.Sim.Empire
             Count("imports_landed", 1);
             Log(EventKind.Money, "An import landed at " + name + ": " + lb + " lb of " + Goods.Get(sh.Good).Name.ToLowerInvariant() + " for " + Money(cost) + ".", mine);
         }
+
+        /// <summary>
+        /// A rival that has become an importer (supply on) asks for a weekly load to the house with the most room, of the
+        /// good that pays best over its landed price, sized to half the room and what four loads' cash in the safe allows.
+        /// No draw: the choice is the same on every seed with the same state. An import already running is left alone; one
+        /// that cannot be paid for goes back out on landing (<see cref="LandImport"/>), and a safe that falls below one
+        /// load's price stops it.
+        /// </summary>
+        private void ImportAi(OrgState o)
+        {
+            if (!SupplyOn || o.Id == Orgs.Player || o.Kind == OrgKind.Law)
+                return;
+            long safe = Ledger.Balance(Ledger.Dirty(o.Id));
+            foreach (var origin in Origins)
+            {
+                if (origin.Template.Length == 0)
+                    continue;
+                SupplyLane lane = Lane(origin.Template)!;
+                ImportPlan? running = Imports.Find(i => i.Org == o.Id && i.Origin == origin.Account);
+                if (running != null)
+                {
+                    if (safe < ImportCents(running.Good) * running.Lb / 100)
+                    {
+                        StopImport(o.Id, origin.Key);
+                        Note(o, "import", "the safe can't pay for the loads from " + origin.Name);
+                    }
+                    continue;
+                }
+                if (TierWith(o.Id, origin.Account) < SupplyTier.Importer)
+                    continue;
+                string? house = null;
+                long room = 0;
+                foreach (StashState st in Stashes)
+                {
+                    if (st.Owner != o.Id || Site(st.Site).Kind != SiteKind.Stash || (lane.Sea && !Site(st.Site).Def.Coastal))
+                        continue;
+                    long r = StoreCap(st.Site) - Stock.Weight(Ledger.Stash(st.Site));
+                    if (r > room)
+                    {
+                        room = r;
+                        house = st.Site;
+                    }
+                }
+                if (house == null)
+                    continue;
+                Market? m = MarketIn(Site(house).District);
+                string? good = null;
+                double best = 0;
+                foreach (string gd in lane.Goods)
+                {
+                    double street = m != null ? StreetPrice(m, gd) : Goods.Get(gd).Street;
+                    double margin = street * 100 - ImportCents(gd);
+                    if (margin > best)
+                    {
+                        best = margin;
+                        good = gd;
+                    }
+                }
+                if (good == null)
+                    continue;
+                long lb = Math.Min(ImportMaxLb, Math.Min(room / 2, safe * 100 / (4 * ImportCents(good))));
+                lb = lb / 50 * 50;
+                if (lb < 50)
+                    continue;
+                if (Import(o.Id, origin.Key, house, good, lb).Ok)
+                    Note(o, "import", lb + " lb of " + good + " a week from " + origin.Name + " to " + Site(house).Name);
+            }
+        }
+
+        /// <summary>What an import costs a pound on landing, in cents (before any landing fee).</summary>
+        private long ImportCents(string good) => Math.Max(1, Gd.Roundi(Goods.Get(good).Wholesale * CutMul(good) * ImportPriceMul * 100));
 
         /// <summary>The outfit's standing with each origin, for the console.</summary>
         public string StandingText(string org)
