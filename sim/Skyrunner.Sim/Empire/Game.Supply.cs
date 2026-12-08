@@ -162,7 +162,7 @@ namespace Skyrunner.Sim.Empire
         public long SourceOnHandFor(string site, string good, string org)
         {
             long have = SourceOnHand(site, good);
-            if (have == long.MaxValue || TierWith(org, OriginOf(site, good)) >= SupplyTier.Partner)
+            if (have == long.MaxValue || TierWith(org, OriginOf(site, good)) >= SupplyTier.Partner || org.Length > 0 && LandingHolder(site) == org)
                 return have;
             return Math.Max(0, have - Gd.Roundi(SupplyNormal(site, good) * HoldbackShare));
         }

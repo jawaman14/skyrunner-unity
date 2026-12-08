@@ -204,6 +204,14 @@ namespace Skyrunner.Sim.Empire
             }
             long cost = (cents * lb + 99) / 100;
             Ledger.Move(T, Ledger.Dirty(sh.For), "outside:suppliers", cost, "wholesale", sh.For);
+            string holder = LandingHolder(sh.To);
+            if (holder.Length > 0 && holder != sh.For)
+            {
+                long fee = Gd.Roundi(cost * ImportLandingFee);
+                fee = Ledger.MoveUpTo(T, Ledger.Dirty(sh.For), Ledger.Dirty(holder), fee, "tribute", sh.For);
+                if (fee > 0)
+                    Log(EventKind.Money, Org(holder).Name + " took " + Money(fee) + " for the landing at " + name + ".", mine || holder == Orgs.Player);
+            }
             Stock.Move(l.Origin, Ledger.Stash(sh.To), sh.Good, lb);
             Standing(sh.For, l.Origin, lb);
             Count("imports_landed", 1);

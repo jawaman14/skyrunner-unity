@@ -297,7 +297,7 @@ namespace Skyrunner.Sim.Empire
 
         public long WholesaleCents(Site src, string good, Person? buyer)
         {
-            double p = Goods.Get(good).Wholesale * src.Def.PriceMul * CutMul(good) * ScarcityMul(src.Id, good) * GrudgeMul(src.Id, buyer?.Org ?? "") * PartnerMul(src.Id, good, buyer?.Org ?? "") * (1 - 0.03 * (buyer?.Trade ?? 0));
+            double p = Goods.Get(good).Wholesale * src.Def.PriceMul * CutMul(good) * ScarcityMul(src.Id, good) * GrudgeMul(src.Id, buyer?.Org ?? "") * PartnerMul(src.Id, good, buyer?.Org ?? "") * LandingMul(src.Id, good, buyer?.Org ?? "") * (1 - 0.03 * (buyer?.Trade ?? 0));
             return Math.Max(1, Gd.Roundi(p * 100)) ; // in cents per lb
         }
 
@@ -326,7 +326,8 @@ namespace Skyrunner.Sim.Empire
             long cost = (cents * lb + 99) / 100;
             if (Cash(p) < cost)
                 return Result.No("that costs " + Money(cost) + "; the party carries " + Money(Cash(p)));
-            Ledger.Move(T, Ledger.Party(p.Id), "outside:suppliers", cost, "wholesale", actor);
+            long fee = tracked ? PayLanding(s.Id, good, actor, Ledger.Party(p.Id), cost) : 0;
+            Ledger.Move(T, Ledger.Party(p.Id), "outside:suppliers", cost - fee, "wholesale", actor);
             Stock.Move(tracked ? SourcePlace(s.Id) : "outside:suppliers", Ledger.Party(p.Id), good, lb);
             if (tracked)
                 Standing(actor, OriginOf(s.Id, good), lb);
