@@ -256,6 +256,13 @@ namespace Skyrunner.Sim.Empire
                     long lb = Math.Min(Math.Min(o.Lb, afford), MaxCapacity(p) - Cargo(p));
                     if (!o.Sell && Stash(o.Target) != null)
                         lb = Math.Min(lb, StoreCap(o.Target) - Stock.Weight(Ledger.Stash(o.Target))); // no more than will fit
+                    lb = Math.Min(lb, SourceOnHand(o.From, o.Good)); // take what the source has
+                    if (lb <= 0 && SourceOnHand(o.From, o.Good) <= 0)
+                    {
+                        Block(p, SupplyShort(src, o.Good, 1));
+                        o.Leg = 0;
+                        return;
+                    }
                     if (lb > 0)
                     {
                         Result r = Buy(p.Org, p.Id, o.Good, lb);
