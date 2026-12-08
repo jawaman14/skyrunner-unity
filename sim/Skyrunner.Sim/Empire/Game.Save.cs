@@ -5,11 +5,13 @@ namespace Skyrunner.Sim.Empire
 {
     /// <summary>
     /// Saves: the whole state as one JSON document, versioned. A save from a newer version is refused with a reason; an
-    /// older one goes through the migration steps (D-73: a save is never silently dropped). Version 1 is the first.
+    /// older one goes through the migration steps (D-73: a save is never silently dropped). Version 1 is the first; each
+    /// version's additions are optional keys, so an older save loads with them empty.
     /// </summary>
     public sealed partial class Game
     {
-        public const int SaveVersion = 1;
+        /// <summary>2: buyers' orders and price wars (E4a); a version 1 save loads with none.</summary>
+        public const int SaveVersion = 2;
 
         public string Save()
         {
@@ -43,6 +45,11 @@ namespace Skyrunner.Sim.Empire
             d["goals"] = Snapshot.ToVar(Goals);
             d["endings"] = Snapshot.ToVar(Endings);
             d["counters"] = Snapshot.ToVar(Counters);
+            d["buyer_orders"] = Snapshot.ToVar(BuyerOrders);
+            d["past_orders"] = Snapshot.ToVar(PastOrders);
+            d["war"] = Snapshot.ToVar(War);
+            d["past_wars"] = Snapshot.ToVar(PastWars);
+            d["war_quiet_until"] = Snapshot.Bits(WarQuietUntil);
             var accounts = new GdDict();
             foreach (string a in Ledger.Accounts)
                 accounts[a] = Ledger.Balance(a);
@@ -114,6 +121,14 @@ namespace Skyrunner.Sim.Empire
             g.Goals = Snapshot.From<List<WeeklyGoal>>(d["goals"]);
             g.Endings = Snapshot.From<List<string>>(d["endings"]);
             g.Counters = Snapshot.From<Dictionary<string, long>>(d["counters"]);
+            if (version >= 2)
+            {
+                g.BuyerOrders = Snapshot.From<List<BuyerOrder>>(d["buyer_orders"]);
+                g.PastOrders = Snapshot.From<List<BuyerOrder>>(d["past_orders"]);
+                g.War = Snapshot.From<PriceWar?>(d["war"]);
+                g.PastWars = Snapshot.From<List<PriceWar>>(d["past_wars"]);
+                g.WarQuietUntil = Snapshot.Dbl(d["war_quiet_until"]);
+            }
             foreach (var kv in (GdDict)d["ledger"]!)
                 g.Ledger.Restore((string)kv.Key!, (long)(double)kv.Value!);
             g.Ledger.Serial = (long)(double)d["ledger_serial"]!;
