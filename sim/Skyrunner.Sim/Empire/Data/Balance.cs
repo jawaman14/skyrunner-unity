@@ -54,5 +54,19 @@ namespace Skyrunner.Sim.Empire
         public double HireRunway = 10.6;
         /// <summary>An outfit lets men go when it holds less than this many days of wages.</summary>
         public double DismissDays = 1;
+
+        // E4c, lieutenant loyalty (Game.Loyalty.cs). Untuned: the E4c defaults.
+        /// <summary>Below this loyalty a lieutenant may make trouble each morning.</summary>
+        public double TroubleBelow = 0.35;
+        /// <summary>The chance, each morning, that a lieutenant below <see cref="TroubleBelow"/> makes trouble.</summary>
+        public double TroubleChance = 0.15;
+        /// <summary>Loyalty every lieutenant gains on a payday met.</summary>
+        public double PaidLoyalty = 0.02;
+        /// <summary>Loyalty a bonus buys.</summary>
+        public double BonusLoyalty = 0.1;
+        /// <summary>A bonus is this many days of the man's wage.</summary>
+        public double BonusDays = 5;
+        /// <summary>Loyalty the others lose when a lieutenant is killed.</summary>
+        public double GriefLoyalty = 0.05;
     }
 }

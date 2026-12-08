@@ -18,6 +18,7 @@ namespace Skyrunner.Sim.Empire
             "orders", // E4a: buyers' orders, where and what
             "wars", // E4a: price wars and supply cuts, whether one starts, its kind, market and length
             "captives", // E4b: prisoners taken, escapes, the holder's choice
+            "loyalty", // E4c: lieutenants' trouble, what kind, how much
         };
 
         private readonly Dictionary<string, PyRandom> _rng = new Dictionary<string, PyRandom>(StringComparer.Ordinal);
@@ -45,5 +46,6 @@ namespace Skyrunner.Sim.Empire
         public PyRandom Orders => _rng["orders"];
         public PyRandom Wars => _rng["wars"];
         public PyRandom Captives => _rng["captives"];
+        public PyRandom Loyalty => _rng["loyalty"];
     }
 }
