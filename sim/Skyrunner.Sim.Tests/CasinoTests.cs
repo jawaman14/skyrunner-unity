@@ -126,5 +126,29 @@ namespace Skyrunner.Sim.Tests
             EmpireTests.Run(b, 48);
             Assert.That(b.Save(), Is.EqualTo(a.Save()));
         }
-    }
+    
+        [Test]
+        public void A_rich_rival_buys_two_tenths_and_banks_its_share()
+        {
+            Game g = Started(3);
+            g.Ledger.Move(g.T, "outside:test", Ledger.Clean(Orgs.Cuervos), 60000, "start", "test");
+            g.SetRelation(Orgs.Cuervos, Orgs.Morettis, 0);
+            for (int d = 0; d < 21; d++)
+                EmpireTests.Run(g, 24);
+            Assert.That(g.StakeOf(Orgs.Cuervos), Is.EqualTo(Game.AiMaxTenths));
+            Assert.That(g.StakeOf(Orgs.Morettis), Is.Zero, "the Family buys no tenths of its own house");
+            Assert.That(g.Ledger.Log.Any(t => t.Reason == "collect" && t.From == Game.CasinoAccount(Orgs.Cuervos)), Is.True, "the share was banked");
+            EmpireTests.AssertBooks(g);
+        }
+
+        [Test]
+        public void A_rival_at_odds_with_the_family_buys_nothing()
+        {
+            Game g = Started(3);
+            g.Ledger.Move(g.T, "outside:test", Ledger.Clean(Orgs.Cuervos), 60000, "start", "test");
+            g.SetRelation(Orgs.Cuervos, Orgs.Morettis, -50);
+            EmpireTests.Run(g, 24 * 3);
+            Assert.That(g.StakeOf(Orgs.Cuervos), Is.Zero);
+        }
+}
 }

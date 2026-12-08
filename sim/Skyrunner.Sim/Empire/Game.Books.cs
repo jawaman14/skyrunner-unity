@@ -230,6 +230,7 @@ namespace Skyrunner.Sim.Empire
                     WorksAi(o);
                     LoyaltyAi(o);
                     NightsAi(o);
+                    CasinoAi(o);
                 }
             LawAi();
             CaptivesDaily();
