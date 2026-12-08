@@ -175,6 +175,8 @@ namespace Skyrunner.Client
             GUILayout.BeginVertical(GUI.skin.box);
             GUILayout.Label(g.Phase == Phase.Prologue ? "Rafa's errand" : "This week", _title);
             GUILayout.Label(g.Objective(), _small);
+            if (g.Phase == Phase.Prologue && talkStory != null && g.Main?.At == "club" && GUILayout.Button("Talk to Rafa"))
+                Talk("rafa");
             GUILayout.EndVertical();
             Party? p = g.Main;
             if (p != null)

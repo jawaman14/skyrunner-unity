@@ -160,5 +160,29 @@ namespace Skyrunner.Sim.Tests
             Assert.That(nobody.Text, Does.Contain("Nobody by that name"));
             EmpireTests.AssertBooks(g);
         }
+
+        [Test]
+        public void Rafa_briefs_the_errand_and_hands_over_cash_then_is_gone()
+        {
+            var sh = new Shell(Game.New(Map, 2));
+            Game g = sh.Game;
+            Party me = g.Main!;
+            Assert.That(me.At, Is.EqualTo("club"));
+            var s = new Scene(sh, Json.Value, "rafa");
+            Assert.That(s.Text, Does.Contain("Rafa: \"The growers at Finca Morales"));
+            long cash = g.Cash(me);
+            s.Choose(Pick(s, "I'll take $500"));
+            Assert.That(s.Acts.Last(), Does.StartWith("> withdraw 500\nok"));
+            Assert.That(g.Cash(me), Is.EqualTo(cash + 500));
+            s.Choose(Pick(s, "On my way"));
+            Assert.That(s.Text, Does.Contain("And " + g.FindPerson(g.PlayerPerson)!.Name.Split(' ')[0] + ". Don't take the coast road."));
+            me.At = "t-centro";
+            Assert.That(new Scene(sh, Json.Value, "rafa").Text, Does.Contain("go home first"));
+            g.Takeover();
+            var after = new Scene(sh, Json.Value, "rafa");
+            Assert.That(after.Text, Does.Contain("chair in the back room is empty"));
+            Assert.That(after.Done, Is.True);
+            EmpireTests.AssertBooks(g);
+        }
 }
 }

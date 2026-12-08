@@ -34,14 +34,14 @@ namespace Skyrunner.Play
                     return "refused: can't find unity/Assets/Skyrunner/Talk/skyrunner.ink";
                 string knot = w.Length > 1 ? w[1].ToLowerInvariant() : "";
                 string who = "";
-                if (knot != "club" && knot != "casino")
+                if (knot != "club" && knot != "casino" && knot != "rafa")
                 {
                     string q = string.Join(" ", w, 1, w.Length - 1).ToLowerInvariant();
                     Game g = shell.Game;
                     Person? p = q.Length == 0 ? null : g.People.Find(x => x.Alive && x.Org == Orgs.Player && !x.Boss && x.Id != g.PlayerPerson
                                                                            && x.Name.ToLowerInvariant().StartsWith(q, StringComparison.Ordinal));
                     if (p == null)
-                        return "refused: talk club | talk casino | talk <lieutenant>";
+                        return "refused: talk club | casino | rafa | <lieutenant>";
                     knot = "lieutenant";
                     who = p.Id;
                 }
@@ -51,7 +51,7 @@ namespace Skyrunner.Play
             if (w[0] == "say")
             {
                 if (_scene == null || _scene.Done)
-                    return "refused: nobody is talking to you (talk club | talk casino | talk <lieutenant>)";
+                    return "refused: nobody is talking to you (talk club | casino | rafa | <lieutenant>)";
                 int n = w.Length > 1 && int.TryParse(w[1], out int k) ? k : 0;
                 int acts = _scene.Acts.Count;
                 string r = _scene.Choose(n - 1);

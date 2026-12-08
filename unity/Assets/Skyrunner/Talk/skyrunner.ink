@@ -1,5 +1,6 @@
 // Skyrunner's talk (E4e). Each knot is a scene the game opens: `club` at the player's nightclub or hotel, `casino` at
-// the Hotel Cielo on Isla Soberana, `lieutenant` with one of your lieutenants (the game names who). The game sets the variables below before every line, and the scene acts only
+// the Hotel Cielo on Isla Soberana, `lieutenant` with one of your lieutenants (the game names who), `rafa`
+// with your uncle during the prologue's errands. The game sets the variables below before every line, and the scene acts only
 // through act(cmd), a console command whose answer comes back as text; ok() says whether it was done. So a scene can
 // never do what the console can't, and every refusal the player hears is the sim's own reason. money(n) writes $1,500.
 // Content is fictional (AGENTS.md). Lines tagged "speaker:" are said by that person.
@@ -29,6 +30,9 @@ VAR casino_town = ""
 VAR caged_today = 0
 VAR cage_cap = 0
 VAR casino_till = 0
+VAR prologue = false
+VAR prologue_step = 0
+VAR me = ""
 VAR who_id = ""
 VAR who_name = ""
 VAR who_loyalty = 0
@@ -172,3 +176,43 @@ Ochoa, the General's man at the cage, looks up from the ledger. # speaker: Ochoa
 - who_loyalty >= trouble_below: "You wanted me?" They don't quite look at you.
 - else: "Make it quick." Something has gone wrong between you.
 }
+
+// ------------------------------------------------------------------ Rafa, during the prologue (the errands of Game.Prologue)
+
+=== rafa ===
+{not prologue:
+    Rafa's chair in the back room is empty. Somebody has left his glasses on the ledger, folded, the way he left them.
+    -> END
+}
+{at != "club":
+    Rafa is at the club. If you want a word, go home first.
+    -> END
+}
+Rafa looks up from the ledger and takes his glasses off. # speaker: Rafa
+{prologue_step:
+- 0: "The growers at Finca Morales have 200 lb for us. Up on the plain, past the reservoir. It goes to Warehouse 7 by the old port." # speaker: Rafa
+- 1: "Good. Now sell a hundred pounds of it on the street in San Telmo Centro. Small, quick, and mind the patrols." # speaker: Rafa
+- else: "Three thousand dollars, home, in this safe. Then we talk about real work." # speaker: Rafa
+}
+-> ask
+
+= ask
++ {prologue_step == 0} [How do I pay the growers?]
+    "Cash. You've got {money(cash)} on you. Not enough, you take it from the safe." # speaker: Rafa
+    -> ask
++ {prologue_step == 0} [I'll take $500 from the safe.]
+    ~ temp took = act("withdraw 500")
+    {ok(): He counts it out himself. "Bring back the receipt. Joking." | "{took}."} # speaker: Rafa
+    -> ask
++ {prologue_step == 1} [Where do I sell?]
+    "Centro, the streets behind the market. Sell a little at a time; a full street pays less." # speaker: Rafa
+    -> ask
++ {prologue_step == 2} [And the money from the street?]
+    "Bring it here and put it in the safe. Dirty money stays in the safe until the club washes it." # speaker: Rafa
+    -> ask
++ [What if somebody stops me on the road?]
+    "Police, you pay or you run. Los Cuervos, you run. Don't be a hero for two hundred pounds of grass." # speaker: Rafa
+    -> ask
++ [On my way.]
+    "Go on, then. And {me}. Don't take the coast road." # speaker: Rafa
+    -> END

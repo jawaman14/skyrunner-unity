@@ -115,6 +115,10 @@ namespace Skyrunner.Talk
             Set("renown_name", Game.RenownNames[Game.RenownTier(me.Renown)]);
             Party? main = g.Main;
             Set("cash", main != null ? g.Cash(main) : 0);
+            Set("prologue", g.Phase == Phase.Prologue);
+            Set("prologue_step", g.PrologueStep);
+            Person? you = g.FindPerson(g.PlayerPerson);
+            Set("me", you != null ? you.Name.Split(' ')[0] : "");
             Set("at", main != null ? main.At : "");
             BusinessState? club = g.Businesses.Find(b => b.Owner == Orgs.Player && (b.Def.Kind == "club" || b.Def.Kind == "hotel"));
             Set("club_name", club != null ? club.Def.Name : "");
