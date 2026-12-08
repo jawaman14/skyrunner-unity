@@ -42,6 +42,7 @@ namespace Skyrunner.Sim.Empire
             "          send <party> raid <place> | move <place> | hunt <party> | stop",
             "Market:   market (the board, the war, the orders) | orders | war <match|hold|none>",
             "War:      attack <party> | assault (the stash or HQ here) | truce <org>",
+            "Prisoners: captives | ransom <id> | enlist <id> | release <id>",
             "Encounter: fight | flee | bribe | surrender",
             "Saves:    save <name> | load <name>",
             "Goods: grass, coke, guns, groceries. Places and parties by id or the start of their name.",
@@ -74,6 +75,35 @@ namespace Skyrunner.Sim.Empire
             if (Game.Pending != null)
                 sb.Append('\n').Append(EncounterText());
             return sb.ToString();
+        }
+
+        /// <summary>The prisoners we hold and those of ours held by others, with their price.</summary>
+        private string CaptivesList()
+        {
+            var sb = new StringBuilder();
+            foreach (Captive c in Game.Captives)
+            {
+                if (c.HeldBy != Me && c.From != Me)
+                    continue;
+                string who = c.HeldBy == Me ? "we hold " : Game.Org(c.HeldBy).Name + " hold ";
+                sb.Append(c.Id).Append(": ").Append(who).Append(Game.CaptiveText(c)).Append(", ransom ")
+                    .Append(Game.Money(Game.RansomPrice(c))).Append(", ").Append(Gd.Format("%.0f", (Game.T - c.Since) / Game.Day)).Append(" days\n");
+            }
+            return sb.Length == 0 ? "No prisoners, ours or theirs." : sb.ToString().TrimEnd();
+        }
+
+        /// <summary>A prisoner group by id, or the only one when the id is left out.</summary>
+        private string CaptiveId(string arg)
+        {
+            var mine = Game.Captives.FindAll(c => c.HeldBy == Me || c.From == Me);
+            if (arg.Length == 0)
+            {
+                if (mine.Count == 1)
+                    return mine[0].Id;
+                throw new ArgumentException(mine.Count == 0 ? "there are no prisoners" : "which? (see `captives`)");
+            }
+            Captive? hit = mine.Find(c => c.Id == arg || c.Id == "held-" + arg);
+            return hit != null ? hit.Id : arg;
         }
 
         private string Dispatch(string cmd, string[] w)
@@ -173,6 +203,10 @@ namespace Skyrunner.Sim.Empire
                 case "attack": return Game.Attack(Me, pid, FindParty(Rest(w, 1)).Id).ToString();
                 case "assault": return Game.Assault(Me, pid).ToString();
                 case "truce": return Game.Truce(Me, pid, OrgId(Arg(w, 1))).ToString();
+                case "captives": case "prisoners": return CaptivesList();
+                case "ransom": return Game.Ransom(Me, CaptiveId(Arg(w, 1))).ToString();
+                case "enlist": return Game.Enlist(Me, CaptiveId(Arg(w, 1))).ToString();
+                case "release": return Game.Release(Me, CaptiveId(Arg(w, 1))).ToString();
                 case "fight": return Answer(Game.Choice.Fight);
                 case "flee": return Answer(Game.Choice.Flee);
                 case "bribe": return Answer(Game.Choice.Bribe);
