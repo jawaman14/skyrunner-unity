@@ -60,14 +60,18 @@ namespace Skyrunner.Play
             _scene = null;
             Game before = shell.Game;
             Phase phase = before.Phase;
+            int endings = before.Endings.Count;
             string answer = shell.Do(line);
-            // The night Rafa dies opens its own scene (the same game, the prologue just ended).
-            if (shell.Game == before && phase == Phase.Prologue && shell.Game.Phase == Phase.Boss)
+            // The night Rafa dies, and an ending, open their own scenes (the same game, and it just happened).
+            string opens = shell.Game != before ? ""
+                : phase == Phase.Prologue && shell.Game.Phase == Phase.Boss ? "takeover"
+                : shell.Game.Endings.Count > endings ? "ending" : "";
+            if (opens.Length > 0)
             {
                 _story ??= CompileStory();
                 if (_story != null)
                 {
-                    _scene = new Scene(shell, _story, "takeover");
+                    _scene = new Scene(shell, _story, opens);
                     answer += "\n\n" + SceneText();
                 }
             }

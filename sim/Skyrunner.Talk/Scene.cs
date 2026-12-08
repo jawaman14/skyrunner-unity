@@ -119,6 +119,9 @@ namespace Skyrunner.Talk
             Set("prologue_step", g.PrologueStep);
             Person? you = g.FindPerson(g.PlayerPerson);
             Set("me", you != null ? you.Name.Split(' ')[0] : "");
+            string last = g.Endings.Count > 0 ? g.Endings[g.Endings.Count - 1] : "";
+            int colon = last.IndexOf(':');
+            Set("ending_title", colon > 0 ? last.Substring(0, colon) : last);
             int[] men = g.MenOf(Orgs.Player);
             int total = 0;
             foreach (int n in men)

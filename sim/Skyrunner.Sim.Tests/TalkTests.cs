@@ -202,5 +202,20 @@ namespace Skyrunner.Sim.Tests
             Assert.That(s.Done, Is.True);
             EmpireTests.AssertBooks(g);
         }
+
+        [TestCase("The last crow: Los Cuervos are gone, and Rafa is avenged.", "Rafa's chair")]
+        [TestCase("Family business: the Morettis are finished, and their island is yours.", "the Family now")]
+        [TestCase("Kingpin of Costa Brava: six districts answer to you.", "Rafa had two")]
+        [TestCase("Clean hands: half a million in the bank, every dollar laundered.", "not a dirty dollar")]
+        [TestCase("The fall: the headquarters is gone and no house is left to fall back to.", "The club is dark")]
+        public void Each_ending_has_its_epilogue(string ending, string line)
+        {
+            Shell sh = Started(2);
+            sh.Game.Ending(ending);
+            var s = new Scene(sh, Json.Value, "ending");
+            Assert.That(s.Text, Does.Contain(line).And.EndWith("The island goes on, and so can you."));
+            s.Choose(Pick(s, "Carry on"));
+            Assert.That(s.Done, Is.True);
+        }
 }
 }

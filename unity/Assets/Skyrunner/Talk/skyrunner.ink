@@ -1,6 +1,7 @@
 // Skyrunner's talk (E4e). Each knot is a scene the game opens: `club` at the player's nightclub or hotel, `casino` at
 // the Hotel Cielo on Isla Soberana, `lieutenant` with one of your lieutenants (the game names who), `rafa`
-// with your uncle during the prologue's errands, and `takeover`, which the game opens by itself the night he dies. The game sets the variables below before every line, and the scene acts only
+// with your uncle during the prologue's errands, `takeover`, which the game opens by itself the night he dies, and `ending`, opened when an
+// ending is reached (the game names which). The game sets the variables below before every line, and the scene acts only
 // through act(cmd), a console command whose answer comes back as text; ok() says whether it was done. So a scene can
 // never do what the console can't, and every refusal the player hears is the sim's own reason. money(n) writes $1,500.
 // Content is fictional (AGENTS.md). Lines tagged "speaker:" are said by that person.
@@ -34,6 +35,7 @@ VAR prologue = false
 VAR prologue_step = 0
 VAR me = ""
 VAR men = 0
+VAR ending_title = ""
 VAR houses = 0
 VAR who_id = ""
 VAR who_name = ""
@@ -256,4 +258,32 @@ Tino Reyes is still in his driving gloves. There is glass in his hair.
 + [Get some sleep, Tino. We start tomorrow.]
     "Tomorrow." # speaker: Tino
     He goes, and leaves the gloves on the bar.
+    -> END
+
+// ------------------------------------------------------------------ an ending (opened by the game; `ending_title` is its title)
+
+=== ending ===
+{ending_title:
+- "The last crow":
+    The last of Los Cuervos' houses burns until morning. Nobody calls the fire brigade.
+    "That's the bend past the lighthouse paid for." # speaker: Tino
+    Lalo pours two glasses and leaves one on the bar, in front of Rafa's chair.
+- "Family business":
+    The Morettis' trattoria changes its sign. The cook stays; the cook always stays.
+    "They'll say we're the Family now." # speaker: Lalo
+    "Let them. The Family paid its taxes." # speaker: Tino
+- "Kingpin of Costa Brava":
+    Six districts. Six envelopes on the desk every Sunday, and six men who stand up when you come in.
+    "Rafa had two." # speaker: Tino
+- "Clean hands":
+    The bank manager calls you by your first name now, and sends a bottle at Christmas.
+    "Half a million, and not a dirty dollar in it. Your uncle would have laughed." # speaker: Lalo
+- "The fall":
+    The club is dark. Somebody else's men are counting the float.
+    Whatever is left of the name, somebody else carries it now.
+- else:
+    Something has ended. The island has not noticed.
+}
+The island goes on, and so can you.
++ [Carry on.]
     -> END

@@ -23,6 +23,7 @@ namespace Skyrunner.Client
         private Scene? _talk;
         private Game? _phaseGame;
         private Phase _phaseSeen;
+        private int _endingsSeen;
         private Vector2 _talkScroll;
 
         private enum Panel { None, Crew, Empire, Market, Orders, Log, Console, Menu, Help }
@@ -126,11 +127,14 @@ namespace Skyrunner.Client
             Game? g = G;
             if (g == null)
                 return;
-            // The night Rafa dies opens its own scene: the same game, gone from the prologue to the boss's chair.
+            // The night Rafa dies and an ending open their own scenes, when they happen in the game on screen.
             if (g == _phaseGame && _phaseSeen == Phase.Prologue && g.Phase == Phase.Boss)
                 Talk("takeover");
+            else if (g == _phaseGame && g.Endings.Count > _endingsSeen)
+                Talk("ending");
             _phaseGame = g;
             _phaseSeen = g.Phase;
+            _endingsSeen = g.Endings.Count;
             DrawLabels(g);
             HandleMapClicks(g);
             TopBar(g);
