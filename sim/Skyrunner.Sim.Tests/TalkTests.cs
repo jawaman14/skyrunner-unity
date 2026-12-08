@@ -268,5 +268,23 @@ namespace Skyrunner.Sim.Tests
             Assert.That(new Scene(sh, Json.Value, "captives", who: c.Id).Text, Does.Contain("nobody to bargain over"));
             EmpireTests.AssertBooks(g);
         }
+
+        [Test]
+        public void Tino_reads_the_weeks_list_and_the_buyers()
+        {
+            Shell sh = Started(2);
+            Game g = sh.Game;
+            var s = new Scene(sh, Json.Value, "week");
+            Assert.That(g.Goals, Is.Not.Empty);
+            Assert.That(s.Text, Does.Contain("Tino: \"" + g.Goals.Count(x => !x.Done) + " of " + g.Goals.Count + " still to do."));
+            s.Choose(Pick(s, "Read me the list"));
+            Assert.That(s.Text, Does.Contain("To do: " + g.Goals.First(x => !x.Done).Text));
+            s.Choose(Pick(s, "Anyone buying?"));
+            Assert.That(s.Text, Does.Contain(g.BuyerOrders.Count == 0 ? "Nobody's asking" : g.BuyerOrders[0].Buyer));
+            s.Choose(Pick(s, "That's all"));
+            Assert.That(s.Done, Is.True);
+            var early = new Scene(new Shell(Game.New(Map, 2)), Json.Value, "week");
+            Assert.That(early.Text, Does.Contain("Ask your uncle"));
+        }
 }
 }

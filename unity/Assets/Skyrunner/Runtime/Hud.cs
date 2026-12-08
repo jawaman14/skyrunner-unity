@@ -566,6 +566,7 @@ namespace Skyrunner.Client
                         if (GUILayout.Button("Repay")) Act("repay");
                         if (GUILayout.Button("Truce: Cuervos")) Act("truce cuervos");
                         if (GUILayout.Button("Truce: Morettis")) Act("truce moretti");
+                        if (talkStory != null && GUILayout.Button("Talk to Tino")) Talk("week");
                         GUILayout.EndHorizontal();
                         // E4b's prisoners, either side of the table: talk it over, or the plain commands.
                         foreach (Captive c in g.Captives)

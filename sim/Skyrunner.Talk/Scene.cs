@@ -122,6 +122,28 @@ namespace Skyrunner.Talk
             string last = g.Endings.Count > 0 ? g.Endings[g.Endings.Count - 1] : "";
             int colon = last.IndexOf(':');
             Set("ending_title", colon > 0 ? last.Substring(0, colon) : last);
+            int left = 0;
+            var list = new StringBuilder();
+            foreach (WeeklyGoal wg in g.Goals)
+            {
+                if (!wg.Done)
+                    left++;
+                list.Append(wg.Done ? "Done: " : "To do: ").Append(wg.Text).Append(" (").Append(Math.Min(wg.Progress, wg.Target)).Append(" of ")
+                    .Append(wg.Target).Append(").\n");
+            }
+            Set("goals", list.ToString().TrimEnd('\n'));
+            Set("goals_left", left);
+            Set("goals_count", g.Goals.Count);
+            Set("order_count", g.BuyerOrders.Count);
+            BuyerOrder? bo = g.BuyerOrders.Count > 0 ? g.BuyerOrders[0] : null;
+            Set("order_text", bo == null ? "" : (bo.Rush ? "A rush job: " + bo.Buyer : UpFirst(bo.Buyer)) + " in " + g.Site(bo.Town).Name + " want " + (bo.Lb - bo.Filled) + " lb of "
+                + Goods.Get(bo.Good).Name.ToLowerInvariant() + " within " + Game.TravelTime(Math.Max(0, bo.Due - g.T)) + ", "
+                + (int)Math.Round(bo.Premium * 100) + "% over the street. ");
+            PriceWar? war = g.War;
+            Set("war_text", war == null ? "" : war.Kind == WarKind.Cut
+                ? "Somebody's choking the " + Goods.Get(war.Good).Name.ToLowerInvariant() + " off at the source. It costs more everywhere until it lifts."
+                : (war.By.Length > 0 ? g.Org(war.By).Name : "Somebody") + " are " + (war.Kind == WarKind.Flood ? "flooding " : "undercutting ")
+                  + g.Map.District(war.District).Name + " on " + Goods.Get(war.Good).Name.ToLowerInvariant() + ".");
             Captive? cap = Who.Length > 0 ? g.FindCaptive(Who) : null;
             bool open = cap != null && (cap.HeldBy == Orgs.Player || cap.From == Orgs.Player);
             Set("cap_id", open ? cap!.Id : "");
@@ -166,6 +188,8 @@ namespace Skyrunner.Talk
             Set("bonus_cost", mine ? g.BonusCost(who!) : 0);
             Set("trouble_below", (int)Math.Round(g.Bal.TroubleBelow * 100));
         }
+
+        private static string UpFirst(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
 
         private void Set(string name, object value)
         {
