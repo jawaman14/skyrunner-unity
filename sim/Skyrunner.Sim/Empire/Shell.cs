@@ -37,6 +37,7 @@ namespace Skyrunner.Sim.Empire
             "Cash:     deposit <$|all> | withdraw <$> | collect | float <$> | borrow | repay",
             "Men:      recruit <kid|soldier|veteran> <n> | hqrecruit <tier> <n> | dismiss <tier> <n> | hire | promote | guard <n> | bonus <person>",
             "Holdings: stash (buy the one here) | dealers <n> | front <business> | vehicle <kind> | garage | order <kind>",
+            "          night <business> <band|headliner|private> (a club or hotel, once a week, from the bank)",
             "          build <vault|guard> [stash] (works at a stash house, from the safe)",
             "Lieutenants: muster <person> <kids> [soldiers] [veterans] [cash] | merge <party>",
             "          send <party> supply <from> <to> <good> <lb> [sell] | collect | garrison <place> | patrol <district>",
@@ -196,6 +197,10 @@ namespace Skyrunner.Sim.Empire
                 case "build": return Game.Build(Me, w.Length > 2 ? FindSite(Rest(w, 2)).Id : (main?.At ?? ""), Arg(w, 1).ToLowerInvariant()).ToString();
                 case "dealers":
                     return main == null ? "refused: no party" : Game.HireDealers(Me, main.At, (int)Amount(w, 1, 1)).ToString();
+                case "night":
+                    if (w.Length < 3)
+                        return "refused: night <business> <band|headliner|private>";
+                    return Game.BookNight(Me, FindBusiness(string.Join(" ", w, 1, w.Length - 2)), w[w.Length - 1].ToLowerInvariant()).ToString();
                 case "front": return Game.BuyBusiness(Me, FindBusiness(Rest(w, 1))).ToString();
                 case "vehicle": return Game.BuyVehicle(Me, pid, VehicleId(Arg(w, 1))).ToString();
                 case "order": return Game.OrderVehicle(Me, VehicleId(Arg(w, 1))).ToString();

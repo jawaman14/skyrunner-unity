@@ -159,6 +159,10 @@ namespace Skyrunner.Sim.Empire
         public string Owner = "";
         public long LastRevenue;
         public long LastLaundered;
+        /// <summary>E4e: the night booked (<c>band</c>, <c>headliner</c>, <c>private</c>), when it happens, and the last one held.</summary>
+        public string Night = "";
+        public double NightAt;
+        public double LastNight = -1e9;
     }
 
     public enum EventKind { Info, Money, Fight, Law, Story, Goal, Warning }

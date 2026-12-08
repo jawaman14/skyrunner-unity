@@ -75,6 +75,7 @@ namespace Skyrunner.Sim.Empire
 
         private void Hourly()
         {
+            NightsHourly();
             foreach (StashState st in Stashes)
             {
                 st.Heat = Math.Max(0, st.Heat - Bal.StashHeatDecay * GuardCoolFactor(st));
@@ -226,6 +227,7 @@ namespace Skyrunner.Sim.Empire
                     OrgAi(o);
                     WorksAi(o);
                     LoyaltyAi(o);
+                    NightsAi(o);
                 }
             LawAi();
             CaptivesDaily();
