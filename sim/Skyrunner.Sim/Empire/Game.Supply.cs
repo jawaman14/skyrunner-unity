@@ -24,6 +24,10 @@ namespace Skyrunner.Sim.Empire
         public bool Sea;
         /// <summary>The words for a late or lost shipment ("the boats from Isla Soberana").</summary>
         public string Carrier = "";
+        /// <summary>Where a load comes from, as an offset in metres from the source: it travels in a straight line.</summary>
+        public double FromDx, FromDy;
+        /// <summary>The men riding with each load, by tier.</summary>
+        public int[] Guards = new int[Tiers.Count];
 
         public bool Harvest => EveryDays <= 0;
     }
@@ -31,10 +35,18 @@ namespace Skyrunner.Sim.Empire
     /// <summary>A shipment on its way to a source: it lands at <see cref="Due"/>, unless the law takes it first.</summary>
     public sealed class Shipment
     {
+        public string Id = "";
         public string Lane = "";
+        /// <summary>When it set out from offshore, and when it reaches the source.</summary>
+        public double Sailed;
         public double Due;
         /// <summary>Held back by the weather (hurricane season, sea lanes only).</summary>
         public bool Late;
+        /// <summary>It has reached the source and is being unloaded until <see cref="UnloadedAt"/>.</summary>
+        public bool Landed;
+        public double UnloadedAt;
+        /// <summary>Men riding with it, by tier (fewer after a fight they won).</summary>
+        public int[] Guards = new int[Tiers.Count];
     }
 
     /// <summary>
@@ -63,15 +75,27 @@ namespace Skyrunner.Sim.Empire
         public const double HarvestX = 3;
         public const int HarvestMonth = 9; // October, counting from 0
         public const int StormFrom = 5, StormTo = 10; // June to November
+        /// <summary>Hours a load sits at the source being unloaded before it is on the shelves.</summary>
+        public const double UnloadHours = 2;
+        /// <summary>A boat within this many metres of a load at sea can go after it.</summary>
+        public const double HijackRange = 1500;
+        /// <summary>Cover the riders have (a go-fast's hull, the crates at a strip).</summary>
+        public const double GuardCover = 0.15;
+        /// <summary>After a hijack the lane's people charge the outfit this much more, for this many days.</summary>
+        public const double GrudgeX = 1.5;
+        public const double GrudgeDays = 30;
 
         public static readonly SupplyLane[] Lanes =
         {
             new SupplyLane { Id = "isla-gofast", Name = "Isla Soberana go-fasts", Source = "src-isla", Origin = "outside:connection",
-                Goods = new[] { "coke" }, Lb = new[] { 400L }, EveryDays = 2.3, Sea = true, Carrier = "the boats from Isla Soberana" },
+                Goods = new[] { "coke" }, Lb = new[] { 400L }, EveryDays = 2.3, Sea = true, Carrier = "the boats from Isla Soberana",
+                FromDx = 9000, FromDy = -6000, Guards = new[] { 2, 2, 0 } },
             new SupplyLane { Id = "selva-planes", Name = "Jungle strip planes", Source = "src-selva", Origin = "outside:connection",
-                Goods = new[] { "coke" }, Lb = new[] { 300L }, EveryDays = 3.5, Carrier = "the planes into La Selva" },
+                Goods = new[] { "coke" }, Lb = new[] { 300L }, EveryDays = 3.5, Carrier = "the planes into La Selva",
+                FromDx = 0, FromDy = 25000, Guards = new[] { 1, 2, 0 } },
             new SupplyLane { Id = "cove-drop", Name = "The cove drop", Source = "src-cove", Origin = "outside:north",
-                Goods = new[] { "coke", "guns" }, Lb = new[] { 250L, 250L }, EveryDays = 7, Carrier = "the drop at the cove" },
+                Goods = new[] { "coke", "guns" }, Lb = new[] { 250L, 250L }, EveryDays = 7, Carrier = "the drop at the cove",
+                FromDx = 6000, FromDy = 22000, Guards = new[] { 2, 3, 1 } },
             new SupplyLane { Id = "finca-crop", Name = "Finca Morales fields", Source = "src-finca", Origin = "outside:growers",
                 Goods = new[] { "grass" }, Lb = new[] { 350L }, Carrier = "the Finca Morales growers" },
             new SupplyLane { Id = "sierra-crop", Name = "Mesa del Aguila fields", Source = "src-sierra", Origin = "outside:growers",
@@ -174,7 +198,7 @@ namespace Skyrunner.Sim.Empire
 
         private void Schedule(SupplyLane l, double due)
         {
-            var sh = new Shipment { Lane = l.Id, Due = due };
+            var sh = new Shipment { Id = NewId("load"), Lane = l.Id, Sailed = T, Due = due, Guards = (int[])l.Guards.Clone() };
             if (l.Sea)
             {
                 long month = (Gd.Floori((due / Hour + StartHour) / 24) % 360) / 30;
@@ -198,22 +222,34 @@ namespace Skyrunner.Sim.Empire
                 Shipment sh = Shipments[i];
                 if (sh.Due > T)
                     continue;
-                Shipments.RemoveAt(i--);
                 SupplyLane? l = Lane(sh.Lane);
                 if (l == null || !Map.HasSite(l.Source))
+                {
+                    Shipments.RemoveAt(i--);
                     continue;
-                double seize = (l.Sea ? Bal.SeizeSea : Bal.SeizeAir) * (Crackdown ? 2 : 1);
-                if (Rng.Supply.Random() < seize)
-                {
-                    Count("supply_seized", 1);
-                    Log(EventKind.Law, Capitalise(l.Carrier) + " were taken offshore; " + Site(l.Source).Def.Name + " will be short.", true);
                 }
-                else
+                if (!sh.Landed)
                 {
-                    for (int g = 0; g < l.Goods.Length; g++)
-                        Deliver(l, l.Goods[g], Gd.Roundi(l.Lb[g] * Bal.SupplyScale));
-                    Count("supply_landed", 1);
+                    double seize = (l.Sea ? Bal.SeizeSea : Bal.SeizeAir) * (Crackdown ? 2 : 1);
+                    if (Rng.Supply.Random() < seize)
+                    {
+                        Shipments.RemoveAt(i--);
+                        Count("supply_seized", 1);
+                        Log(EventKind.Law, Capitalise(l.Carrier) + " were taken offshore; " + Site(l.Source).Def.Name + " will be short.", true);
+                        Schedule(l, T + l.EveryDays * Day * (0.8 + 0.4 * Rng.Supply.Random()));
+                        continue;
+                    }
+                    // It is in: unloading takes a couple of hours, and that is when it can be hit on the ground.
+                    sh.Landed = true;
+                    sh.UnloadedAt = T + UnloadHours * Hour;
+                    continue;
                 }
+                if (sh.UnloadedAt > T)
+                    continue;
+                Shipments.RemoveAt(i--);
+                for (int g = 0; g < l.Goods.Length; g++)
+                    Deliver(l, l.Goods[g], Gd.Roundi(l.Lb[g] * Bal.SupplyScale));
+                Count("supply_landed", 1);
                 Schedule(l, T + l.EveryDays * Day * (0.8 + 0.4 * Rng.Supply.Random()));
             }
         }
@@ -239,6 +275,130 @@ namespace Skyrunner.Sim.Empire
             long n = Math.Min(lb, cap - Stock.Get(place, good));
             if (n > 0)
                 Stock.Move(l.Origin, place, good, n);
+        }
+
+        // ---------------------------------------------------------------- loads on the map (S2)
+
+        public Shipment? FindShipment(string id) => Shipments.Find(sh => sh.Id == id);
+
+        /// <summary>Where a load is now: on its straight line in from offshore, or at the source once it has landed.</summary>
+        public (double x, double y) ShipmentPos(Shipment sh)
+        {
+            SupplyLane l = Lane(sh.Lane)!;
+            Site s = Site(l.Source);
+            if (sh.Landed)
+                return (s.X, s.Y);
+            double t = sh.Due > sh.Sailed ? Gd.Clampf((T - sh.Sailed) / (sh.Due - sh.Sailed), 0, 1) : 1;
+            return (s.X + l.FromDx * (1 - t), s.Y + l.FromDy * (1 - t));
+        }
+
+        public int GuardMen(Shipment sh)
+        {
+            int n = 0;
+            foreach (int g in sh.Guards)
+                n += g;
+            return n;
+        }
+
+        public string ShipmentText(Shipment sh)
+        {
+            SupplyLane l = Lane(sh.Lane)!;
+            var parts = new List<string>();
+            for (int g = 0; g < l.Goods.Length; g++)
+                parts.Add(Gd.Roundi(l.Lb[g] * Bal.SupplyScale) + " lb " + l.Goods[g]);
+            string where = sh.Landed
+                ? "unloading at " + Site(l.Source).Def.Name
+                : (l.Sea ? "at sea" : "in the air") + ", due at " + Site(l.Source).Def.Name + " in " + Gd.Format("%.0f", Math.Max(0, sh.Due - T) / Hour) + " h";
+            return l.Name + " [" + sh.Id + "]: " + string.Join(", ", parts) + ", " + GuardMen(sh) + " riders, " + where + (sh.Late ? " (held back by the weather)" : "");
+        }
+
+        /// <summary>The lane's people charge an outfit that hit one of their loads more, for a while.</summary>
+        public double GrudgeMul(string site, string org)
+        {
+            if (!SupplyOn || org.Length == 0)
+                return 1;
+            foreach (SupplyLane l in LiveLanes())
+                if (l.Source == site && Counters.TryGetValue("grudge:" + org + ":" + l.Origin, out long until) && until > T)
+                    return GrudgeX;
+            return 1;
+        }
+
+        /// <summary>
+        /// Hits a load before it reaches the shelves: at sea from a boat within <see cref="HijackRange"/>, or on the ground
+        /// at the source while it is being unloaded (a plane can't be hit in the air). The riders fight; win, and the party
+        /// takes what it can carry and the rest is lost in the water or the scrub; the lane's people remember
+        /// (<see cref="GrudgeX"/> on their prices for <see cref="GrudgeDays"/> days). Lose, and the load comes in.
+        /// </summary>
+        public Result Hijack(string actor, string partyId, string shipmentId)
+        {
+            Result r = Get(actor, partyId, out Party p);
+            if (!r.Ok)
+                return r;
+            if (!SupplyOn)
+                return Result.No("there are no loads to hit");
+            Shipment? sh = FindShipment(shipmentId);
+            SupplyLane? l = sh == null ? null : Lane(sh.Lane);
+            if (sh == null || l == null)
+                return Result.No("hit which load? (shipments lists them)");
+            if (sh.Landed)
+            {
+                if (p.At != l.Source)
+                    return Result.No("it's unloading at " + Site(l.Source).Def.Name + ": be there");
+            }
+            else if (!l.Sea)
+                return Result.No("it's in the air: meet it on the ground at " + Site(l.Source).Def.Name);
+            else
+            {
+                bool boat = false;
+                foreach (string v in p.Vehicles)
+                    boat |= Vehicles.Get(v).Mode == Mode.Sea;
+                if (!boat)
+                    return Result.No("it's at sea: you need a boat");
+                var (x, y) = ShipmentPos(sh);
+                double d = WorldMap.Dist(p.X, p.Y, x, y);
+                if (d > HijackRange)
+                    return Result.No("it's " + Gd.Format("%.1f", d / 1000) + " km off: get within " + Gd.Format("%.1f", HijackRange / 1000) + " km");
+            }
+            if (p.Men() == 0)
+                return Result.No("not on your own");
+            Side a = SideOf(p);
+            var b = new Side { Org = "", Cover = GuardCover };
+            b.Pools.Add(sh.Guards);
+            bool won = Fight(a, b, new System.Text.StringBuilder());
+            Counters["grudge:" + actor + ":" + l.Origin] = (long)(T + GrudgeDays * Day);
+            AddHeat(actor, 4);
+            string tally = " (" + a.Lost + " of " + a.Start + " down against " + b.Lost + " of " + b.Start + ")";
+            if (!won)
+            {
+                AddRenown(actor, -3);
+                p.SafeUntil = T + Hour;
+                string lost = "The riders with " + l.Name.ToLowerInvariant() + " drove " + p.Name + " off" + tally + ".";
+                Log(EventKind.Fight, lost, actor == Orgs.Player);
+                return Result.Done(lost);
+            }
+            Promote(a);
+            AddRenown(actor, b.StartStrength * 0.8);
+            if (actor == Orgs.Player)
+                Count("fights_won", 1);
+            Count("supply_hijacked", 1);
+            var took = new List<string>();
+            for (int g = 0; g < l.Goods.Length; g++)
+            {
+                long load = Gd.Roundi(l.Lb[g] * Bal.SupplyScale);
+                long lb = Math.Min(load, Math.Max(0, MaxCapacity(p) - Cargo(p)));
+                if (lb > 0)
+                {
+                    Stock.Move(l.Origin, Ledger.Party(p.Id), l.Goods[g], lb);
+                    took.Add(lb + " lb of " + Goods.Get(l.Goods[g]).Name.ToLowerInvariant());
+                }
+            }
+            Shipments.Remove(sh);
+            Schedule(l, T + l.EveryDays * Day * (0.8 + 0.4 * Rng.Supply.Random()));
+            p.SafeUntil = T + Hour * 0.5;
+            string text = Org(actor).Name + " hit " + l.Name.ToLowerInvariant() + tally + ": "
+                + (took.Count > 0 ? "took " + string.Join(" and ", took) : "no room to take anything") + "; " + Site(l.Source).Def.Name + " will be short.";
+            Log(EventKind.Fight, text, true);
+            return Result.Done(text);
         }
 
         /// <summary>A line for the status: each tracked source's stock against normal.</summary>

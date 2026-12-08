@@ -43,6 +43,7 @@ namespace Skyrunner.Sim.Empire
             "          send <party> raid <place> | move <place> | hunt <party> | stop",
             "Market:   market (the board, the war, the orders) | orders | war <match|hold|none>",
             "War:      attack <party> | assault (the stash or HQ here) | truce <org>",
+            "Supply:   shipments (loads on their way in) | hijack <load> (at sea by boat, or unloading at the source)",
             "Prisoners: captives | ransom <id> | enlist <id> | release <id>",
             "Encounter: fight | flee | bribe | surrender",
             "Saves:    save <name> | load <name>",
@@ -203,6 +204,8 @@ namespace Skyrunner.Sim.Empire
                 case "muster": return Muster(w);
                 case "merge": return Game.Merge(Me, pid, FindParty(Rest(w, 1)).Id).ToString();
                 case "send": return Send(w);
+                case "shipments": case "loads": return ShipmentsList();
+                case "hijack": return Game.Hijack(Me, pid, Arg(w, 1)).ToString();
                 case "attack": return Game.Attack(Me, pid, FindParty(Rest(w, 1)).Id).ToString();
                 case "assault": return Game.Assault(Me, pid).ToString();
                 case "truce": return Game.Truce(Me, pid, OrgId(Arg(w, 1))).ToString();
@@ -306,6 +309,17 @@ namespace Skyrunner.Sim.Empire
         }
 
         // ---------------------------------------------------------------- views
+
+        private string ShipmentsList()
+        {
+            if (!Game.SupplyOn)
+                return "The sources sell from bottomless stock: no loads to watch.";
+            var sb = new StringBuilder("Loads on their way in:\n");
+            foreach (Shipment sh in Game.Shipments)
+                sb.Append("  ").Append(Game.ShipmentText(sh)).Append('\n');
+            sb.Append("Shelves: ").Append(Game.SupplyLine());
+            return sb.ToString();
+        }
 
         public string Status()
         {
