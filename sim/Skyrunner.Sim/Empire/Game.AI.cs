@@ -216,9 +216,10 @@ namespace Skyrunner.Sim.Empire
                     }
                 }
             }
-            if (crew != null && crew.Order.Kind == OrderKind.Patrol && T >= RaidGrace && Rng.AI.Random() < def.Aggression * 0.5)
+            if (crew != null && crew.Order.Kind == OrderKind.Patrol && T >= RaidGrace)
             {
-                // A raid on the weakest stash of the outfit they hate most, if the crew clearly outguns it.
+                // A raid on the weakest stash of the outfit they hate most, if the crew clearly outguns it. A bigger name
+                // draws more of them (infamy, D-102): the same single draw, against odds scaled by the enemy's tier.
                 string? enemy = null;
                 double worst = -20;
                 foreach (OrgState other in OrgList)
@@ -227,6 +228,9 @@ namespace Skyrunner.Sim.Empire
                         worst = Relation(org, other.Id);
                         enemy = other.Id;
                     }
+                double odds = def.Aggression * 0.5 * (enemy != null ? InfamyHeat(enemy) : 1);
+                if (Rng.AI.Random() >= odds)
+                    enemy = null;
                 if (enemy != null)
                 {
                     string? target = null;

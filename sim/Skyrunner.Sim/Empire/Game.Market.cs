@@ -222,7 +222,7 @@ namespace Skyrunner.Sim.Empire
                 long part = Math.Min(left, o.Lb - o.Filled);
                 if (part <= 0)
                     continue;
-                long pay = Gd.Roundi(perLb * part * o.Premium);
+                long pay = Gd.Roundi(perLb * part * o.Premium * InfamyReward(actor));
                 if (pay > 0)
                     Ledger.Move(T, "outside:buyers", Ledger.Party(p.Id), pay, "order_premium", actor);
                 o.By = actor;
