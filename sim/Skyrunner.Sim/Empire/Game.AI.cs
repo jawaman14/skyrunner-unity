@@ -256,6 +256,10 @@ namespace Skyrunner.Sim.Empire
                 }
             }
 
+            // 5b. Supply: a crew on patrol may go after a load coming in (supply on).
+            if (crew != null && Parties.Contains(crew) && T >= RaidGrace)
+                HijackAi(o, crew);
+
             // 6. Business: the family buys fronts with clean money above its reserve.
             if (def.Business > 0.5)
             {

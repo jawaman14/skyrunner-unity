@@ -90,6 +90,9 @@ namespace Skyrunner.Sim.Empire
                     case OrderKind.Collect:
                         CollectLeg(p);
                         break;
+                    case OrderKind.Hijack:
+                        HijackLeg(p);
+                        break;
                 }
             }
         }
