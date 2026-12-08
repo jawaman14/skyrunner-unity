@@ -28,6 +28,8 @@ namespace Skyrunner.Client
         private readonly Dictionary<string, MeshRenderer> _fills = new Dictionary<string, MeshRenderer>();
         private readonly Dictionary<string, Color> _districtBase = new Dictionary<string, Color>();
         private readonly Dictionary<string, GameObject> _sites = new Dictionary<string, GameObject>();
+        /// <summary>A cube over a stash house that has become an outfit's headquarters (after a retreat, D-123).</summary>
+        private readonly Dictionary<string, GameObject> _hqMarks = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, Transform> _parties = new Dictionary<string, Transform>();
         private Transform? _root;
         private float _tintClock;
@@ -83,6 +85,7 @@ namespace Skyrunner.Client
             _parties.Clear();
             _lamps.Clear();
             _fills.Clear();
+            _hqMarks.Clear();
             WorldMap? map = runner != null ? runner.Map : null;
             if (map == null)
                 return;
@@ -404,6 +407,57 @@ namespace Skyrunner.Client
         }
 
         /// <summary>Districts take on the colour of the outfit that holds them.</summary>
+        private static readonly Color Abandoned = new Color(0.35f, 0.33f, 0.3f);
+
+        /// <summary>
+        /// Sites follow who holds them: a stash house takes its owner's colour, an empty headquarters goes grey, and an
+        /// outfit that has fallen back to a stash house shows its headquarters cube over that house.
+        /// </summary>
+        private void RetintSites(Game g)
+        {
+            foreach (var kv in _sites)
+            {
+                Site s = g.Site(kv.Key);
+                Color c = SiteColor(s);
+                if (s.Kind == SiteKind.Hq)
+                {
+                    string hq = g.OwnerOfHq(s.Id);
+                    c = hq.Length > 0 ? OrgColor(hq) : Abandoned;
+                }
+                else if (s.Kind == SiteKind.Stash)
+                {
+                    string owner = g.Stash(s.Id)?.Owner ?? "";
+                    if (owner.Length > 0)
+                        c = Color.Lerp(c, OrgColor(owner), 0.6f);
+                }
+                kv.Value.GetComponent<MeshRenderer>().sharedMaterial.color = c;
+            }
+            foreach (OrgState o in g.OrgList)
+            {
+                _hqMarks.TryGetValue(o.Id, out GameObject? mark);
+                bool moved = !o.Destroyed && _sites.ContainsKey(o.Hq) && g.Site(o.Hq).Kind != SiteKind.Hq;
+                if (!moved)
+                {
+                    if (mark != null)
+                        mark.SetActive(false);
+                    continue;
+                }
+                if (mark == null)
+                {
+                    mark = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    mark.name = "HQ " + o.Id;
+                    Destroy(mark.GetComponent<Collider>());
+                    mark.transform.SetParent(_root, false);
+                    mark.transform.localScale = new Vector3(1.6f, 1.6f, 1.6f);
+                    mark.GetComponent<MeshRenderer>().sharedMaterial = Mat(OrgColor(o.Id));
+                    _hqMarks[o.Id] = mark;
+                }
+                mark.SetActive(true);
+                Site at = g.Site(o.Hq);
+                mark.transform.localPosition = Ground(at.X, at.Y, 2.4f);
+            }
+        }
+
         private void Retint()
         {
             Game? g = runner != null ? runner.Game : null;
@@ -424,6 +478,7 @@ namespace Skyrunner.Client
                     fill.enabled = t.a > 0f;
                 }
             }
+            RetintSites(g);
             float hour = (float)g.HourOfDay;
             bool night = DayNight.IsNight(hour);
             foreach (Light lamp in _lamps)
