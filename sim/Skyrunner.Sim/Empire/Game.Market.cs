@@ -31,6 +31,8 @@ namespace Skyrunner.Sim.Empire
         /// <summary>A morning's chance of a war starting once the street has settled.</summary>
         public const double WarChance = 0.3;
         public const double WarQuiet = 2 * Day;
+        /// <summary>No price war before this day: the new boss gets a week to settle after the takeover (day six).</summary>
+        public const int WarsFromDay = 14;
         /// <summary>An order filled raises the outfit's name by this; one left short costs up to as much.</summary>
         public const double OrderRenown = 3;
         public const int PastMax = 6;
@@ -267,7 +269,7 @@ namespace Skyrunner.Sim.Empire
 
         private void RollWar()
         {
-            if (!WarsOn || Phase != Phase.Boss || War != null || T < WarQuietUntil)
+            if (!WarsOn || Phase != Phase.Boss || War != null || T < WarQuietUntil || DayIndex < WarsFromDay)
                 return;
             if (Rng.Wars.Random() >= WarChance)
                 return;
