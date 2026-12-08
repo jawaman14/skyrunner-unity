@@ -55,6 +55,13 @@ namespace Skyrunner.Lab
         /// <summary>The hottest stash each outfit owned at any hour (the law knows a stash's address from RaidStashHeat up).</summary>
         public readonly Dictionary<string, double> StashHeatMax = new Dictionary<string, double>(StringComparer.Ordinal);
         public int Hours;
+        /// <summary>Source shelves the supply tracks, counted hourly (one per source and good): how many, how many were
+        /// scarce (wholesale above its normal price), and the summed wholesale multiplier.</summary>
+        public long ShelfHours;
+        public long ScarceShelfHours;
+        public double ScarcitySum;
+        /// <summary>Hours in which some rival lieutenant's loyalty sat below the trouble line.</summary>
+        public int RivalLoyaltyLowHours;
 
         public int LawRaidsStash;
         public int LawRaidsHq;
@@ -136,6 +143,32 @@ namespace Skyrunner.Lab
                 if (fell && !FellDay.ContainsKey(o.Id))
                     FellDay[o.Id] = DayNow;
             }
+            if (_g.SupplyOn)
+                foreach (Site s in _g.Map.Sites)
+                {
+                    if (s.Kind != SiteKind.Source)
+                        continue;
+                    foreach (Good good in Goods.All)
+                    {
+                        if (!_g.SupplyTracked(s.Id, good.Id))
+                            continue;
+                        double mul = _g.ScarcityMul(s.Id, good.Id);
+                        ShelfHours++;
+                        ScarcitySum += mul;
+                        if (mul > 1)
+                            ScarceShelfHours++;
+                    }
+                }
+            foreach (Person p in _g.People)
+                if (p.Alive && !p.Boss && p.Org != Sim.Empire.Orgs.Player && p.Loyalty < _g.Bal.TroubleBelow)
+                {
+                    OrgState? po = _g.OrgList.Find(o => o.Id == p.Org);
+                    if (po != null && po.Kind != OrgKind.Law)
+                    {
+                        RivalLoyaltyLowHours++;
+                        break;
+                    }
+                }
             foreach (StashState st in _g.Stashes)
                 if (st.Owner.Length > 0 && StashHeatMax.ContainsKey(st.Owner) && _g.Site(st.Site).Kind == SiteKind.Stash)
                     StashHeatMax[st.Owner] = Math.Max(StashHeatMax[st.Owner], st.Heat);

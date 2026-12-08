@@ -122,6 +122,8 @@ def load_space(path: str, knobs: dict[str, dict]) -> dict[str, dict]:
             continue
         r["kind"] = knobs[name]["kind"]
         r["default"] = knobs[name]["default"]
+        if "value" in r:
+            continue
         if r["kind"] != "bool" and not (r["low"] < r["high"]):
             problems.append(f"{name}: low must be below high")
     if problems:
@@ -132,6 +134,8 @@ def load_space(path: str, knobs: dict[str, dict]) -> dict[str, dict]:
 def suggest(trial: optuna.Trial, space: dict[str, dict]) -> dict[str, float]:
     values = {}
     for name, r in space.items():
+        if "value" in r:
+            continue  # fixed for the whole study: see fixed()
         if r["kind"] == "bool":
             values[name] = trial.suggest_categorical(name, [0, 1])
         elif r["kind"] in ("int", "long"):
@@ -145,6 +149,8 @@ def defaults_in_range(space: dict[str, dict]) -> dict[str, float]:
     """The game as it is, as trial 0, so every study measures the baseline (clipped into the search ranges)."""
     d = {}
     for name, r in space.items():
+        if "value" in r:
+            continue
         v = r["default"]
         if r["kind"] != "bool":
             v = min(max(v, r["low"]), r["high"])
@@ -152,7 +158,16 @@ def defaults_in_range(space: dict[str, dict]) -> dict[str, float]:
     return d
 
 
+FIXED: dict[str, float] = {}
+
+
+def fixed(space: dict[str, dict]) -> dict[str, float]:
+    """Knobs a space pins with "value" (a switch turned on for the study, say): sent with every trial, never searched."""
+    return {name: r["value"] for name, r in space.items() if "value" in r}
+
+
 def request(args: argparse.Namespace, seeds: str, knobs: dict[str, float], script: str | None) -> dict:
+    knobs = {**FIXED, **knobs}
     req = {"seeds": seeds, "days": args.days, "start": args.start, "answer": args.answer, "knobs": knobs}
     if script:
         req["script"] = script
@@ -175,6 +190,7 @@ def main(argv: list[str]) -> int:
     if not knobs:
         sys.exit("this build of the sim has no Balance table or switches: there is nothing to tune")
     space = load_space(args.space, knobs)
+    FIXED.update(fixed(space))
     script = Path(args.script).read_text() if args.script else None
 
     out = HERE / "out"
@@ -252,7 +268,7 @@ def main(argv: list[str]) -> int:
     result = {
         "study": args.study,
         "trial": best.number,
-        "params": best.params,
+        "params": {**FIXED, **best.params},
         "train": {"seeds": args.seeds, "score": best.value, "credits": best.user_attrs.get("credits")},
         "holdout": {"seeds": args.holdout, "score": held["score"]["score"], "max": held["score"]["max"],
                     "targets": held["score"]["targets"]} if held and held.get("ok") else None,

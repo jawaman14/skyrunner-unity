@@ -64,7 +64,7 @@ namespace Skyrunner.Sim.Empire
     public sealed partial class Game
     {
         /// <summary>Switch for the lab and the tests: off, sources sell without limit at the table price.</summary>
-        public bool SupplyOn = false;
+        public bool SupplyOn = true;
 
         /// <summary>The supply's state was set up (first stock on the shelves, the first shipments scheduled).</summary>
         public bool SupplyStarted;

@@ -199,12 +199,14 @@ namespace Skyrunner.Sim.Tests
             Site isla = g.Site("src-isla");
             var (x0, y0) = g.ShipmentPos(sh);
             Assert.That(WorldMap.Dist(x0, y0, isla.X, isla.Y), Is.GreaterThan(1000));
-            long before = g.Stock.Get(Game.SourcePlace("src-isla"), "coke");
+            string offshore = Game.Lane("isla-gofast")!.Origin;
+            long before = g.Stock.Get(offshore, "coke");
             RunUntil(g, () => sh.Landed);
             Assert.That(g.ShipmentPos(sh), Is.EqualTo((isla.X, isla.Y)));
             Assert.That(g.ShipmentText(sh), Does.Contain("unloading at"));
             RunUntil(g, () => !g.Shipments.Contains(sh));
-            Assert.That(g.Stock.Get(Game.SourcePlace("src-isla"), "coke"), Is.GreaterThan(before - 50), "the load went on the shelf");
+            // The dealers' buyers empty the shelf as it fills, so the load is counted where it came from.
+            Assert.That(before - g.Stock.Get(offshore, "coke"), Is.GreaterThan(0), "the load went on the shelf");
             Assert.That(g.Shipments.Count(s => s.Lane == "isla-gofast"), Is.EqualTo(1), "the next one is on its way");
             EmpireTests.AssertBooks(g);
         }
@@ -219,10 +221,12 @@ namespace Skyrunner.Sim.Tests
             Site isla = g.Site("src-isla");
             long price = g.WholesaleCents(isla, "coke", g.FindPerson(p.Leader));
             long shelf = g.Stock.Get(Game.SourcePlace("src-isla"), "coke");
+            SupplyLane lane = Game.Lane("isla-gofast")!;
+            long lb = Gd.Roundi(lane.Lb[System.Array.IndexOf(lane.Goods, "coke")] * g.Bal.SupplyScale); // a load is the lane's times SupplyScale
             Result r = g.Hijack(Orgs.Player, p.Id, sh.Id);
             Assert.That(r.Ok, Is.True, r.Reason);
-            Assert.That(r.Reason, Does.Contain("took 400 lb of"));
-            Assert.That(g.Carrying(p, "coke"), Is.EqualTo(400));
+            Assert.That(r.Reason, Does.Contain("took " + lb + " lb of"));
+            Assert.That(g.Carrying(p, "coke"), Is.EqualTo(lb));
             Assert.That(g.Shipments, Does.Not.Contain(sh));
             Assert.That(g.Counter("supply_hijacked"), Is.EqualTo(1));
             Assert.That(g.Stock.Get(Game.SourcePlace("src-isla"), "coke"), Is.EqualTo(shelf), "the load never reached the shelf");
