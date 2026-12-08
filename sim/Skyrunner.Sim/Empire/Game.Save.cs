@@ -53,6 +53,7 @@ namespace Skyrunner.Sim.Empire
             d["captives"] = Snapshot.ToVar(Captives);
             d["supply_started"] = SupplyStarted;
             d["shipments"] = Snapshot.ToVar(Shipments);
+            d["imports"] = Snapshot.ToVar(Imports);
             var accounts = new GdDict();
             foreach (string a in Ledger.Accounts)
                 accounts[a] = Ledger.Balance(a);
@@ -139,6 +140,8 @@ namespace Skyrunner.Sim.Empire
                 g.SupplyStarted = (bool)d["supply_started"]!;
                 g.Shipments = Snapshot.From<List<Shipment>>(d["shipments"]);
             }
+            if (d.Has("imports")) // saves from before S3 have none
+                g.Imports = Snapshot.From<List<ImportPlan>>(d["imports"]);
             foreach (var kv in (GdDict)d["ledger"]!)
                 g.Ledger.Restore((string)kv.Key!, (long)(double)kv.Value!);
             g.Ledger.Serial = (long)(double)d["ledger_serial"]!;

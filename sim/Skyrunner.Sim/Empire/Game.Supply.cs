@@ -47,6 +47,11 @@ namespace Skyrunner.Sim.Empire
         public double UnloadedAt;
         /// <summary>Men riding with it, by tier (fewer after a fight they won).</summary>
         public int[] Guards = new int[Tiers.Count];
+        /// <summary>An import (S3): the outfit it is for, the stash it lands at, and what it carries. Empty for a lane's load.</summary>
+        public string For = "";
+        public string To = "";
+        public string Good = "";
+        public long Lb;
     }
 
     /// <summary>
@@ -153,13 +158,25 @@ namespace Skyrunner.Sim.Empire
             return Gd.Clampf(Math.Sqrt(SupplyNormal(site, good) / (double)Math.Max(have, 1)), Bal.ScarcityMin, Bal.ScarcityMax);
         }
 
-        /// <summary>Why a source can't sell this much, or empty if it can.</summary>
-        public string SupplyShort(Site s, string good, long lb)
+        /// <summary>What a source will sell this outfit: all of it to a partner, less what it keeps back for partners otherwise.</summary>
+        public long SourceOnHandFor(string site, string good, string org)
         {
-            long have = SourceOnHand(s.Id, good);
+            long have = SourceOnHand(site, good);
+            if (have == long.MaxValue || TierWith(org, OriginOf(site, good)) >= SupplyTier.Partner)
+                return have;
+            return Math.Max(0, have - Gd.Roundi(SupplyNormal(site, good) * HoldbackShare));
+        }
+
+        /// <summary>Why a source can't sell this outfit this much, or empty if it can.</summary>
+        public string SupplyShort(Site s, string good, long lb, string org)
+        {
+            long all = SourceOnHand(s.Id, good);
+            long have = SourceOnHandFor(s.Id, good, org);
             if (have >= lb)
                 return "";
             string who = CarrierFor(s.Id, good);
+            if (all > have)
+                return who + " keep the last " + (all - have) + " lb for their partners" + (have > 0 ? "; " + have + " lb for you" : "");
             return have <= 0
                 ? who + " have nothing to sell; wait for the next load"
                 : who + " have only " + have + " lb on hand";
@@ -217,13 +234,14 @@ namespace Skyrunner.Sim.Empire
             if (!SupplyOn)
                 return;
             StartSupply();
+            ImportsHourly();
             for (int i = 0; i < Shipments.Count; i++)
             {
                 Shipment sh = Shipments[i];
                 if (sh.Due > T)
                     continue;
                 SupplyLane? l = Lane(sh.Lane);
-                if (l == null || !Map.HasSite(l.Source))
+                if (l == null || !Map.HasSite(DestOf(sh)))
                 {
                     Shipments.RemoveAt(i--);
                     continue;
@@ -235,8 +253,13 @@ namespace Skyrunner.Sim.Empire
                     {
                         Shipments.RemoveAt(i--);
                         Count("supply_seized", 1);
-                        Log(EventKind.Law, Capitalise(l.Carrier) + " were taken offshore; " + Site(l.Source).Def.Name + " will be short.", true);
-                        Schedule(l, T + l.EveryDays * Day * (0.8 + 0.4 * Rng.Supply.Random()));
+                        if (sh.For.Length > 0)
+                            Log(EventKind.Law, "The law took " + Org(sh.For).Name + "'s load offshore: " + sh.Lb + " lb of " + sh.Good + " that never reached " + Site(sh.To).Def.Name + ".", sh.For == Orgs.Player);
+                        else
+                        {
+                            Log(EventKind.Law, Capitalise(l.Carrier) + " were taken offshore; " + Site(l.Source).Def.Name + " will be short.", true);
+                            Schedule(l, T + l.EveryDays * Day * (0.8 + 0.4 * Rng.Supply.Random()));
+                        }
                         continue;
                     }
                     // It is in: unloading takes a couple of hours, and that is when it can be hit on the ground.
@@ -247,9 +270,14 @@ namespace Skyrunner.Sim.Empire
                 if (sh.UnloadedAt > T)
                     continue;
                 Shipments.RemoveAt(i--);
+                Count("supply_landed", 1);
+                if (sh.For.Length > 0)
+                {
+                    LandImport(sh, l);
+                    continue;
+                }
                 for (int g = 0; g < l.Goods.Length; g++)
                     Deliver(l, l.Goods[g], Gd.Roundi(l.Lb[g] * Bal.SupplyScale));
-                Count("supply_landed", 1);
                 Schedule(l, T + l.EveryDays * Day * (0.8 + 0.4 * Rng.Supply.Random()));
             }
         }
@@ -285,7 +313,7 @@ namespace Skyrunner.Sim.Empire
         public (double x, double y) ShipmentPos(Shipment sh)
         {
             SupplyLane l = Lane(sh.Lane)!;
-            Site s = Site(l.Source);
+            Site s = Site(DestOf(sh));
             if (sh.Landed)
                 return (s.X, s.Y);
             double t = sh.Due > sh.Sailed ? Gd.Clampf((T - sh.Sailed) / (sh.Due - sh.Sailed), 0, 1) : 1;
@@ -304,12 +332,14 @@ namespace Skyrunner.Sim.Empire
         {
             SupplyLane l = Lane(sh.Lane)!;
             var parts = new List<string>();
-            for (int g = 0; g < l.Goods.Length; g++)
-                parts.Add(Gd.Roundi(l.Lb[g] * Bal.SupplyScale) + " lb " + l.Goods[g]);
+            foreach (var (good, lb) in CargoOf(sh))
+                parts.Add(lb + " lb " + good);
+            string dest = Site(DestOf(sh)).Def.Name;
             string where = sh.Landed
-                ? "unloading at " + Site(l.Source).Def.Name
-                : (l.Sea ? "at sea" : "in the air") + ", due at " + Site(l.Source).Def.Name + " in " + Gd.Format("%.0f", Math.Max(0, sh.Due - T) / Hour) + " h";
-            return l.Name + " [" + sh.Id + "]: " + string.Join(", ", parts) + ", " + GuardMen(sh) + " riders, " + where + (sh.Late ? " (held back by the weather)" : "");
+                ? "unloading at " + dest
+                : (l.Sea ? "at sea" : "in the air") + ", due at " + dest + " in " + Gd.Format("%.0f", Math.Max(0, sh.Due - T) / Hour) + " h";
+            string name = sh.For.Length > 0 ? Org(sh.For).Name + "'s import" : l.Name;
+            return name + " [" + sh.Id + "]: " + string.Join(", ", parts) + ", " + GuardMen(sh) + " riders, " + where + (sh.Late ? " (held back by the weather)" : "");
         }
 
         /// <summary>The lane's people charge an outfit that hit one of their loads more, for a while.</summary>
@@ -340,13 +370,16 @@ namespace Skyrunner.Sim.Empire
             SupplyLane? l = sh == null ? null : Lane(sh.Lane);
             if (sh == null || l == null)
                 return Result.No("hit which load? (shipments lists them)");
+            if (sh.For == actor)
+                return Result.No("it's your own import");
+            string dest = DestOf(sh);
             if (sh.Landed)
             {
-                if (p.At != l.Source)
-                    return Result.No("it's unloading at " + Site(l.Source).Def.Name + ": be there");
+                if (p.At != dest)
+                    return Result.No("it's unloading at " + Site(dest).Def.Name + ": be there");
             }
             else if (!l.Sea)
-                return Result.No("it's in the air: meet it on the ground at " + Site(l.Source).Def.Name);
+                return Result.No("it's in the air: meet it on the ground at " + Site(dest).Def.Name);
             else
             {
                 bool boat = false;
@@ -383,21 +416,27 @@ namespace Skyrunner.Sim.Empire
             Count("supply_hijacked", 1);
             Count("supply_hijacked:" + actor, 1);
             var took = new List<string>();
-            for (int g = 0; g < l.Goods.Length; g++)
+            foreach (var (good, load) in CargoOf(sh))
             {
-                long load = Gd.Roundi(l.Lb[g] * Bal.SupplyScale);
                 long lb = Math.Min(load, Math.Max(0, MaxCapacity(p) - Cargo(p)));
                 if (lb > 0)
                 {
-                    Stock.Move(l.Origin, Ledger.Party(p.Id), l.Goods[g], lb);
-                    took.Add(lb + " lb of " + Goods.Get(l.Goods[g]).Name.ToLowerInvariant());
+                    Stock.Move(l.Origin, Ledger.Party(p.Id), good, lb);
+                    took.Add(lb + " lb of " + Goods.Get(good).Name.ToLowerInvariant());
                 }
             }
             Shipments.Remove(sh);
-            Schedule(l, T + l.EveryDays * Day * (0.8 + 0.4 * Rng.Supply.Random()));
+            if (sh.For.Length == 0)
+                Schedule(l, T + l.EveryDays * Day * (0.8 + 0.4 * Rng.Supply.Random()));
+            else
+            {
+                ChangeRelation(actor, sh.For, -20);
+                Standing(actor, l.Origin, -StandingOf(actor, l.Origin) / 2);
+            }
             p.SafeUntil = T + Hour * 0.5;
-            string text = Org(actor).Name + " hit " + l.Name.ToLowerInvariant() + tally + ": "
-                + (took.Count > 0 ? "took " + string.Join(" and ", took) : "no room to take anything") + "; " + Site(l.Source).Def.Name + " will be short.";
+            string what = sh.For.Length > 0 ? Org(sh.For).Name + "'s import" : l.Name.ToLowerInvariant();
+            string text = Org(actor).Name + " hit " + what + tally + ": "
+                + (took.Count > 0 ? "took " + string.Join(" and ", took) : "no room to take anything") + "; " + Site(dest).Def.Name + " will be short.";
             Log(EventKind.Fight, text, true);
             return Result.Done(text);
         }
@@ -450,9 +489,8 @@ namespace Skyrunner.Sim.Empire
             double soonest = double.PositiveInfinity;
             foreach (Shipment sh in Shipments)
             {
-                SupplyLane l = Lane(sh.Lane)!;
-                Site s = Site(l.Source);
-                if (sh.Landed || sh.Due - T > Day || sh.Due - T < 3 * Hour)
+                Site s = Site(DestOf(sh));
+                if (sh.For == o.Id || sh.Landed || sh.Due - T > Day || sh.Due - T < 3 * Hour)
                     continue;
                 if (crew.TravelMode == Mode.Land && !Map.IsMainland(s.X, s.Y))
                     continue;
@@ -467,7 +505,7 @@ namespace Skyrunner.Sim.Empire
             if (best == null)
                 return;
             if (SetOrder(o.Id, crew.Id, new Order { Kind = OrderKind.Hijack, From = best.Id }).Ok)
-                Note(o, "hijack", Lane(best.Lane)!.Name.ToLowerInvariant() + " comes in at " + Site(Lane(best.Lane)!.Source).Def.Name + " and the crew outguns its riders");
+                Note(o, "hijack", Lane(best.Lane)!.Name.ToLowerInvariant() + " comes in at " + Site(DestOf(best)).Def.Name + " and the crew outguns its riders");
         }
 
         /// <summary>A line for the status: each tracked source's stock against normal.</summary>

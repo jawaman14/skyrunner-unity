@@ -44,6 +44,7 @@ namespace Skyrunner.Sim.Empire
             "Market:   market (the board, the war, the orders) | orders | war <match|hold|none>",
             "War:      attack <party> | assault (the stash or HQ here) | truce <org>",
             "Supply:   shipments (loads on their way in) | hijack <load> (at sea by boat, or unloading at the source)",
+            "          standing (with the Connection, the north, the growers) | import <connection|north> <stash> <good> <lb> | import stop <origin>",
             "Prisoners: captives | ransom <id> | enlist <id> | release <id>",
             "Encounter: fight | flee | bribe | surrender",
             "Saves:    save <name> | load <name>",
@@ -206,6 +207,11 @@ namespace Skyrunner.Sim.Empire
                 case "send": return Send(w);
                 case "shipments": case "loads": return ShipmentsList();
                 case "hijack": return Game.Hijack(Me, pid, Arg(w, 1)).ToString();
+                case "standing": return Game.StandingText(Me);
+                case "import":
+                    if (Arg(w, 1) == "stop")
+                        return Game.StopImport(Me, Arg(w, 2)).ToString();
+                    return Game.Import(Me, Arg(w, 1), FindSite(Arg(w, 2)).Id, Good(w, 3), Amount(w, 4, 0)).ToString();
                 case "attack": return Game.Attack(Me, pid, FindParty(Rest(w, 1)).Id).ToString();
                 case "assault": return Game.Assault(Me, pid).ToString();
                 case "truce": return Game.Truce(Me, pid, OrgId(Arg(w, 1))).ToString();
