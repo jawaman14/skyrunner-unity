@@ -20,6 +20,7 @@ namespace Skyrunner.Sim.Empire
             "captives", // E4b: prisoners taken, escapes, the holder's choice
             "loyalty", // E4c: lieutenants' trouble, what kind, how much
             "supply", // supply v1: when shipments sail, storms, loads taken offshore
+            "nights", // E4e: what happens on a club night (a fight, a famous face)
         };
 
         private readonly Dictionary<string, PyRandom> _rng = new Dictionary<string, PyRandom>(StringComparer.Ordinal);
@@ -49,5 +50,6 @@ namespace Skyrunner.Sim.Empire
         public PyRandom Captives => _rng["captives"];
         public PyRandom Loyalty => _rng["loyalty"];
         public PyRandom Supply => _rng["supply"];
+        public PyRandom Nights => _rng["nights"];
     }
 }
