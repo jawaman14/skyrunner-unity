@@ -51,6 +51,9 @@ namespace Skyrunner.Sim.Empire
             d["past_wars"] = Snapshot.ToVar(PastWars);
             d["war_quiet_until"] = Snapshot.Bits(WarQuietUntil);
             d["captives"] = Snapshot.ToVar(Captives);
+            d["supply_started"] = SupplyStarted;
+            d["shipments"] = Snapshot.ToVar(Shipments);
+            d["imports"] = Snapshot.ToVar(Imports);
             d["casino"] = Snapshot.ToVar(Casino);
             var accounts = new GdDict();
             foreach (string a in Ledger.Accounts)
@@ -133,6 +136,13 @@ namespace Skyrunner.Sim.Empire
             }
             if (d.Has("captives")) // saves from before E4b hold none
                 g.Captives = Snapshot.From<List<Captive>>(d["captives"]);
+            if (d.Has("shipments")) // saves from before supply v1 have no shipments; the supply starts when first needed
+            {
+                g.SupplyStarted = (bool)d["supply_started"]!;
+                g.Shipments = Snapshot.From<List<Shipment>>(d["shipments"]);
+            }
+            if (d.Has("imports")) // saves from before S3 have none
+                g.Imports = Snapshot.From<List<ImportPlan>>(d["imports"]);
             if (d.Has("casino")) // saves from before E4e-2 hold no stakes
                 g.Casino = Snapshot.From<CasinoState>(d["casino"]);
             foreach (var kv in (GdDict)d["ledger"]!)
