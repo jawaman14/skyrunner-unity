@@ -189,5 +189,24 @@ namespace Skyrunner.Sim.Empire
                 + "; yesterday's net " + Money(Casino.LastTake) + "; the cage takes " + Money(CageDailyCap) + " a day, "
                 + Money(Casino.CagedToday.TryGetValue(org, out long d) ? d : 0) + " used; the house's heat " + Gd.Format("%.0f", Casino.Heat) + ".";
         }
-    }
+    
+        /// <summary>A rival may hold this many tenths of the house; the rest stays for the player and the Family.</summary>
+        public const long AiMaxTenths = 2;
+
+        /// <summary>
+        /// A rival outfit with money to spare buys into the Hotel Cielo (a tenth at a time, up to <see cref="AiMaxTenths"/>,
+        /// when its bank holds its reserve and two tenths' price besides) and banks its share once a week's worth has built
+        /// up. The same commands as the player; no draw. The Family owns the house and buys no tenths.
+        /// </summary>
+        private void CasinoAi(OrgState o)
+        {
+            if (!CasinoOn || !Map.HasSite(CasinoTown) || o.Id == Orgs.Morettis || Org(Orgs.Morettis).Destroyed)
+                return;
+            if (Ledger.Balance(CasinoAccount(o.Id)) >= HouseNet * 7 / 10 && CollectCasino(o.Id).Ok)
+                Note(o, "casino", "banked the share from " + CasinoName);
+            long bank = Ledger.Balance(Ledger.Clean(o.Id));
+            if (StakeOf(o.Id) < AiMaxTenths && bank >= Orgs.Get(o.Id).Reserve + 2 * TenthPrice && BuyStake(o.Id, 1).Ok)
+                Note(o, "casino", "a tenth of " + CasinoName + ": money to spare");
+        }
+}
 }
