@@ -1,0 +1,7 @@
+{
+  "name": "com.skyrunner.talk",
+  "version": "0.1.0",
+  "displayName": "Skyrunner Talk",
+  "description": "The ink talk scenes over the Skyrunner simulation. Needs com.inkle.ink-unity-integration for the ink runtime.",
+  "unity": "6000.3"
+}

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Skyrunner.Sim.Empire;
+using Skyrunner.Talk;
 using UnityEngine;
 
 namespace Skyrunner.Client
@@ -17,6 +18,10 @@ namespace Skyrunner.Client
         public GameRunner? runner;
         public MapView? mapView;
         public RtsCamera? cam;
+        /// <summary>The compiled talk story (skyrunner.json, written by SceneBuilder from skyrunner.ink).</summary>
+        public TextAsset? talkStory;
+        private Scene? _talk;
+        private Vector2 _talkScroll;
 
         private enum Panel { None, Crew, Empire, Market, Orders, Log, Console, Menu, Help }
 
@@ -128,6 +133,8 @@ namespace Skyrunner.Client
                 GUILayout.Window(1, new Rect(Screen.width - 520, 44, 500, Screen.height - 150), PanelWindow, _panel.ToString());
             if (_selectedSite.Length > 0 || _selectedParty.Length > 0)
                 GUILayout.Window(2, new Rect(Screen.width / 2 - 170, Screen.height - 210, 340, 160), SelectionWindow, "Selected");
+            if (_talk != null)
+                GUILayout.Window(4, new Rect(Screen.width / 2 - 260, Screen.height / 2 - 170, 520, 340), TalkWindow, "Talk");
             if (g.Pending != null)
                 GUILayout.Window(3, new Rect(Screen.width / 2 - 230, Screen.height / 2 - 110, 460, 220), EncounterWindow, "Encounter");
             if (g.OrgFallen)
@@ -263,6 +270,7 @@ namespace Skyrunner.Client
                 if (b.Def.Town != s.Id || b.Owner != Orgs.Player || (b.Def.Kind != "club" && b.Def.Kind != "hotel"))
                     continue;
                 GUILayout.Label(b.Def.Name + (b.Night.Length > 0 ? ": " + b.Night + " booked for 20:00" : ": no night booked"), _small);
+                if (talkStory != null && GUILayout.Button("Talk to Nando")) Talk("club");
                 if (b.Night.Length == 0)
                 {
                     GUILayout.BeginHorizontal();
@@ -275,6 +283,7 @@ namespace Skyrunner.Client
             if (s.Id == Game.CasinoTown && g.CasinoOn)
             {
                 GUILayout.Label(g.CasinoText(Orgs.Player), _small);
+                if (talkStory != null && GUILayout.Button("Talk to Ochoa at the cage")) Talk("casino");
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Cage $")) Act("cage " + _cash);
                 if (GUILayout.Button("Buy a tenth (" + Game.Money(Game.TenthPrice) + ")")) Act("stake 1");
@@ -298,6 +307,38 @@ namespace Skyrunner.Client
             GUILayout.Label(sb.ToString(), _small);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
+        }
+
+        /// <summary>Opens an ink scene (E4e-3). Its actions go through the same console commands as the buttons.</summary>
+        private void Talk(string knot)
+        {
+            if (Sh == null || talkStory == null)
+                return;
+            _talk = new Scene(Sh, talkStory.text, knot);
+            _talkScroll = Vector2.zero;
+        }
+
+        private void TalkWindow(int id)
+        {
+            Scene t = _talk!;
+            _talkScroll = GUILayout.BeginScrollView(_talkScroll);
+            GUILayout.Label(t.Text, _small);
+            GUILayout.EndScrollView();
+            for (int i = 0; i < t.Choices.Count; i++)
+                if (GUILayout.Button(t.Choices[i]))
+                {
+                    int acts = t.Acts.Count;
+                    t.Choose(i);
+                    for (int a = acts; a < t.Acts.Count; a++)
+                    {
+                        string r = t.Acts[a].Substring(t.Acts[a].IndexOf('\n') + 1);
+                        int nl = r.IndexOf('\n');
+                        Toast(nl >= 0 ? r.Substring(0, nl) : r);
+                    }
+                    break;
+                }
+            if (GUILayout.Button(t.Done ? "Close" : "Walk away"))
+                _talk = null;
         }
 
         private void EncounterWindow(int id)
