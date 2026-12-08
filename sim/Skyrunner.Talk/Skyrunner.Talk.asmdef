@@ -1,0 +1,17 @@
+{
+    "name": "Skyrunner.Talk",
+    "rootNamespace": "Skyrunner.Talk",
+    "references": [
+        "Skyrunner.Sim",
+        "Ink-Libraries"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

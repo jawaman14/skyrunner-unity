@@ -33,6 +33,9 @@ unity/Assets/StreamingAssets.meta
 tools/tune/out/
 __pycache__/
 
+# Written by SceneBuilder from skyrunner.ink (E4e-3)
+unity/Assets/Skyrunner/Talk/skyrunner.json
+unity/Assets/Skyrunner/Talk/skyrunner.json.meta
 # CC0 textures and skies fetched by tools/assets/fetch_assets.py (U3b): fetched on each machine, never committed
 unity/Assets/Skyrunner/External/
 unity/Assets/Skyrunner/External.meta

@@ -295,10 +295,13 @@ namespace Skyrunner.Sim.Empire
 
         // ---------------------------------------------------------------- trade
 
-        public long WholesaleCents(Site src, string good, Person? buyer)
+        public long WholesaleCents(Site src, string good, Person? buyer) => WholesaleCents(src, good, buyer?.Org ?? "", buyer?.Trade ?? 0);
+
+        /// <summary>The price an outfit pays at a source before its buyer's haggling: its grudge, partner discount and landing fee.</summary>
+        public long WholesaleCents(Site src, string good, string org, int trade = 0)
         {
-            double p = Goods.Get(good).Wholesale * src.Def.PriceMul * CutMul(good) * (1 - 0.03 * (buyer?.Trade ?? 0));
-            return Math.Max(1, Gd.Roundi(p * 100)) ; // in cents per lb
+            double p = Goods.Get(good).Wholesale * src.Def.PriceMul * CutMul(good) * ScarcityMul(src.Id, good) * GrudgeMul(src.Id, org) * PartnerMul(src.Id, good, org) * LandingMul(src.Id, good, org) * (1 - 0.03 * trade);
+            return Math.Max(1, Gd.Roundi(p * 100)); // in cents per lb
         }
 
         /// <summary>Buys product at a source (or guns and groceries at the customs house), paid from the party's cash.</summary>
@@ -314,12 +317,23 @@ namespace Skyrunner.Sim.Empire
                 return Result.No("nobody sells " + Goods.Get(good).Name.ToLowerInvariant() + " here");
             if (Cargo(p) + lb > MaxCapacity(p))
                 return Result.No("no room: " + Cargo(p) + " lb aboard, room for " + MaxCapacity(p));
+            bool tracked = SupplyTracked(s.Id, good);
+            if (tracked)
+            {
+                StartSupply();
+                string shortBy = SupplyShort(s, good, lb, actor);
+                if (shortBy.Length > 0)
+                    return Result.No(shortBy);
+            }
             long cents = WholesaleCents(s, good, FindPerson(p.Leader));
             long cost = (cents * lb + 99) / 100;
             if (Cash(p) < cost)
                 return Result.No("that costs " + Money(cost) + "; the party carries " + Money(Cash(p)));
-            Ledger.Move(T, Ledger.Party(p.Id), "outside:suppliers", cost, "wholesale", actor);
-            Stock.Move("outside:suppliers", Ledger.Party(p.Id), good, lb);
+            long fee = tracked ? PayLanding(s.Id, good, actor, Ledger.Party(p.Id), cost) : 0;
+            Ledger.Move(T, Ledger.Party(p.Id), "outside:suppliers", cost - fee, "wholesale", actor);
+            Stock.Move(tracked ? SourcePlace(s.Id) : "outside:suppliers", Ledger.Party(p.Id), good, lb);
+            if (tracked)
+                Standing(actor, OriginOf(s.Id, good), lb);
             if (good == "coke" || good == "guns")
                 AddHeat(actor, lb * Goods.Get(good).HeatPerLb * 0.2);
             if (actor == Orgs.Player)
@@ -915,6 +929,14 @@ namespace Skyrunner.Sim.Empire
                     if (FindParty(order.Target) == null)
                         return Result.No("no such party");
                     break;
+                case OrderKind.Hijack:
+                {
+                    Shipment? sh = FindShipment(order.From);
+                    if (sh == null)
+                        return Result.No("hit which load? (shipments lists them)");
+                    order.Target = DestOf(sh); // the crew waits there and hits it as it unloads
+                    break;
+                }
             }
             order.Blocked = "";
             order.Leg = 0;

@@ -76,6 +76,9 @@ the rules: every action goes through `Game` or `Shell` commands.
 - `sim/Skyrunner.Play/`: the console client, over `Empire/Shell.cs`.
 - `sim/Skyrunner.Lab/`: the headless game for balance work (campaigns over seeds, metrics, `serve` for the tuner). It
   reads the sim and never changes it; `tools/tune/` holds the Optuna search, its targets and its search spaces.
+- `sim/Skyrunner.Talk/`: the talk layer, ink scenes (`unity/Assets/Skyrunner/Talk/skyrunner.ink`) played against a game through the
+  Shell's commands. It sits beside the sim because the ink runtime is not pure; `sim/Ink.Runtime` and `sim/Ink.Compiler` build inkle's
+  sources from the `third_party/ink` submodule (pinned to a release tag; never edit it).
 - `unity/`: the Unity 6.3 project (URP). `Skyrunner.Sim` is a local package (`package.json`, `Skyrunner.Sim.asmdef` and
   `csc.rsp` in `sim/Skyrunner.Sim/`; build output goes to `sim/artifacts/` so Unity never sees `obj/`). Runtime and editor
   scripts are under `unity/Assets/Skyrunner/`.
