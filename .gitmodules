@@ -2,3 +2,7 @@
 	path = godot
 	url = https://github.com/jawaman14/skyrunner.git
 	shallow = true
+[submodule "third_party/ink"]
+	path = third_party/ink
+	url = https://github.com/inkle/ink.git
+	shallow = true
