@@ -6,7 +6,7 @@ namespace Skyrunner.Sim.Empire
     /// <summary>
     /// Lieutenant loyalty and betrayal (E4c; the Godot labour market, DESIGN.md "The labour market and loyalty", and
     /// Mount &amp; Blade's companions who leave and lords who defect). Paydays met raise loyalty a little and paydays missed
-    /// cut it (Books); a bonus buys it back; a lieutenant's death hurts the others. Below <see cref="TroubleBelow"/>,
+    /// cut it (Books); a bonus buys it back; a lieutenant's death hurts the others. Below <see cref="Balance.TroubleBelow"/>,
     /// every morning brings a chance of trouble: he skims the safe, walks out, or turns, taking his crew to a rival (or,
     /// with no crew, talking to the law). Every outfit's lieutenants follow the same rules.
     /// </summary>
@@ -15,13 +15,7 @@ namespace Skyrunner.Sim.Empire
         /// <summary>Switch for the lab and the tests: off, loyalty still moves but nobody makes trouble.</summary>
         public bool LoyaltyOn = true;
 
-        public const double TroubleBelow = 0.35;
-        public const double TroubleChance = 0.15;
-        public const double PaidLoyalty = 0.02;
-        public const double BonusLoyalty = 0.1;
-        /// <summary>A bonus is this many days of the man's wage.</summary>
-        public const int BonusDays = 5;
-        public const double GriefLoyalty = 0.05;
+        // The numbers are in the Balance table: TroubleBelow, TroubleChance, PaidLoyalty, BonusLoyalty, BonusDays, GriefLoyalty.
 
         private IEnumerable<Person> Lieutenants(string org)
         {
@@ -34,7 +28,7 @@ namespace Skyrunner.Sim.Empire
         private void PaidDay(OrgState o)
         {
             foreach (Person p in Lieutenants(o.Id))
-                p.Loyalty = Math.Min(1.0, p.Loyalty + PaidLoyalty);
+                p.Loyalty = Math.Min(1.0, p.Loyalty + Bal.PaidLoyalty);
         }
 
         /// <summary>One of ours is dead: the others take it hard.</summary>
@@ -44,12 +38,12 @@ namespace Skyrunner.Sim.Empire
                 return;
             foreach (Person p in Lieutenants(dead.Org))
                 if (p.Id != dead.Id)
-                    p.Loyalty = Math.Max(0, p.Loyalty - GriefLoyalty);
+                    p.Loyalty = Math.Max(0, p.Loyalty - Bal.GriefLoyalty);
         }
 
-        public long BonusCost(Person p) => Math.Max(100, p.Wage * BonusDays);
+        public long BonusCost(Person p) => Math.Max(100, Gd.Roundi(p.Wage * Bal.BonusDays));
 
-        /// <summary>Pays a lieutenant a bonus from the safe: loyalty up by <see cref="BonusLoyalty"/>.</summary>
+        /// <summary>Pays a lieutenant a bonus from the safe: loyalty up by <see cref="Balance.BonusLoyalty"/>.</summary>
         public Result Bonus(string actor, string personId)
         {
             Person? p = FindPerson(personId);
@@ -62,7 +56,7 @@ namespace Skyrunner.Sim.Empire
             if (Ledger.Balance(safe) < cost)
                 return Result.No("a bonus for " + p.Name + " is " + Money(cost) + "; the safe holds " + Money(Ledger.Balance(safe)));
             Ledger.Move(T, safe, "outside:payroll", cost, "wages", actor);
-            p.Loyalty = Math.Min(1.0, p.Loyalty + BonusLoyalty);
+            p.Loyalty = Math.Min(1.0, p.Loyalty + Bal.BonusLoyalty);
             return Result.Done(p.Name + " takes " + Money(cost) + "; loyalty " + Gd.Format("%.2f", p.Loyalty));
         }
 
@@ -73,9 +67,9 @@ namespace Skyrunner.Sim.Empire
                 return;
             foreach (Person p in new List<Person>(Lieutenants(o.Id)))
             {
-                if (p.Loyalty >= TroubleBelow || p.OutUntil > T + 30 * Day) // a man held prisoner can't
+                if (p.Loyalty >= Bal.TroubleBelow || p.OutUntil > T + 30 * Day) // a man held prisoner can't
                     continue;
-                if (Rng.Loyalty.Random() >= TroubleChance)
+                if (Rng.Loyalty.Random() >= Bal.TroubleChance)
                     continue;
                 double roll = Rng.Loyalty.Random();
                 if (roll < 0.4)
@@ -172,7 +166,7 @@ namespace Skyrunner.Sim.Empire
             foreach (Person p in new List<Person>(Lieutenants(o.Id)))
             {
                 long spare = Ledger.Balance(Ledger.Dirty(o.Id)) - Orgs.Get(o.Id).Reserve;
-                if (p.Loyalty < TroubleBelow + 0.1 && spare > 2 * BonusCost(p) && Bonus(o.Id, p.Id).Ok)
+                if (p.Loyalty < Bal.TroubleBelow + 0.1 && spare > 2 * BonusCost(p) && Bonus(o.Id, p.Id).Ok)
                     Note(o, "bonus", p.Name + "'s loyalty was slipping");
             }
         }

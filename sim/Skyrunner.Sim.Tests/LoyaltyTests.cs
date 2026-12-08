@@ -36,12 +36,12 @@ namespace Skyrunner.Sim.Tests
             Person p = Lieutenant(g, Orgs.Player);
             p.Loyalty = 0.5;
             long cost = g.BonusCost(p);
-            Assert.That(cost, Is.EqualTo(System.Math.Max(100, p.Wage * Game.BonusDays)));
+            Assert.That(cost, Is.EqualTo(System.Math.Max(100, Gd.Roundi(p.Wage * g.Bal.BonusDays))));
             Fund(g, Orgs.Player, cost);
             long before = g.Ledger.Balance(Ledger.Dirty(Orgs.Player));
             Result r = g.Bonus(Orgs.Player, p.Id);
             Assert.That(r.Ok, Is.True, r.Reason);
-            Assert.That(p.Loyalty, Is.EqualTo(0.5 + Game.BonusLoyalty).Within(1e-9));
+            Assert.That(p.Loyalty, Is.EqualTo(0.5 + g.Bal.BonusLoyalty).Within(1e-9));
             Assert.That(g.Ledger.Balance(Ledger.Dirty(Orgs.Player)), Is.EqualTo(before - cost));
             EmpireTests.AssertBooks(g);
         }

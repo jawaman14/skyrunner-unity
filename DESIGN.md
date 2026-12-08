@@ -14,7 +14,9 @@ the vehicle choice: a Cessna or a go-fast boat is a faster, riskier way to move 
 1. **Move a party.** Your party (you, your men, a vehicle and its cargo and cash) travels the island's road, track, sea
    and air graph. The vehicle sets the speed, the capacity in lb, the terrain it can cross and how visible it is.
 2. **Trade.** Buy wholesale at the sources (the finca, the sierra labs, the jungle strip, the cove, the island) and sell
-   on town streets. Prices follow supply and demand per district, and calendar events move them.
+   on town streets. Prices follow supply and demand per district, and calendar events move them. Buyers post orders at
+   the towns (a quantity by a deadline, for a premium), and price wars and supply cuts move one market or one good for
+   a few days; each outfit answers a war by matching the price or holding its stock (E4a).
 3. **Store and distribute.** Stashes hold stock. Dealers sell out of a stash into its district's market.
 4. **Meet trouble.** Police patrols and rival crews spot your party by range, vehicle visibility, night and heat. An
    encounter offers fight, flee, bribe or surrender, and a fight is resolved by auto-resolve rounds with morale.
@@ -60,7 +62,7 @@ direct injections (B-2) are gone, and every dollar moves through the ledger with
 | Data | `Data/Tables.cs` | goods, vehicles, crew tiers, orgs and their trust, fixed sites, business kinds and the fronts, names |
 | World | `World/WorldMap.cs` | the 13 districts and 9 airstrips from `godot/data/maps/costa_brava`, a travel graph (road, track, off-road, sea, air) and routes by travel time per vehicle |
 | State | `State/State.cs` | people, parties and their orders, orgs, stashes, markets, businesses, events, encounters, goals |
-| Game | `Game*.cs` | the clock and scheduler, commands (each returns `Result{Ok, Reason}`), travel and detection, encounters and combat, orders, the books, the AI, progress, saves |
+| Game | `Game*.cs` | the clock and scheduler, commands (each returns `Result{Ok, Reason}`), travel and detection, encounters and combat, orders, the books, the AI, progress, saves; `Game.Market.cs` buyers' orders, price wars and the market board |
 
 Rules: the sim is deterministic. Every random draw comes from a named stream (`Streams`), there is no clock read, and
 `SimPurityTests` checks the library for both. Every command either acts or returns why not. The AI plays through the

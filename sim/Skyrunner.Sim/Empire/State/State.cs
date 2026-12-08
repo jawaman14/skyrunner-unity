@@ -126,6 +126,9 @@ namespace Skyrunner.Sim.Empire
         public int[] Guards = new int[Tiers.Count];
         /// <summary>Vehicles left here.</summary>
         public List<string> Garage = new List<string>();
+        /// <summary>Works (E4d), levels 0 to 2: the hidden vault and the guard post.</summary>
+        public int Vault;
+        public int GuardPost;
     }
 
     public sealed class Market
@@ -143,6 +146,11 @@ namespace Skyrunner.Sim.Empire
         public int[] Recruits = new int[Tiers.Count];
         /// <summary>A lieutenant for hire here, or empty.</summary>
         public string ForHire = "";
+        /// <summary>The street price of each good at the last morning's books, for the board's trend.</summary>
+        public Dictionary<string, double> Yesterday = new Dictionary<string, double>(StringComparer.Ordinal);
+        /// <summary>Customers who waited out a price war come back: this good's demand is up until <see cref="BumpUntil"/>.</summary>
+        public string BumpGood = "";
+        public double BumpUntil;
     }
 
     public sealed class BusinessState
