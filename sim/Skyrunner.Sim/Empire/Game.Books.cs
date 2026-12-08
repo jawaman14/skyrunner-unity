@@ -130,19 +130,22 @@ namespace Skyrunner.Sim.Empire
             return paid;
         }
 
+        /// <summary>A man's daily wage at a tier, after <see cref="Balance.WageScale"/>.</summary>
+        public long TierWage(int tier) => Math.Max(1, Gd.Roundi(Tiers.All[tier].Wage * Bal.WageScale));
+
         public long DailyWages(string org)
         {
             OrgState o = Org(org);
             long w = 0;
             int[] men = MenOf(org);
             for (int t = 0; t < Tiers.Count; t++)
-                w += men[t] * Tiers.All[t].Wage;
+                w += men[t] * TierWage(t);
             foreach (Person p in People)
                 if (p.Org == org && p.Alive && !p.Boss)
                     w += p.Wage;
             foreach (StashState st in Stashes)
                 if (st.Owner == org)
-                    w += st.Dealers * 40;
+                    w += st.Dealers * Gd.Roundi(40 * Bal.WageScale);
             return o.Destroyed ? 0 : w;
         }
 

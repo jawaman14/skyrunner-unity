@@ -273,7 +273,7 @@ namespace Skyrunner.Sim.Tests
             int kids = o.Garrison[0];
             Assert.That(kids, Is.GreaterThan(0));
             Assert.That(g.Dismiss(Orgs.Player, 0, 1).Ok, Is.True);
-            Assert.That(g.DailyWages(Orgs.Player), Is.EqualTo(before - Tiers.All[0].Wage));
+            Assert.That(g.DailyWages(Orgs.Player), Is.EqualTo(before - g.TierWage(0)));
             Result no = g.Dismiss(Orgs.Player, 0, kids + 5);
             Assert.That(no.Ok, Is.False);
             Assert.That(no.Reason, Is.Not.Empty);
