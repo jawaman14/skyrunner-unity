@@ -534,12 +534,13 @@ namespace Skyrunner.Sim.Empire
             for (int r = 0; r < rows; r++)
                 for (int c = 0; c < cols; c++)
                 {
-                    District? d = _map.DistrictAt(-WorldMap.Half + (c + 0.5) * cw, -WorldMap.Half + (r + 0.5) * ch);
+                    // North up: the map's y points north (the map files and MapGen agree), so the first row is the northern edge.
+                    District? d = _map.DistrictAt(-WorldMap.Half + (c + 0.5) * cw, WorldMap.Half - (r + 0.5) * ch);
                     grid[r, c] = d == null ? '~' : DistrictChar(d);
                 }
             void Put(double x, double y, char ch2)
             {
-                int c = (int)Gd.Clampi(Gd.Floori((x + WorldMap.Half) / cw), 0, cols - 1), r = (int)Gd.Clampi(Gd.Floori((y + WorldMap.Half) / ch), 0, rows - 1);
+                int c = (int)Gd.Clampi(Gd.Floori((x + WorldMap.Half) / cw), 0, cols - 1), r = (int)Gd.Clampi(Gd.Floori((WorldMap.Half - y) / ch), 0, rows - 1);
                 grid[r, c] = ch2;
             }
             foreach (Site s in _map.Sites)
@@ -563,7 +564,7 @@ namespace Skyrunner.Sim.Empire
                     sb.Append(grid[r, c]);
                 sb.Append('\n');
             }
-            sb.Append("@ you  L your lieutenants  R rivals  P police  H HQ  T town  + strip  $ source  s stash  C customs  M marina" + (Game.Shipments.Count > 0 ? "  * a load coming in" : "") + "\n");
+            sb.Append("North is up.  @ you  L your lieutenants  R rivals  P police  H HQ  T town  + strip  $ source  s stash  C customs  M marina" + (Game.Shipments.Count > 0 ? "  * a load coming in" : "") + "\n");
             var legend = new List<string>();
             foreach (District d in _map.Districts)
             {

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using NUnit.Framework;
 using Skyrunner.Sim.Empire;
@@ -96,6 +97,24 @@ namespace Skyrunner.Sim.Tests
             Assert.That(m, Does.Contain("@"));
             Assert.That(m, Does.Contain("~"));
             Assert.That(m, Does.Contain("San Telmo Centro"));
+        }
+
+        [Test]
+        public void The_map_has_north_at_the_top()
+        {
+            var sh = new Shell(Game.New(EmpireTests.Map, 1));
+            Site north = EmpireTests.Map.Sites.OrderByDescending(s => s.Y).First();
+            Site south = EmpireTests.Map.Sites.OrderBy(s => s.Y).First();
+            Party me = sh.Game.Main!;
+            me.X = north.X;
+            me.Y = north.Y;
+            string[] rows = sh.Do("map").Split('\n');
+            int top = System.Array.FindIndex(rows, r => r.Contains('@'));
+            me.X = south.X;
+            me.Y = south.Y;
+            rows = sh.Do("map").Split('\n');
+            int bottom = System.Array.FindIndex(rows, r => r.Contains('@'));
+            Assert.That(top, Is.LessThan(bottom), north.Name + " (y " + north.Y + ") prints above " + south.Name + " (y " + south.Y + ")");
         }
     }
 }
