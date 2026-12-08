@@ -162,5 +162,109 @@ namespace Skyrunner.Sim.Tests
             EmpireTests.Run(c, 10 * 24);
             Assert.That(c.Save(), Is.EqualTo(a.Save()), "the supply stream and the shipments replay after a load");
         }
+
+        // ---------------------------------------------------------------- loads on the map (S2)
+
+        private static Shipment NextLoad(Game g, string lane)
+        {
+            g.StartSupply();
+            return g.Shipments.First(sh => sh.Lane == lane);
+        }
+
+        private static void RunUntil(Game g, System.Func<bool> done, int maxHours = 24 * 10)
+        {
+            for (int h = 0; h < maxHours && !done(); h++)
+                EmpireTests.Run(g, 1);
+            Assert.That(done(), Is.True, "timed out");
+        }
+
+        private static Party Crew(Game g, string at, string vehicle)
+        {
+            Party p = g.Main!;
+            p.At = at;
+            Site s = g.Site(at);
+            p.X = s.X;
+            p.Y = s.Y;
+            p.Troops = new[] { 0, 10, 4 };
+            p.Vehicles.Clear();
+            p.Vehicles.Add(vehicle);
+            return p;
+        }
+
+        [Test]
+        public void A_load_comes_in_from_offshore_lands_and_is_unloaded()
+        {
+            Game g = Started(4);
+            Shipment sh = NextLoad(g, "isla-gofast");
+            Site isla = g.Site("src-isla");
+            var (x0, y0) = g.ShipmentPos(sh);
+            Assert.That(WorldMap.Dist(x0, y0, isla.X, isla.Y), Is.GreaterThan(1000));
+            long before = g.Stock.Get(Game.SourcePlace("src-isla"), "coke");
+            RunUntil(g, () => sh.Landed);
+            Assert.That(g.ShipmentPos(sh), Is.EqualTo((isla.X, isla.Y)));
+            Assert.That(g.ShipmentText(sh), Does.Contain("unloading at"));
+            RunUntil(g, () => !g.Shipments.Contains(sh));
+            Assert.That(g.Stock.Get(Game.SourcePlace("src-isla"), "coke"), Is.GreaterThan(before - 50), "the load went on the shelf");
+            Assert.That(g.Shipments.Count(s => s.Lane == "isla-gofast"), Is.EqualTo(1), "the next one is on its way");
+            EmpireTests.AssertBooks(g);
+        }
+
+        [Test]
+        public void Hitting_a_load_as_it_unloads_takes_the_cargo_and_the_sellers_remember()
+        {
+            Game g = Started(4);
+            Shipment sh = NextLoad(g, "isla-gofast");
+            RunUntil(g, () => sh.Landed);
+            Party p = Crew(g, "src-isla", "van");
+            Site isla = g.Site("src-isla");
+            long price = g.WholesaleCents(isla, "coke", g.FindPerson(p.Leader));
+            long shelf = g.Stock.Get(Game.SourcePlace("src-isla"), "coke");
+            Result r = g.Hijack(Orgs.Player, p.Id, sh.Id);
+            Assert.That(r.Ok, Is.True, r.Reason);
+            Assert.That(r.Reason, Does.Contain("took 400 lb of"));
+            Assert.That(g.Carrying(p, "coke"), Is.EqualTo(400));
+            Assert.That(g.Shipments, Does.Not.Contain(sh));
+            Assert.That(g.Counter("supply_hijacked"), Is.EqualTo(1));
+            Assert.That(g.Stock.Get(Game.SourcePlace("src-isla"), "coke"), Is.EqualTo(shelf), "the load never reached the shelf");
+            Assert.That(g.WholesaleCents(isla, "coke", g.FindPerson(p.Leader)), Is.GreaterThanOrEqualTo(price * 14 / 10), "the Connection charges you more now");
+            Assert.That(g.WholesaleCents(isla, "coke", null), Is.LessThan(price * 14 / 10), "but not everyone");
+            EmpireTests.AssertBooks(g);
+        }
+
+        [Test]
+        public void A_load_can_only_be_hit_where_you_can_reach_it()
+        {
+            Game g = Started(4);
+            Shipment plane = NextLoad(g, "selva-planes"), boat = NextLoad(g, "isla-gofast");
+            Party p = Crew(g, "src-selva", "pickup");
+            Assert.That(g.Hijack(Orgs.Player, p.Id, plane.Id).Reason, Does.Contain("in the air"));
+            Assert.That(g.Hijack(Orgs.Player, p.Id, boat.Id).Reason, Does.Contain("need a boat"));
+            p = Crew(g, "src-isla", "gofast");
+            var (x, y) = g.ShipmentPos(boat);
+            p.X = x + 5000;
+            p.Y = y;
+            Assert.That(g.Hijack(Orgs.Player, p.Id, boat.Id).Reason, Does.Contain("km off"));
+            p.X = x + 500;
+            Result r = g.Hijack(Orgs.Player, p.Id, boat.Id);
+            Assert.That(r.Ok, Is.True, r.Reason);
+            Assert.That(g.Hijack(Orgs.Player, p.Id, "load-0").Reason, Does.Contain("which load"));
+            EmpireTests.AssertBooks(g);
+        }
+
+        [Test]
+        public void A_crew_too_small_is_driven_off_and_the_load_comes_in()
+        {
+            Game g = Started(4);
+            Shipment sh = NextLoad(g, "cove-drop");
+            RunUntil(g, () => sh.Landed, 24 * 12);
+            Party p = Crew(g, "src-cove", "pickup");
+            p.Troops = new[] { 1, 0, 0 };
+            Result r = g.Hijack(Orgs.Player, p.Id, sh.Id);
+            Assert.That(r.Ok, Is.True, r.Reason);
+            Assert.That(r.Reason, Does.Contain("drove"));
+            Assert.That(g.Shipments, Does.Contain(sh));
+            Assert.That(g.Carrying(p, "coke"), Is.Zero);
+            EmpireTests.AssertBooks(g);
+        }
     }
 }

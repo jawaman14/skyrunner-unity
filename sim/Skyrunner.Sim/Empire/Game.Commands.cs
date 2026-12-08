@@ -297,7 +297,7 @@ namespace Skyrunner.Sim.Empire
 
         public long WholesaleCents(Site src, string good, Person? buyer)
         {
-            double p = Goods.Get(good).Wholesale * src.Def.PriceMul * CutMul(good) * ScarcityMul(src.Id, good) * (1 - 0.03 * (buyer?.Trade ?? 0));
+            double p = Goods.Get(good).Wholesale * src.Def.PriceMul * CutMul(good) * ScarcityMul(src.Id, good) * GrudgeMul(src.Id, buyer?.Org ?? "") * (1 - 0.03 * (buyer?.Trade ?? 0));
             return Math.Max(1, Gd.Roundi(p * 100)) ; // in cents per lb
         }
 
