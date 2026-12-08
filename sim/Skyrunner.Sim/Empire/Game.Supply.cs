@@ -490,6 +490,8 @@ namespace Skyrunner.Sim.Empire
             Shipment? sh = FindShipment(o.From);
             if (sh == null)
             {
+                if (p.Org == Orgs.Player)
+                    Log(EventKind.Info, p.Name + " missed the load: it came in, or was taken, before they could hit it. They head home.", true);
                 p.Order = new Order { Kind = OrderKind.Move, Target = Org(p.Org).Hq };
                 return;
             }
