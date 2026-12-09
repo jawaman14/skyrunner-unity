@@ -169,12 +169,14 @@ namespace Skyrunner.Sim.Empire
                     return Game.Take(Me, pid, g, lb).ToString();
                 }
                 case "deposit":
+                    if (Arg(w, 1) != "all" && Amount(w, 1, 0) <= 0)
+                        return Result.No("deposit how much? (deposit <$|all>)").ToString();
                     return Game.Deposit(Me, pid, Arg(w, 1) == "all" && main != null ? Game.Cash(main) : Amount(w, 1, 0)).ToString();
-                case "withdraw": return Game.Withdraw(Me, pid, Amount(w, 1, 0)).ToString();
-                case "collect":
-                    if (w.Length == 1)
-                        return Game.Collect(Me, pid).ToString();
-                    break;
+                case "withdraw":
+                    if (Amount(w, 1, 0) <= 0)
+                        return Result.No("withdraw how much? (withdraw <$>)").ToString();
+                    return Game.Withdraw(Me, pid, Amount(w, 1, 0)).ToString();
+                case "collect": return Game.Collect(Me, pid).ToString(); // it empties the till here, whatever follows
                 case "float": return Game.SetSafeFloat(Me, Amount(w, 1, 0)).ToString();
                 case "borrow": return Game.Borrow(Me, pid).ToString();
                 case "repay": return Game.Repay(Me, pid).ToString();
@@ -626,9 +628,15 @@ namespace Skyrunner.Sim.Empire
                     .Append("lead ").Append(x.Leadership).Append(" tac ").Append(x.Tactics).Append(" trade ").Append(x.Trade).Append(" stealth ").Append(x.Stealth)
                     .Append(" | loyal ").Append(Gd.Format("%.2f", x.Loyalty)).Append(" | ");
                 Party? led = Game.FindParty(x.Party);
-                sb.Append(led != null ? "leads " + led.Id : x.Party.StartsWith("with:", StringComparison.Ordinal) ? "rides with " + x.Party.Substring(5) : "at the HQ");
-                if (x.OutUntil > Game.T)
-                    sb.Append(" (out)");
+                Captive? held = Game.Captives.Find(c => c.Person == x.Id);
+                if (held != null)
+                    sb.Append("held by ").Append(Game.Org(held.HeldBy).Name).Append(" (").Append(held.Id).Append(')');
+                else
+                {
+                    sb.Append(led != null ? "leads " + led.Id : x.Party.StartsWith("with:", StringComparison.Ordinal) ? "rides with " + x.Party.Substring(5) : "at the HQ");
+                    if (x.OutUntil > Game.T)
+                        sb.Append(" (out)");
+                }
                 sb.Append('\n');
             }
             sb.Append("Succession: ").Append(string.Join(", ", Game.LineOfSuccession(o).ConvertAll(x => x.Name)));

@@ -50,6 +50,9 @@ VAR cap_from = ""
 VAR cap_holder = ""
 VAR cap_ours = false
 VAR cap_men = 0
+VAR cap_names = ""
+VAR cap_payable = false
+VAR tino_free = true
 VAR houses = 0
 VAR who_id = ""
 VAR who_name = ""
@@ -310,16 +313,21 @@ The island goes on, and so can you.
     -> END
 }
 {cap_ours: -> theirs_holding}
-A boy on a moped brings word from {cap_from}. They want their {cap_text} back, and they'll pay {money(cap_price)}.
+{cap_payable:
+    A boy on a moped brings word from {cap_from}. They want {cap_names} back, and they'll pay {money(cap_price)}.
+- else:
+    A boy on a moped brings word from {cap_from}. They want {cap_names} back, but {money(cap_price)} is more than they can spare just now.
+}
 -> we_hold
 
 = we_hold
-+ [Take the money.]
++ {cap_payable} [Take the money.]
     ~ temp sold = act("ransom " + cap_id)
     {ok():
         The money comes in a cake box. {sold}.
     - else:
-        The boy shrugs. "{sold}." # speaker: The boy
+        The boy shrugs.
+        "{sold}." # speaker: The boy
     }
     -> END
 + {cap_men > 0} [Put the men on our payroll instead.]
@@ -336,17 +344,17 @@ A boy on a moped brings word from {cap_from}. They want their {cap_text} back, a
     -> END
 
 = theirs_holding
-A note under the club door, in pencil: {cap_holder} have {cap_text} of yours. {money(cap_price)} and they walk.
+A note under the club door, in pencil: {cap_holder} have {cap_names} of yours. {money(cap_price)} and they walk.
 + [Pay it from the safe ({money(safe)}).]
     ~ temp paid = act("ransom " + cap_id)
     {ok():
-        {paid}. Tino drives out with the money and comes back with a full car.
+        {paid}. {tino_free: Tino drives out with the money and comes back with a full car.|You drive out with the money yourself and come back with a full car.}
     - else:
         Not today: {paid}.
     }
     -> END
 + [Not yet.]
-    Tino folds the note and puts it in the ledger.
+    {tino_free: Tino folds the note and puts it in the ledger.|You fold the note and put it in the ledger.}
     -> END
 
 // ------------------------------------------------------------------ the week (Tino keeps the book of what the island wants)

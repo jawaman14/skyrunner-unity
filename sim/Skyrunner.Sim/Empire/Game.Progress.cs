@@ -154,7 +154,7 @@ namespace Skyrunner.Sim.Empire
             SetRelation(Orgs.Player, Orgs.Cuervos, -60);
             Phase = Phase.Boss;
             Log(EventKind.Story, "The lookout called: Los Cuervos stopped Rafa's car on the coast road. Two people heard the shots. Nobody saw the end. Rafa is dead.", true);
-            Log(EventKind.Story, (lostNames.Count > 0 ? string.Join(" and ", lostNames) + " went to Los Cuervos with everything in them. " : "")
+            Log(EventKind.Story, (lostNames.Count > 0 ? string.Join(" and ", lostNames) + " went to Los Cuervos with everything in " + (lostNames.Count == 1 ? "it" : "them") + ". " : "")
                 + walked + (walked == 1 ? " man walked" : " men walked") + (taken > 0 ? ", and " + Money(taken) + " of the street money went with the killers" : "")
                 + ". The safe is untouched. The seat is yours, boss.", true);
             Log(EventKind.Story, "Lalo Medina, your oldest friend (you learned to fly together), rides with you now. Tino Reyes, Rafa's driver, got away and waits at the club. Buy fronts, send lieutenants out, take back what was taken. Los Cuervos owe you blood.", true);

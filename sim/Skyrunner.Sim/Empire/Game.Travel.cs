@@ -318,6 +318,9 @@ namespace Skyrunner.Sim.Empire
 
         private void OfferEncounter(Party mine, Party theirs, bool theyAttack)
         {
+            // One stop at a time: a second patrol at the same place waits until the first is answered.
+            if (Pending != null)
+                return;
             var e = new Encounter
             {
                 Mine = mine.Id, Theirs = theirs.Id, Law = theirs.Police, TheyAttack = theyAttack,

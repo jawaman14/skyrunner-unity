@@ -374,13 +374,17 @@ namespace Skyrunner.Sim.Empire
             return name + " [" + sh.Id + "]: " + string.Join(", ", parts) + ", " + GuardMen(sh) + " riders, " + where + (sh.Late ? " (held back by the weather)" : "");
         }
 
-        /// <summary>The lane's people charge an outfit that hit one of their loads more, for a while.</summary>
-        public double GrudgeMul(string site, string org)
+        /// <summary>
+        /// The lane's people charge an outfit that hit one of their loads more, for a while: on the goods their lanes bring
+        /// to this source only (a grudge with the Connection leaves the growers' grass at the same source alone).
+        /// </summary>
+        public double GrudgeMul(string site, string good, string org)
         {
             if (!SupplyOn || org.Length == 0)
                 return 1;
             foreach (SupplyLane l in LiveLanes())
-                if (l.Source == site && Counters.TryGetValue("grudge:" + org + ":" + l.Origin, out long until) && until > T)
+                if (l.Source == site && Array.IndexOf(l.Goods, good) >= 0
+                    && Counters.TryGetValue("grudge:" + org + ":" + l.Origin, out long until) && until > T)
                     return GrudgeX;
             return 1;
         }
@@ -430,17 +434,18 @@ namespace Skyrunner.Sim.Empire
             var b = new Side { Org = "", Cover = GuardCover };
             b.Pools.Add(sh.Guards);
             bool won = Fight(a, b, new System.Text.StringBuilder());
-            Counters["grudge:" + actor + ":" + l.Origin] = (long)(T + GrudgeDays * Day);
             AddHeat(actor, 4);
             string tally = " (" + a.Lost + " of " + a.Start + " down against " + b.Lost + " of " + b.Start + ")";
             if (!won)
             {
                 AddRenown(actor, -3);
                 p.SafeUntil = T + Hour;
-                string lost = "The riders with " + l.Name.ToLowerInvariant() + " drove " + p.Name + " off" + tally + ".";
+                string lost = "The riders with " + l.Name.ToLowerInvariant() + " drove " + MidName(p) + " off" + tally + ".";
                 Log(EventKind.Fight, lost, actor == Orgs.Player);
                 return Result.Done(lost);
             }
+            // Only a hit that comes off makes the lane's people remember it.
+            Counters["grudge:" + actor + ":" + l.Origin] = (long)(T + GrudgeDays * Day);
             Promote(a);
             AddRenown(actor, b.StartStrength * 0.8);
             if (actor == Orgs.Player)

@@ -300,7 +300,7 @@ namespace Skyrunner.Sim.Empire
         /// <summary>The price an outfit pays at a source before its buyer's haggling: its grudge, partner discount and landing fee.</summary>
         public long WholesaleCents(Site src, string good, string org, int trade = 0)
         {
-            double p = Goods.Get(good).Wholesale * src.Def.PriceMul * CutMul(good) * ScarcityMul(src.Id, good) * GrudgeMul(src.Id, org) * PartnerMul(src.Id, good, org) * LandingMul(src.Id, good, org) * (1 - 0.03 * trade);
+            double p = Goods.Get(good).Wholesale * src.Def.PriceMul * CutMul(good) * ScarcityMul(src.Id, good) * GrudgeMul(src.Id, good, org) * PartnerMul(src.Id, good, org) * LandingMul(src.Id, good, org) * (1 - 0.03 * trade);
             return Math.Max(1, Gd.Roundi(p * 100)); // in cents per lb
         }
 
@@ -501,6 +501,9 @@ namespace Skyrunner.Sim.Empire
             if (amount <= 0)
                 return Result.No("the safe is empty");
             Ledger.Move(T, Ledger.Dirty(actor), Ledger.Party(p.Id), amount, "withdraw", actor);
+            // "Bring cash home" counts what comes home net: money taken out and put back is no new money.
+            if (actor == Orgs.Player)
+                Count("deposited", -amount);
             return Result.Done("took " + Money(amount) + " from the safe");
         }
 
@@ -679,6 +682,7 @@ namespace Skyrunner.Sim.Empire
             Person? l = FindPerson(other.Leader);
             if (l != null)
                 l.Party = "with:" + into.Id;
+            MoveRiders(other, "with:" + into.Id);
             Parties.Remove(other);
             return Result.Done("merged");
         }

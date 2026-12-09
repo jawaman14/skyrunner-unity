@@ -327,6 +327,7 @@ namespace Skyrunner.Sim.Empire
             Person? l = FindPerson(p.Leader);
             if (l != null)
                 l.Party = "hq";
+            MoveRiders(p, "hq");
             Parties.Remove(p);
         }
 

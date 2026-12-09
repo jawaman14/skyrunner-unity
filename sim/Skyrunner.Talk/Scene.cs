@@ -153,6 +153,11 @@ namespace Skyrunner.Talk
             Set("cap_holder", open ? g.Org(cap!.HeldBy).Name : "");
             Set("cap_ours", open && cap!.From == Orgs.Player);
             Set("cap_men", open ? cap!.Men() : 0);
+            Set("cap_names", open ? g.CaptiveNames(cap!) : "");
+            Set("cap_payable", open && g.RansomPayable(cap!));
+            // Tino runs errands in the scenes; he can't while he is held, out or dead.
+            Person? tino = g.People.Find(x => x.Org == Orgs.Player && x.Name == "Tino Reyes");
+            Set("tino_free", tino != null && tino.Alive && tino.OutUntil <= g.T && g.Captives.Find(c => c.Person == tino.Id) == null);
             int[] men = g.MenOf(Orgs.Player);
             int total = 0;
             foreach (int n in men)

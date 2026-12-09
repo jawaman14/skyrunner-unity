@@ -191,8 +191,9 @@ namespace Skyrunner.Sim.Tests
             g.Deposit(me, p().Id, g.Cash(p()));
             if (g.Counter("deposited") < 3000)
             {
+                // Short of the $3,000: new money from outside (taking it out of the safe and back counts for nothing).
                 long need = 3000 - g.Counter("deposited");
-                g.Withdraw(me, p().Id, need);
+                g.Ledger.Move(g.T, "outside:start", Ledger.Party(p().Id), need, "start", "books");
                 g.Deposit(me, p().Id, need);
             }
             Run(g, 1.05, Game.Choice.Bribe);

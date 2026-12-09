@@ -270,6 +270,40 @@ namespace Skyrunner.Sim.Tests
         }
 
         [Test]
+        public void A_rival_who_cant_spare_the_ransom_doesnt_offer_it()
+        {
+            Shell sh = Started(2);
+            Game g = sh.Game;
+            Captive c = Take(g, Orgs.Player, Orgs.Cuervos, 3);
+            long have = g.Ledger.Balance(Ledger.Dirty(Orgs.Cuervos));
+            long keep = Orgs.Get(Orgs.Cuervos).Reserve + g.RansomPrice(c) - 1;
+            if (have > keep)
+                g.Ledger.Move(g.T, Ledger.Dirty(Orgs.Cuervos), "outside:test", have - keep, "start", "test");
+            Assert.That(g.RansomPayable(c), Is.False);
+            Assert.That(g.Ransom(Orgs.Player, c.Id).Reason, Does.Contain("they keep " + Game.Money(Orgs.Get(Orgs.Cuervos).Reserve) + " back"));
+            var s = new Scene(sh, Json.Value, "captives", who: c.Id);
+            Assert.That(s.Text, Does.Contain("They want 3 men back, but").And.Not.Contain("of Los Cuervos back"));
+            Assert.That(s.Choices, Has.None.StartsWith("Take the money"));
+        }
+
+        [Test]
+        public void When_Tino_is_the_one_held_the_boss_handles_the_note()
+        {
+            Shell sh = Started(2);
+            Game g = sh.Game;
+            Person tino = g.People.First(x => x.Name == "Tino Reyes");
+            var c = new Captive { Id = "held-tino", HeldBy = Orgs.Cuervos, From = Orgs.Player, Person = tino.Id, Since = g.T };
+            g.Captives.Add(c);
+            tino.Party = "";
+            tino.OutUntil = double.MaxValue;
+            var s = new Scene(sh, Json.Value, "captives", who: c.Id);
+            Assert.That(s.Text, Does.Contain("have Tino Reyes of yours."));
+            s.Choose(Pick(s, "Not yet"));
+            Assert.That(s.Text, Does.Contain("You fold the note").And.Not.Contain("Tino folds"));
+            Assert.That(sh.Do("crew"), Does.Contain("held by " + g.Org(Orgs.Cuervos).Name + " (held-tino)"));
+        }
+
+        [Test]
         public void Tino_reads_the_weeks_list_and_the_buyers()
         {
             Shell sh = Started(2);
