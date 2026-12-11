@@ -251,5 +251,29 @@ namespace Skyrunner.Sim.Tests
             Assert.That(Game.Possessive("The Quintero organisation"), Is.EqualTo("The Quintero organisation's"));
             Assert.That(sh.Do("go s-isl"), Does.Not.Contain("boat"));
         }
+            // ---- long-run notes (not bugs): readings that misled ----
+
+        [Test]
+        public void The_map_shows_a_manned_HQ_and_the_shelves_say_what_is_normal()
+        {
+            Game g = Boss(7);
+            g.SupplyOn = true;
+            g.StartSupply();
+            var sh = new Shell(g);
+            static int Hs(string m) => m.Substring(0, m.IndexOf("North is up")).Count(ch => ch == 'H');
+            Party main = g.Main!;
+            main.At = "t-centro";
+            main.X = g.Site("t-centro").X;
+            main.Y = g.Site("t-centro").Y;
+            int before = Hs(sh.Do("map"));
+            Site hq = g.Site(g.Org(Orgs.Morettis).Hq);
+            Party cop = g.Parties.First(q => q.Police);
+            cop.At = hq.Id;
+            cop.X = hq.X;
+            cop.Y = hq.Y;
+            Assert.That(Hs(sh.Do("map")), Is.EqualTo(before), "a party standing at the HQ leaves the H showing");
+            Assert.That(before, Is.EqualTo(Map.Sites.Count(x => x.Kind == SiteKind.Hq)), "every HQ shows, manned or not");
+            Assert.That(sh.Do("shipments"), Does.Match(@"Shelves: .* \d+ lb \(normal \d+\)"));
+        }
     }
 }

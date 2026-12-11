@@ -497,8 +497,8 @@ namespace Skyrunner.Sim.Empire
             var sb = new StringBuilder();
             sb.Append("*** ").Append(e.Text).Append('\n');
             if (them != null && mine != null)
-                sb.Append("    Them: ").Append(them.Heads()).Append(" men, strength ").Append(Gd.Format("%.0f", Game.Strength(them)))
-                    .Append(". You: ").Append(mine.Heads()).Append(" men, strength ").Append(Gd.Format("%.0f", Game.Strength(mine))).Append('\n');
+                sb.Append("    Them: ").Append(Side(them)).Append(", strength ").Append(Gd.Format("%.0f", Game.Strength(them)))
+                    .Append(". You: ").Append(Side(mine)).Append(", strength ").Append(Gd.Format("%.0f", Game.Strength(mine))).Append('\n');
             sb.Append("    fight | flee (").Append(Gd.Format("%.0f", e.FleeChance * 100)).Append("%)");
             if (e.BribeCost > 0)
                 sb.Append(" | bribe (").Append(Game.Money(e.BribeCost)).Append(')');
@@ -506,6 +506,9 @@ namespace Skyrunner.Sim.Empire
                 sb.Append(" | surrender");
             return sb.ToString();
         }
+
+        /// <summary>A side's men as the fight's tally counts them, with the leader apart ("3 men and a leader").</summary>
+        private static string Side(Party q) => q.Men() + (q.Men() == 1 ? " man" : " men") + (q.Leader.Length > 0 ? " and a leader" : "");
 
         private string News()
         {
@@ -553,10 +556,12 @@ namespace Skyrunner.Sim.Empire
                     District? d = _map.DistrictAt(-half + (c + 0.5) * cw, half - (r + 0.5) * ch);
                     grid[r, c] = d == null ? '~' : DistrictChar(d);
                 }
-            void Put(double x, double y, char ch2)
+            void Put(double x, double y, char ch2, bool offMapToo = true)
             {
-                int c = (int)Gd.Clampi(Gd.Floori((x + half) / cw), 0, cols - 1), r = (int)Gd.Clampi(Gd.Floori((half - y) / ch), 0, rows - 1);
-                grid[r, c] = ch2;
+                long c = Gd.Floori((x + half) / cw), r = Gd.Floori((half - y) / ch);
+                if (!offMapToo && (c < 0 || c >= cols || r < 0 || r >= rows))
+                    return; // a load still beyond the frame isn't drawn on its edge, where it would sit on land
+                grid[(int)Gd.Clampi(r, 0, rows - 1), (int)Gd.Clampi(c, 0, cols - 1)] = ch2;
             }
             foreach (Site s in _map.Sites)
                 Put(s.X, s.Y, SiteChar(s));
@@ -564,10 +569,11 @@ namespace Skyrunner.Sim.Empire
             foreach (Shipment sh in Game.Shipments)
             {
                 var (x, y) = Game.ShipmentPos(sh);
-                Put(x, y, '*');
+                Put(x, y, '*', false);
             }
+            // A party standing at a place leaves the place's letter showing (an HQ or the customs house is always manned).
             foreach (Party q in Game.Parties)
-                if (q.Id != Game.PlayerParty)
+                if (q.Id != Game.PlayerParty && q.At.Length == 0)
                     Put(q.X, q.Y, q.Police ? 'P' : q.Org == Me ? 'L' : 'R');
             Party? p = Game.Main;
             if (p != null)
@@ -579,7 +585,7 @@ namespace Skyrunner.Sim.Empire
                     sb.Append(grid[r, c]);
                 sb.Append('\n');
             }
-            sb.Append("North is up.  @ you  L your lieutenants  R rivals  P police  H HQ  T town  + strip  $ source  s stash  C customs  M marina" + (Game.Shipments.Count > 0 ? "  * a load coming in" : "") + "\n");
+            sb.Append("North is up.  @ you (other parties at a place show as the place)  L your lieutenants  R rivals  P police  H HQ  T town  + strip  $ source  s stash  C customs  M marina" + (Game.Shipments.Count > 0 ? "  * a load coming in" : "") + "\n");
             var legend = new List<string>();
             foreach (District d in _map.Districts)
             {
