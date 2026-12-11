@@ -14,7 +14,8 @@ namespace Skyrunner.Sim.Empire
     {
         public Game Game { get; private set; }
         private readonly WorldMap _map;
-        private int _seen;
+        /// <summary>How many of the game's events the player has been shown (<see cref="Game.EventsLogged"/>).</summary>
+        private long _seen;
 
         /// <summary>Reads and writes save files: the console client gives it the disk; null means saves are off.</summary>
         public Func<string, string?>? ReadFile;
@@ -115,7 +116,7 @@ namespace Skyrunner.Sim.Empire
         {
             if (Game.Pending != null && cmd != "fight" && cmd != "flee" && cmd != "bribe" && cmd != "surrender"
                 && cmd != "look" && cmd != "help" && cmd != "map" && cmd != "save")
-                return "An encounter is waiting: fight, flee, bribe or surrender.";
+                return "refused: an encounter is waiting: fight, flee, bribe or surrender";
             Party? main = Game.Main;
             string pid = main?.Id ?? "";
             switch (cmd)
@@ -131,7 +132,13 @@ namespace Skyrunner.Sim.Empire
                 case "orders": return OrdersList();
                 case "war": return Game.AnswerWar(Me, Arg(w, 1).ToLowerInvariant()).ToString();
                 case "goals": return Game.Objective();
-                case "log": return Log(w.Length > 1 ? (int)Num(w[1], 20) : 20);
+                case "log":
+                {
+                    long n = w.Length > 1 ? Num(w[1]) : 20;
+                    if (n <= 0 || n > 400)
+                        return "refused: log between 1 and 400 lines";
+                    return Log((int)n);
+                }
                 case "go": case "g":
                 {
                     Site s = FindSite(Rest(w, 1));
@@ -143,7 +150,7 @@ namespace Skyrunner.Sim.Empire
                 }
                 case "wait": case "run":
                 {
-                    double h = w.Length > 1 ? Num(w[1], 1) : 1;
+                    long h = w.Length > 1 ? Num(w[1]) : 1;
                     if (h <= 0 || h > 24 * 14)
                         return "refused: wait between 1 hour and two weeks";
                     Game.Wait(h);
@@ -169,12 +176,14 @@ namespace Skyrunner.Sim.Empire
                     return Game.Take(Me, pid, g, lb).ToString();
                 }
                 case "deposit":
+                    if (Arg(w, 1) != "all" && Amount(w, 1, 0) <= 0)
+                        return Result.No("deposit how much? (deposit <$|all>)").ToString();
                     return Game.Deposit(Me, pid, Arg(w, 1) == "all" && main != null ? Game.Cash(main) : Amount(w, 1, 0)).ToString();
-                case "withdraw": return Game.Withdraw(Me, pid, Amount(w, 1, 0)).ToString();
-                case "collect":
-                    if (w.Length == 1)
-                        return Game.Collect(Me, pid).ToString();
-                    break;
+                case "withdraw":
+                    if (Amount(w, 1, 0) <= 0)
+                        return Result.No("withdraw how much? (withdraw <$>)").ToString();
+                    return Game.Withdraw(Me, pid, Amount(w, 1, 0)).ToString();
+                case "collect": return Game.Collect(Me, pid).ToString(); // it empties the till here, whatever follows
                 case "float": return Game.SetSafeFloat(Me, Amount(w, 1, 0)).ToString();
                 case "borrow": return Game.Borrow(Me, pid).ToString();
                 case "repay": return Game.Repay(Me, pid).ToString();
@@ -253,7 +262,7 @@ namespace Skyrunner.Sim.Empire
                     if (g == null)
                         return "refused: " + error;
                     Game = g;
-                    _seen = g.Events.Count;
+                    _seen = g.EventsLogged;
                     return "Loaded " + name + ".\n" + Status();
                 }
             }
@@ -420,7 +429,8 @@ namespace Skyrunner.Sim.Empire
             if (s.Def.Sells.Length > 0)
             {
                 string holder = Game.LandingHolder(s.Id);
-                if (holder.Length > 0)
+                // Only a lane's landing pays a fee: the customs house and other sellers without a lane charge none.
+                if (holder.Length > 0 && Array.Exists(s.Def.Sells, g => Game.SupplyTracked(s.Id, g)))
                     sb.Append("  The landing is held by ").Append(Game.Org(holder).Name).Append(holder == Me ? ": no fee for you" : ": a 15% fee to them").Append('\n');
                 sb.Append("  Wholesale $/lb:");
                 foreach (string g in s.Def.Sells)
@@ -447,7 +457,7 @@ namespace Skyrunner.Sim.Empire
             StashState? st = Game.Stash(s.Id);
             if (st != null)
             {
-                sb.Append("  Stash: ").Append(st.Owner.Length > 0 ? Orgs.Get(st.Owner).Name + "'s" : "empty, for sale");
+                sb.Append("  Stash: ").Append(st.Owner.Length > 0 ? Game.Possessive(Orgs.Get(st.Owner).Name) : "empty, for sale");
                 if (st.Owner == Me)
                 {
                     sb.Append(", ").Append(Game.Stock.Weight(Ledger.Stash(s.Id))).Append('/').Append(Game.StoreCap(s.Id)).Append(" lb");
@@ -500,9 +510,11 @@ namespace Skyrunner.Sim.Empire
         private string News()
         {
             var sb = new StringBuilder();
-            for (; _seen < Game.Events.Count; _seen++)
+            int from = Game.EventIndexAfter(_seen);
+            _seen = Game.EventsLogged;
+            for (int i = from; i < Game.Events.Count; i++)
             {
-                GameEvent e = Game.Events[_seen];
+                GameEvent e = Game.Events[i];
                 if (!e.Player || (Game.Pending != null && e.Text == Game.Pending.Text))
                     continue;
                 sb.Append(Stamp(e.T)).Append(e.Text).Append('\n');
@@ -597,6 +609,8 @@ namespace Skyrunner.Sim.Empire
 
         private string SitesList(string filter)
         {
+            if (filter.Length > 0 && !Array.Exists(Enum.GetNames(typeof(SiteKind)), k => k.ToLowerInvariant().StartsWith(filter.ToLowerInvariant(), StringComparison.Ordinal)))
+                return "refused: no kind of site called " + filter + " (" + string.Join(", ", Array.ConvertAll(Enum.GetNames(typeof(SiteKind)), k => k.ToLowerInvariant())) + ")";
             var sb = new StringBuilder();
             Party? p = Game.Main;
             foreach (Site s in _map.Sites)
@@ -624,13 +638,19 @@ namespace Skyrunner.Sim.Empire
             {
                 if (x.Org != Me || !x.Alive)
                     continue;
-                sb.Append(x.Id.PadRight(8)).Append(x.Name.PadRight(20)).Append(x.Boss ? "boss " : "lt.  ")
+                sb.Append(x.Id.PadRight(8)).Append(x.Name.PadRight(20)).Append(' ').Append(x.Boss ? "boss " : "lt.  ")
                     .Append("lead ").Append(x.Leadership).Append(" tac ").Append(x.Tactics).Append(" trade ").Append(x.Trade).Append(" stealth ").Append(x.Stealth)
                     .Append(" | loyal ").Append(Gd.Format("%.2f", x.Loyalty)).Append(" | ");
                 Party? led = Game.FindParty(x.Party);
-                sb.Append(led != null ? "leads " + led.Id : x.Party.StartsWith("with:", StringComparison.Ordinal) ? "rides with " + x.Party.Substring(5) : "at the HQ");
-                if (x.OutUntil > Game.T)
-                    sb.Append(" (out)");
+                Captive? held = Game.Captives.Find(c => c.Person == x.Id);
+                if (held != null)
+                    sb.Append("held by ").Append(Game.Org(held.HeldBy).Name).Append(" (").Append(held.Id).Append(')');
+                else
+                {
+                    sb.Append(led != null ? "leads " + led.Id : x.Party.StartsWith("with:", StringComparison.Ordinal) ? "rides with " + x.Party.Substring(5) : "at the HQ");
+                    if (x.OutUntil > Game.T)
+                        sb.Append(" (out)");
+                }
                 sb.Append('\n');
             }
             sb.Append("Succession: ").Append(string.Join(", ", Game.LineOfSuccession(o).ConvertAll(x => x.Name)));
@@ -750,7 +770,7 @@ namespace Skyrunner.Sim.Empire
             if (p != null)
                 foreach (Party q in Game.Parties)
                     if (q.Org != Me && WorldMap.Dist(p.X, p.Y, q.X, q.Y) < 4000)
-                        sb.Append(' ').Append(q.Name).Append(" [").Append(q.Id).Append("] ").Append(q.Heads()).Append(" men;");
+                        sb.Append(' ').Append(q.Name).Append(" [").Append(q.Id).Append("] ").Append(q.Heads()).Append(q.Heads() == 1 ? " man;" : " men;");
             return sb.ToString();
         }
 
@@ -773,13 +793,19 @@ namespace Skyrunner.Sim.Empire
             }
             if (!long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out long v))
                 throw new ArgumentException("not a number: " + w[i]);
+            if (v > MaxAmount / mul || v < -MaxAmount / mul)
+                throw new ArgumentException("too large: " + w[i]);
             return v * mul;
         }
 
-        private static double Num(string s, double dflt)
+        /// <summary>The largest amount the console takes (a trillion), so no sum or product of amounts can overflow.</summary>
+        public const long MaxAmount = 1_000_000_000_000;
+
+        /// <summary>A whole number, or a refusal: "wait 2.5" or "log abc" is refused, not read as the default.</summary>
+        private static long Num(string s)
         {
             if (!long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out long v))
-                return dflt;
+                throw new ArgumentException("not a whole number: " + s);
             return v;
         }
 

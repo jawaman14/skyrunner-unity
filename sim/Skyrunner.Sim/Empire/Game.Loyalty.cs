@@ -109,6 +109,7 @@ namespace Skyrunner.Sim.Empire
                     Ledger.Move(T, Ledger.Party(q.Id), Ledger.Dirty(o.Id), cash, "collect", "books");
                 foreach (string v in q.Vehicles)
                     o.Garage.Add(v);
+                MoveRiders(q, "hq");
                 Parties.Remove(q);
             }
             p.Alive = false; // gone from the island's story

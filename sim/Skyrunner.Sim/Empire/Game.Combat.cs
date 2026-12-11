@@ -183,8 +183,15 @@ namespace Skyrunner.Sim.Empire
                 string from = Ledger.Party(q.Id);
                 if (w.Police)
                 {
-                    Stock.MoveContraband(from, "outside:evidence");
-                    Ledger.MoveUpTo(T, from, "outside:state", Cash(q), "seizure", w.Org);
+                    long lb = Stock.MoveContraband(from, "outside:evidence");
+                    long cash = Ledger.MoveUpTo(T, from, "outside:state", Cash(q), "seizure", w.Org);
+                    // As a surrender says what went, so does a fight lost to the law.
+                    var lost = new List<string> { lb + " lb and " + Money(cash) + " seized" };
+                    if (q.Vehicles.Count > 0)
+                        lost.Add(string.Join(" and ", q.Vehicles.ConvertAll(v => Vehicles.Get(v).Name.ToLowerInvariant())) + " impounded");
+                    if (q.Men() > 0)
+                        lost.Add(q.Men() + " men booked and scattered");
+                    Log(EventKind.Law, q.Name + " lost to the law: " + string.Join(", ", lost) + ".", q.Org == Orgs.Player);
                 }
                 else if (winner != null)
                 {
@@ -245,6 +252,15 @@ namespace Skyrunner.Sim.Empire
         private void Disband(Party q, Side w)
         {
             Person? l = FindPerson(q.Leader);
+            // Lieutenants riding along make their own way home (the law books them first).
+            foreach (Person c in Companions(q))
+            {
+                if (w.Police)
+                    Arrest(c);
+                else
+                    c.OutUntil = Math.Max(c.OutUntil, T + 12 * Hour);
+                c.Party = "hq";
+            }
             Parties.Remove(q);
             if (Pending != null && (Pending.Mine == q.Id || Pending.Theirs == q.Id))
                 Pending = null;
@@ -276,6 +292,17 @@ namespace Skyrunner.Sim.Empire
                 Respawn(l);
             else
                 l.Party = "hq";
+        }
+
+        /// <summary>A party's name in the middle of a sentence ("your crew", not "Your crew").</summary>
+        private static string MidName(Party p) =>
+            p.Name.StartsWith("Your ", StringComparison.Ordinal) ? "your " + p.Name.Substring(5) : p.Name;
+
+        /// <summary>Lieutenants riding with a party that is folded up go with it: into another party, or home.</summary>
+        private void MoveRiders(Party q, string to)
+        {
+            foreach (Person c in Companions(q))
+                c.Party = to;
         }
 
         /// <summary>The boss (or the player) is back at the headquarters with nobody: a fresh party.</summary>

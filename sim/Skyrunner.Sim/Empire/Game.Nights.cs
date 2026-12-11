@@ -72,13 +72,14 @@ namespace Skyrunner.Sim.Empire
             Ledger.Move(T, Ledger.Clean(actor), "outside:promoters", k.Cost, "nights", actor);
             double day = Math.Floor((T / Hour + StartHour) / 24);
             double at = (day * 24 + NightHour - StartHour) * Hour;
-            if (at <= T)
+            bool tomorrow = at <= T;
+            if (tomorrow)
                 at += Day;
             b.Night = k.Id;
             b.NightAt = at;
             if (actor == Orgs.Player)
                 Log(EventKind.Money, UpFirst(k.Name) + " booked at " + b.Def.Name + " for " + Money(k.Cost) + ".", true);
-            return Result.Done(k.Name + " at " + b.Def.Name + " tonight at 20:00, for " + Money(k.Cost));
+            return Result.Done(k.Name + " at " + b.Def.Name + (tomorrow ? " tomorrow" : " tonight") + " at 20:00, for " + Money(k.Cost));
         }
 
         /// <summary>Holds the nights that are due (every hour).</summary>
