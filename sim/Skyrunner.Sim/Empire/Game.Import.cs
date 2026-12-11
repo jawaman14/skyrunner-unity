@@ -144,16 +144,28 @@ namespace Skyrunner.Sim.Empire
                 return Result.No("land it at one of your stash houses");
             if (lane.Sea && !Site(stash).Def.Coastal)
                 return Result.No("the boats need a stash on the water");
+            // A week is a week: changing or re-issuing the order keeps the date of the next load, so the cap can't be beaten.
+            double next = Math.Max(T, Counter(ImportNextKey(actor, origin)));
+            foreach (ImportPlan old in Imports)
+                if (old.Org == actor && old.Origin == origin)
+                    next = Math.Max(next, old.Next);
             Imports.RemoveAll(i => i.Org == actor && i.Origin == origin);
-            Imports.Add(new ImportPlan { Org = actor, Origin = origin, Stash = stash, Good = good, Lb = lb, Next = T });
-            return Result.Done(lb + " lb of " + good + " a week from " + OriginName(origin) + " to " + Site(stash).Def.Name + ", paid on landing");
+            Imports.Add(new ImportPlan { Org = actor, Origin = origin, Stash = stash, Good = good, Lb = lb, Next = next });
+            return Result.Done(lb + " lb of " + good + " a week from " + OriginName(origin) + " to " + Site(stash).Def.Name + ", paid on landing"
+                + (next > T ? "; the next load sets out in " + TravelTime(next - T) : ""));
         }
+
+        private static string ImportNextKey(string org, string origin) => "import_next:" + org + ":" + origin;
 
         public Result StopImport(string actor, string originKey)
         {
             string? origin = OriginKey(originKey);
-            if (origin == null || Imports.RemoveAll(i => i.Org == actor && i.Origin == origin) == 0)
+            if (origin == null || !Imports.Exists(i => i.Org == actor && i.Origin == origin))
                 return Result.No("no import from there to stop");
+            foreach (ImportPlan ip in Imports)
+                if (ip.Org == actor && ip.Origin == origin)
+                    Counters[ImportNextKey(actor, origin)] = Math.Max(Counter(ImportNextKey(actor, origin)), (long)Math.Ceiling(ip.Next));
+            Imports.RemoveAll(i => i.Org == actor && i.Origin == origin);
             return Result.Done("the imports from " + OriginName(origin) + " stop after any load already on its way");
         }
 

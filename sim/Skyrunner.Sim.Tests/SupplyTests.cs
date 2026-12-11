@@ -263,12 +263,28 @@ namespace Skyrunner.Sim.Tests
             RunUntil(g, () => sh.Landed, 24 * 12);
             Party p = Crew(g, "src-cove", "pickup");
             p.Troops = new[] { 1, 0, 0 };
+            Site cove = g.Site("src-cove");
+            long before = g.WholesaleCents(cove, "coke", Orgs.Player);
             Result r = g.Hijack(Orgs.Player, p.Id, sh.Id);
             Assert.That(r.Ok, Is.True, r.Reason);
-            Assert.That(r.Reason, Does.Contain("drove"));
+            Assert.That(r.Reason, Does.Contain("drove your crew off"));
+            Assert.That(g.WholesaleCents(cove, "coke", Orgs.Player), Is.EqualTo(before), "a hit that fails leaves no grudge");
             Assert.That(g.Shipments, Does.Contain(sh));
             Assert.That(g.Carrying(p, "coke"), Is.Zero);
             EmpireTests.AssertBooks(g);
+        }
+
+        [Test]
+        public void A_grudge_marks_up_only_the_goods_that_lane_brings()
+        {
+            // La Selva is fed by the Connection's planes (coke) and the growers' fields (grass).
+            Game g = Started(4);
+            g.StartSupply();
+            Site selva = g.Site("src-selva");
+            long coke = g.WholesaleCents(selva, "coke", Orgs.Player), grass = g.WholesaleCents(selva, "grass", Orgs.Player);
+            g.Counters["grudge:" + Orgs.Player + ":" + Game.Lane("selva-planes")!.Origin] = (long)(g.T + 10 * Game.Day);
+            Assert.That(g.WholesaleCents(selva, "coke", Orgs.Player), Is.EqualTo(coke * 3 / 2).Within(1));
+            Assert.That(g.WholesaleCents(selva, "grass", Orgs.Player), Is.EqualTo(grass), "the growers hold no grudge");
         }
 
         // ---------------------------------------------------------------- crews sent to hit a load

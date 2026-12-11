@@ -81,5 +81,23 @@ namespace Skyrunner.Sim.Empire
         /// <summary>Chance a sea or an air load is taken offshore (doubled in a crackdown).</summary>
         public double SeizeSea = 0.116;
         public double SeizeAir = 0.095;
+
+        // Pushback (Game.Pushback.cs), with PushbackOn: the rivals harden as the player takes the island. Untuned first cut.
+        /// <summary>The share of the markets the player can hold before the rivals push back.</summary>
+        public double PushbackFrom = 0.25;
+        /// <summary>A rival's raid odds on the player rise by this much at full pushback (x2 with 1).</summary>
+        public double PushbackRaid = 1.0;
+        /// <summary>The edge a rival crew wants over a player's house shrinks by this much at full pushback (from 1.4, not below 1).</summary>
+        public double PushbackNerve = 0.3;
+        /// <summary>Rivals keep this much more men at full pushback (x1.5 with 0.5).</summary>
+        public double PushbackArm = 0.5;
+        /// <summary>Street crews a rival keeps beyond the first: floor(this x pushback) (a second at full pushback with 1).</summary>
+        public double PushbackCrews = 1.0;
+        /// <summary>The daily odds of a price war rise by this much at full pushback.</summary>
+        public double PushbackWar = 1.0;
+        /// <summary>Dollars a day the underworld beyond the island puts in each rival's safe at full pushback (reason backing).</summary>
+        public double PushbackBacking = 1500;
+        /// <summary>Relation every rival loses with the player each morning at full pushback.</summary>
+        public double PushbackHate = 6;
     }
 }

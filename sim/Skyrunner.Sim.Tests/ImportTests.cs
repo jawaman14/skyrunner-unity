@@ -141,7 +141,7 @@ namespace Skyrunner.Sim.Tests
             p.At = g.DestOf(sh);
             Result r = g.Hijack(Orgs.Player, p.Id, sh.Id);
             Assert.That(r.Ok, Is.True, r.Reason);
-            Assert.That(r.Reason, Does.Contain("Los Cuervos's import").And.Contain("took 300 lb"));
+            Assert.That(r.Reason, Does.Contain("Los Cuervos' import").And.Contain("took 300 lb"));
             Assert.That(g.StandingOf(Orgs.Player, Connection), Is.EqualTo(2000));
             Assert.That(g.Shipments.Count(s => s.For.Length == 0), Is.EqualTo(lanes), "no extra lane load scheduled");
             EmpireTests.AssertBooks(g);
@@ -206,5 +206,24 @@ namespace Skyrunner.Sim.Tests
             Assert.That(g.WholesaleCents(isla, "coke", Orgs.Cuervos), Is.GreaterThan(before));
             Assert.That(g.WholesaleCents(isla, "coke", (Person?)null), Is.EqualTo(before), "an outfit with no grudge pays the list price");
         }
-}
+        [Test]
+        public void Reissuing_or_stopping_an_import_keeps_the_week()
+        {
+            Game g = Started(2);
+            Stand(g, Orgs.Player, Game.ImporterLb);
+            g.PlayerOrg.Renown = Game.RenownTiers[Game.ImporterRenownTier];
+            g.Ledger.Move(g.T, "outside:test", Ledger.Dirty(Orgs.Player), 100000, "start", "test");
+            Assert.That(g.Import(Orgs.Player, "connection", "w7", "coke", 300).Ok, Is.True);
+            EmpireTests.Run(g, 2);
+            double next = g.Imports.Single().Next;
+            Assume.That(next, Is.GreaterThan(g.T), "the first load set out");
+            Result again = g.Import(Orgs.Player, "connection", "w7", "coke", 200);
+            Assert.That(again.Ok, Is.True, again.Reason);
+            Assert.That(again.Reason, Does.Contain("the next load sets out in"));
+            Assert.That(g.Imports.Single().Next, Is.EqualTo(next));
+            Assert.That(g.StopImport(Orgs.Player, "connection").Ok, Is.True);
+            Assert.That(g.Import(Orgs.Player, "connection", "w7", "coke", 300).Ok, Is.True);
+            Assert.That(g.Imports.Single().Next, Is.GreaterThanOrEqualTo(next));
+        }
+    }
 }
