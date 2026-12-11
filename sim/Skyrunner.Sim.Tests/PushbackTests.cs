@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using Skyrunner.Sim;
 using Skyrunner.Sim.Empire;
 
 namespace Skyrunner.Sim.Tests
@@ -36,7 +37,7 @@ namespace Skyrunner.Sim.Tests
             Hold(g, n);
             Assert.That(g.HeldShare(Orgs.Player), Is.EqualTo(1));
             Assert.That(g.Pushback(), Is.EqualTo(1));
-            Assert.That(g.PushbackLine(), Does.Contain("push back").And.Contain("raids x2.00"));
+            Assert.That(g.PushbackLine(), Does.Contain("push back").And.Contain("raids x" + Gd.Format("%.2f", 1 + g.Bal.PushbackRaid)));
             Hold(g, n / 2 + (int)(n * g.Bal.PushbackFrom) / 2);
             Assert.That(g.Pushback(), Is.GreaterThan(0).And.LessThan(1));
             g.PushbackOn = false;
