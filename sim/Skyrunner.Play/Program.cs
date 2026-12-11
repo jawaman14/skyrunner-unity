@@ -157,10 +157,7 @@ namespace Skyrunner.Play
                     case "--map": mapId = Next(); break;
                     case "-h":
                     case "--help":
-                        Console.WriteLine("skyrunner [--seed N] [--script file|-] [--saves dir] [--map costa_brava|fortuna | --data dir]
-
-" + Shell.Help + "
-" + TalkHelp);
+                        Console.WriteLine("skyrunner [--seed N] [--script file|-] [--saves dir] [--map costa_brava|fortuna | --data dir]\n\n" + Shell.Help + "\n" + TalkHelp);
                         return 0;
                     default:
                         Console.Error.WriteLine("unknown argument " + a);
