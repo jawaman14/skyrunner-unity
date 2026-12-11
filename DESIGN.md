@@ -34,7 +34,7 @@ Medina, your oldest friend, at your side. The sandbox follows, with the week's t
 name on the street, Known, Feared, A legend). If you are killed, the most loyal heir takes over with half your renown,
 and when nobody is left a man from the hall steps up (D-119). Endings are recorded, never game-overs (D-83). The calendar
 runs on from 1980; 1989 opens the sandbox proper (D-70, D-118). The outside world stays offstage and fictional: the
-southern mainland, the north, and the Company, which arrives in 1985 (D-120). The reference bible (story, places, people,
+southern mainland, the north, and the Company, already there in 1980 (D-125, replacing D-120's 1985). The reference bible (story, places, people,
 open calls): https://claude.ai/artifact/SqTa327TZk4jsPR8cqbXEB
 
 ## Distillation: what came over, what changed, what was cut

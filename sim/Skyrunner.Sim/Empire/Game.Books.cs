@@ -217,6 +217,7 @@ namespace Skyrunner.Sim.Empire
             }
             foreach (StashState st in Stashes)
                 st.Heat = Math.Max(0, st.Heat - Bal.StashHeatDaily * GuardCoolFactor(st));
+            PushbackDaily(); // on yesterday's holders, before today's count
             UpdateControl();
             if (DayIndex % 3 == 0)
                 RollForHire();
@@ -246,7 +247,8 @@ namespace Skyrunner.Sim.Empire
             string org = o.Id;
             if (o.Kind == OrgKind.Law)
             {
-                long pay = DailyWages(org);
+                // The state's budget is the law's only income: it pays what the bank holds and never goes into debt.
+                long pay = Math.Min(DailyWages(org), Math.Max(0, Ledger.Balance(Ledger.Clean(org))));
                 if (pay > 0)
                     Ledger.Move(T, Ledger.Clean(org), "outside:payroll", pay, "wages", "books");
                 return;

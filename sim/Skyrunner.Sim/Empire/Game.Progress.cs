@@ -43,7 +43,7 @@ namespace Skyrunner.Sim.Empire
                 return PrologueText(PrologueStep);
             var parts = new List<string>();
             foreach (WeeklyGoal g in Goals)
-                parts.Add((g.Done ? "[x] " : "[ ] ") + g.Text + " (" + Math.Min(g.Progress, g.Target) + "/" + g.Target + ")");
+                parts.Add((g.Done ? "[x] " : "[ ] ") + g.Text + " (" + GoalAmount(g, Math.Min(g.Progress, g.Target)) + "/" + GoalAmount(g, g.Target) + ")");
             return string.Join("\n", parts);
         }
 
@@ -172,7 +172,7 @@ namespace Skyrunner.Sim.Empire
             SetRelation(Orgs.Player, Orgs.Cuervos, -60);
             Phase = Phase.Boss;
             Log(EventKind.Story, "The lookout called: Los Cuervos stopped Rafa's car on the coast road. Two people heard the shots. Nobody saw the end. Rafa is dead.", true);
-            Log(EventKind.Story, (lostNames.Count > 0 ? string.Join(" and ", lostNames) + " went to Los Cuervos with everything in them. " : "")
+            Log(EventKind.Story, (lostNames.Count > 0 ? string.Join(" and ", lostNames) + " went to Los Cuervos with everything in " + (lostNames.Count == 1 ? "it" : "them") + ". " : "")
                 + walked + (walked == 1 ? " man walked" : " men walked") + (taken > 0 ? ", and " + Money(taken) + " of the street money went with the killers" : "")
                 + ". The safe is untouched. The seat is yours, boss.", true);
             Log(EventKind.Story, "Lalo Medina, your oldest friend (you learned to fly together), rides with you now. Tino Reyes, Rafa's driver, got away and waits at the club. Buy fronts, send lieutenants out, take back what was taken. Los Cuervos owe you blood.", true);
@@ -315,7 +315,7 @@ namespace Skyrunner.Sim.Empire
                 {
                     case "sell": g.Target = 150 * k; g.Text = "Sell " + g.Target + " lb on the streets yourself"; break;
                     case "launder": g.Target = 3000 * k; g.Text = "Launder " + Money(g.Target) + " through your fronts"; break;
-                    case "fights": g.Target = 1 + k / 2; g.Text = "Win " + g.Target + " fights"; break;
+                    case "fights": g.Target = 1 + k / 2; g.Text = "Win " + g.Target + (g.Target == 1 ? " fight" : " fights"); break;
                     case "hold": g.Target = 1 + tier / 2; g.Text = "Hold " + g.Target + (g.Target == 1 ? " district" : " districts") + " at the week's end"; break;
                     case "deposit": g.Target = 5000 * k; g.Text = "Bring " + Money(g.Target) + " home to the safe"; break;
                     default: g.Target = 120 * k; g.Text = "Your dealers move " + g.Target + " lb"; break;
@@ -325,6 +325,9 @@ namespace Skyrunner.Sim.Empire
             }
             Log(EventKind.Goal, "This week: " + Goals[0].Text + "; " + Goals[1].Text + "; " + Goals[2].Text + ".", true);
         }
+
+        /// <summary>A goal's progress or target as its text counts it: dollars for money goals, a plain number otherwise.</summary>
+        public static string GoalAmount(WeeklyGoal g, long n) => g.Kind == "deposit" || g.Kind == "launder" ? Money(n) : n.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         private long GoalCounter(string kind) => kind switch
         {

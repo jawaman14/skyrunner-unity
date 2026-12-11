@@ -95,7 +95,7 @@ namespace Skyrunner.Sim.Empire
             new SupplyLane { Id = "selva-planes", Name = "Jungle strip planes", Source = "src-selva", Origin = "outside:connection",
                 Goods = new[] { "coke" }, Lb = new[] { 300L }, EveryDays = 3.5, Carrier = "the planes into La Selva", Guards = new[] { 1, 2, 0 } },
             new SupplyLane { Id = "cove-drop", Name = "The cove drop", Source = "src-cove", Origin = "outside:north",
-                Goods = new[] { "coke", "guns" }, Lb = new[] { 250L, 250L }, EveryDays = 7, Carrier = "the drop at the cove", Guards = new[] { 2, 3, 1 } },
+                Goods = new[] { "coke", "guns" }, Lb = new[] { 250L, 250L }, EveryDays = 7, Carrier = "the planes that drop at the cove", Guards = new[] { 2, 3, 1 } },
             new SupplyLane { Id = "finca-crop", Name = "Finca Morales fields", Source = "src-finca", Origin = "outside:growers",
                 Goods = new[] { "grass" }, Lb = new[] { 350L }, Carrier = "the Finca Morales growers" },
             new SupplyLane { Id = "sierra-crop", Name = "Mesa del Aguila fields", Source = "src-sierra", Origin = "outside:growers",
@@ -249,7 +249,7 @@ namespace Skyrunner.Sim.Empire
                         Shipments.RemoveAt(i--);
                         Count("supply_seized", 1);
                         if (sh.For.Length > 0)
-                            Log(EventKind.Law, "The law took " + Org(sh.For).Name + "'s load offshore: " + sh.Lb + " lb of " + sh.Good + " that never reached " + Site(sh.To).Def.Name + ".", sh.For == Orgs.Player);
+                            Log(EventKind.Law, "The law took " + Possessive(Org(sh.For).Name) + " load offshore: " + sh.Lb + " lb of " + sh.Good + " that never reached " + Site(sh.To).Def.Name + ".", sh.For == Orgs.Player);
                         else
                         {
                             Log(EventKind.Law, Capitalise(l.Carrier) + " were taken offshore; " + Site(l.Source).Def.Name + " will be short.", true);
@@ -370,17 +370,21 @@ namespace Skyrunner.Sim.Empire
             string where = sh.Landed
                 ? "unloading at " + dest
                 : (l.Sea ? "at sea" : "in the air") + ", due at " + dest + " in " + Gd.Format("%.0f", Math.Max(0, sh.Due - T) / Hour) + " h";
-            string name = sh.For.Length > 0 ? Org(sh.For).Name + "'s import" : l.Name;
+            string name = sh.For.Length > 0 ? Possessive(Org(sh.For).Name) + " import" : l.Name;
             return name + " [" + sh.Id + "]: " + string.Join(", ", parts) + ", " + GuardMen(sh) + " riders, " + where + (sh.Late ? " (held back by the weather)" : "");
         }
 
-        /// <summary>The lane's people charge an outfit that hit one of their loads more, for a while.</summary>
-        public double GrudgeMul(string site, string org)
+        /// <summary>
+        /// The lane's people charge an outfit that hit one of their loads more, for a while: on the goods their lanes bring
+        /// to this source only (a grudge with the Connection leaves the growers' grass at the same source alone).
+        /// </summary>
+        public double GrudgeMul(string site, string good, string org)
         {
             if (!SupplyOn || org.Length == 0)
                 return 1;
             foreach (SupplyLane l in LiveLanes())
-                if (l.Source == site && Counters.TryGetValue("grudge:" + org + ":" + l.Origin, out long until) && until > T)
+                if (l.Source == site && Array.IndexOf(l.Goods, good) >= 0
+                    && Counters.TryGetValue("grudge:" + org + ":" + l.Origin, out long until) && until > T)
                     return GrudgeX;
             return 1;
         }
@@ -430,17 +434,18 @@ namespace Skyrunner.Sim.Empire
             var b = new Side { Org = "", Cover = GuardCover };
             b.Pools.Add(sh.Guards);
             bool won = Fight(a, b, new System.Text.StringBuilder());
-            Counters["grudge:" + actor + ":" + l.Origin] = (long)(T + GrudgeDays * Day);
             AddHeat(actor, 4);
             string tally = " (" + a.Lost + " of " + a.Start + " down against " + b.Lost + " of " + b.Start + ")";
             if (!won)
             {
                 AddRenown(actor, -3);
                 p.SafeUntil = T + Hour;
-                string lost = "The riders with " + l.Name.ToLowerInvariant() + " drove " + p.Name + " off" + tally + ".";
+                string lost = "The riders with " + l.Name.ToLowerInvariant() + " drove " + MidName(p) + " off" + tally + ".";
                 Log(EventKind.Fight, lost, actor == Orgs.Player);
                 return Result.Done(lost);
             }
+            // Only a hit that comes off makes the lane's people remember it.
+            Counters["grudge:" + actor + ":" + l.Origin] = (long)(T + GrudgeDays * Day);
             Promote(a);
             AddRenown(actor, b.StartStrength * 0.8);
             if (actor == Orgs.Player)
@@ -466,7 +471,7 @@ namespace Skyrunner.Sim.Empire
                 Standing(actor, l.Origin, -StandingOf(actor, l.Origin) / 2);
             }
             p.SafeUntil = T + Hour * 0.5;
-            string what = sh.For.Length > 0 ? Org(sh.For).Name + "'s import" : l.Name.ToLowerInvariant();
+            string what = sh.For.Length > 0 ? Possessive(Org(sh.For).Name) + " import" : l.Name.ToLowerInvariant();
             string text = Org(actor).Name + " hit " + what + tally + ": "
                 + (took.Count > 0 ? "took " + string.Join(" and ", took) : "no room to take anything") + "; " + Site(dest).Def.Name + " will be short.";
             Log(EventKind.Fight, text, true);
@@ -552,7 +557,7 @@ namespace Skyrunner.Sim.Empire
             foreach (SupplyLane l in LiveLanes())
                 foreach (string g in l.Goods)
                     if (seen.Add(l.Source + "|" + g))
-                        parts.Add(Site(l.Source).Def.Name + " " + g + " " + SourceOnHand(l.Source, g) + "/" + SupplyNormal(l.Source, g));
+                        parts.Add(Site(l.Source).Def.Name + " " + g + " " + SourceOnHand(l.Source, g) + " lb (normal " + SupplyNormal(l.Source, g) + ")");
             return string.Join(", ", parts);
         }
     }

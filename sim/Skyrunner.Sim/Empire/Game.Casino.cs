@@ -31,6 +31,8 @@ namespace Skyrunner.Sim.Empire
     public sealed partial class Game
     {
         public bool CasinoOn = true;
+
+        private static string Tenths(long n) => n + (n == 1 ? " tenth" : " tenths");
         public CasinoState Casino = new CasinoState();
 
         public const string CasinoTown = "t-cayo";
@@ -80,8 +82,8 @@ namespace Skyrunner.Sim.Empire
             Casino.Stakes[actor] = StakeOf(actor) + tenths;
             ChangeRelation(actor, Orgs.Morettis, 5);
             if (actor == Orgs.Player)
-                Log(EventKind.Money, "You bought " + tenths + " tenths of " + CasinoName + " for " + Money(cost) + ". You hold " + StakeOf(actor) + ".", true);
-            return Result.Done("you hold " + StakeOf(actor) + " tenths of " + CasinoName);
+                Log(EventKind.Money, "You bought " + Tenths(tenths) + " of " + CasinoName + " for " + Money(cost) + ". You hold " + StakeOf(actor) + ".", true);
+            return Result.Done("you hold " + Tenths(StakeOf(actor)) + " of " + CasinoName);
         }
 
         /// <summary>Moves the outfit's casino account into its bank.</summary>

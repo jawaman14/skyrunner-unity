@@ -150,7 +150,7 @@ namespace Skyrunner.Sim.Tests
             Assert.That(g.Buy(me, party, "grass", 100).Reason, Does.Contain("nobody sells"));
             Assert.That(g.Sell(me, party, "grass", 10).Reason, Does.Contain("street market"));
             Assert.That(g.BuyBusiness(me, "b-caribe").Reason, Does.Contain("Rafa"));
-            Assert.That(g.MoveTo(me, party, "t-cayo").Reason, Does.Contain("boat or plane"));
+            Assert.That(g.MoveTo(me, party, "t-cayo").Reason, Does.Contain("go by boat"));
             Party crows = g.Parties.First(p => p.Org == Orgs.Cuervos);
             Assert.That(g.MoveTo(me, crows.Id, "club").Reason, Does.Contain("not yours"));
         }
@@ -191,8 +191,9 @@ namespace Skyrunner.Sim.Tests
             g.Deposit(me, p().Id, g.Cash(p()));
             if (g.Counter("deposited") < 3000)
             {
+                // Short of the $3,000: new money from outside (taking it out of the safe and back counts for nothing).
                 long need = 3000 - g.Counter("deposited");
-                g.Withdraw(me, p().Id, need);
+                g.Ledger.Move(g.T, "outside:start", Ledger.Party(p().Id), need, "start", "books");
                 g.Deposit(me, p().Id, need);
             }
             Run(g, 1.05, Game.Choice.Bribe);

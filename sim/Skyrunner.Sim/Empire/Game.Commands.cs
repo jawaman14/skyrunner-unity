@@ -196,7 +196,8 @@ namespace Skyrunner.Sim.Empire
                 if (route == null)
                 {
                     why = mode == Mode.Land
-                        ? (seatWhy.Length > 0 ? seatWhy : dest.Name + " can't be reached by land: go by boat or plane")
+                        ? (seatWhy.Length > 0 ? seatWhy : dest.Name + " can't be reached by land: "
+                            + (dest.Kind == SiteKind.Strip ? "fly in from another strip" : dest.Def.Coastal ? "go by boat" : "go by boat or plane"))
                         : "no " + ModeName(mode) + " route";
                     continue;
                 }
@@ -300,7 +301,7 @@ namespace Skyrunner.Sim.Empire
         /// <summary>The price an outfit pays at a source before its buyer's haggling: its grudge, partner discount and landing fee.</summary>
         public long WholesaleCents(Site src, string good, string org, int trade = 0)
         {
-            double p = Goods.Get(good).Wholesale * src.Def.PriceMul * CutMul(good) * ScarcityMul(src.Id, good) * GrudgeMul(src.Id, org) * PartnerMul(src.Id, good, org) * LandingMul(src.Id, good, org) * (1 - 0.03 * trade);
+            double p = Goods.Get(good).Wholesale * src.Def.PriceMul * CutMul(good) * ScarcityMul(src.Id, good) * GrudgeMul(src.Id, good, org) * PartnerMul(src.Id, good, org) * LandingMul(src.Id, good, org) * (1 - 0.03 * trade);
             return Math.Max(1, Gd.Roundi(p * 100)); // in cents per lb
         }
 
@@ -315,7 +316,7 @@ namespace Skyrunner.Sim.Empire
             Site? s = Here(p);
             if (s == null || Array.IndexOf(s.Def.Sells, good) < 0)
                 return Result.No("nobody sells " + Goods.Get(good).Name.ToLowerInvariant() + " here");
-            if (Cargo(p) + lb > MaxCapacity(p))
+            if (lb > MaxCapacity(p) - Cargo(p)) // never Cargo + lb: a huge lb would wrap round
                 return Result.No("no room: " + Cargo(p) + " lb aboard, room for " + MaxCapacity(p));
             bool tracked = SupplyTracked(s.Id, good);
             if (tracked)
@@ -454,6 +455,9 @@ namespace Skyrunner.Sim.Empire
             if (lb <= 0)
                 return Result.No("no room in the party");
             Stock.Move(Ledger.Stash(s.Id), Ledger.Party(p.Id), good, lb);
+            // What is stored counts net: taking the house's own stock out and putting it back delivers nothing.
+            if (actor == Orgs.Player)
+                Count("stored_" + good + "_" + s.Id, -lb);
             return Result.Done("took " + lb + " lb");
         }
 
@@ -501,6 +505,9 @@ namespace Skyrunner.Sim.Empire
             if (amount <= 0)
                 return Result.No("the safe is empty");
             Ledger.Move(T, Ledger.Dirty(actor), Ledger.Party(p.Id), amount, "withdraw", actor);
+            // "Bring cash home" counts what comes home net: money taken out and put back is no new money.
+            if (actor == Orgs.Player)
+                Count("deposited", -amount);
             return Result.Done("took " + Money(amount) + " from the safe");
         }
 
@@ -679,6 +686,7 @@ namespace Skyrunner.Sim.Empire
             Person? l = FindPerson(other.Leader);
             if (l != null)
                 l.Party = "with:" + into.Id;
+            MoveRiders(other, "with:" + into.Id);
             Parties.Remove(other);
             return Result.Done("merged");
         }
