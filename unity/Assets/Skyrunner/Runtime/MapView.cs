@@ -6,8 +6,8 @@ namespace Skyrunner.Client
 {
     /// <summary>
     /// The strategic map, built from the sim's data: district polygons as flat meshes tinted by who holds them, the sea,
-    /// the roads, a marker per site and a token per party. One Unity unit is <see cref="MetresPerUnit"/> metres, and the
-    /// map's y (south is positive) becomes Unity's -z, so north is up on screen.
+    /// the roads, a marker per site and a token per party. One Unity unit is <see cref="MetresPerUnit"/> metres; the map's
+    /// x is east and its y north (the map files' own convention), so y becomes Unity's z and north is up on screen.
     /// </summary>
     public sealed class MapView : MonoBehaviour
     {
@@ -16,8 +16,16 @@ namespace Skyrunner.Client
         public GameRunner? runner;
         /// <summary>An unlit material the views copy and tint (set by the scene builder so its shader is in the build).</summary>
         public Material? baseMaterial;
+        /// <summary>The terrain for maps that have heights (a generated map); null or no heights keeps the flat view.</summary>
+        public TerrainView? terrain;
+        /// <summary>A transparent unlit material for the holder's tint over the terrain (set by the scene builder).</summary>
+        public Material? overlayMaterial;
+        /// <summary>How strongly a held district is tinted on the terrain (0 to 1).</summary>
+        public float tintAlpha = 0.22f;
 
-        private readonly Dictionary<string, MeshRenderer> _districts = new Dictionary<string, MeshRenderer>();
+        private readonly Dictionary<string, Renderer> _districts = new Dictionary<string, Renderer>();
+        private readonly List<Light> _lamps = new List<Light>();
+        private readonly Dictionary<string, MeshRenderer> _fills = new Dictionary<string, MeshRenderer>();
         private readonly Dictionary<string, Color> _districtBase = new Dictionary<string, Color>();
         private readonly Dictionary<string, GameObject> _sites = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, Transform> _parties = new Dictionary<string, Transform>();
@@ -26,9 +34,9 @@ namespace Skyrunner.Client
         private float _tintClock;
 
         public static Vector3 ToWorld(double x, double y, float height = 0f) =>
-            new Vector3((float)(x / MetresPerUnit), height, (float)(-y / MetresPerUnit));
+            new Vector3((float)(x / MetresPerUnit), height, (float)(y / MetresPerUnit));
 
-        public static (double x, double y) ToMap(Vector3 w) => (w.x * MetresPerUnit, -w.z * MetresPerUnit);
+        public static (double x, double y) ToMap(Vector3 w) => (w.x * MetresPerUnit, w.z * MetresPerUnit);
 
         public static Color OrgColor(string org)
         {
@@ -74,13 +82,220 @@ namespace Skyrunner.Client
             _districtBase.Clear();
             _sites.Clear();
             _parties.Clear();
+            _lamps.Clear();
+            _fills.Clear();
             _loads.Clear();
             WorldMap? map = runner != null ? runner.Map : null;
             if (map == null)
                 return;
             _root = new GameObject("Map").transform;
             _root.SetParent(transform, false);
+            _ground = false;
+            if (terrain != null && runner != null)
+            {
+                try
+                {
+                    _ground = terrain.Build(GameRunner.DataDir(runner.mapId));
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogWarning("Skyrunner: no terrain (" + e.Message + ")");
+                }
+            }
+            if (_ground)
+                BuildDraped(map);
+            else
+            {
+                if (terrain != null)
+                    terrain.Clear();
+                BuildFlat(map);
+            }
 
+            // The sites, standing on the ground.
+            foreach (Site s in map.Sites)
+            {
+                PrimitiveType shape = s.Kind == SiteKind.Hq ? PrimitiveType.Cube : s.Kind == SiteKind.Town ? PrimitiveType.Cylinder : PrimitiveType.Sphere;
+                var go = GameObject.CreatePrimitive(shape);
+                go.name = "Site " + s.Id;
+                Destroy(go.GetComponent<Collider>());
+                go.transform.SetParent(_root, false);
+                float sc = s.Kind == SiteKind.Town ? 2.4f : s.Kind == SiteKind.Hq ? 2.0f : 1.5f;
+                go.transform.localPosition = Ground(s.X, s.Y, s.Kind == SiteKind.Town ? 0.4f : sc * 0.5f);
+                go.transform.localScale = new Vector3(sc, s.Kind == SiteKind.Town ? 0.4f : sc, sc);
+                go.GetComponent<MeshRenderer>().sharedMaterial = Mat(SiteColor(s));
+                _sites[s.Id] = go;
+                if (s.Kind == SiteKind.Town || s.Kind == SiteKind.Hq)
+                {
+                    // Lit windows after dark: a warm lamp over each town and HQ (PRESENTATION_LAYERS.md: lit windows).
+                    var lamp = new GameObject("Lamp").AddComponent<Light>();
+                    lamp.transform.SetParent(go.transform, false);
+                    lamp.transform.localPosition = new Vector3(0, 4f, 0);
+                    lamp.type = LightType.Point;
+                    lamp.range = s.Kind == SiteKind.Town ? 9f : 5f;
+                    lamp.color = new Color(1f, 0.78f, 0.5f);
+                    lamp.intensity = 0f;
+                    lamp.shadows = LightShadows.None;
+                    _lamps.Add(lamp);
+                }
+            }
+            SyncParties(true);
+            SyncLoads(true);
+            Retint();
+        }
+
+        private bool _ground;
+
+        /// <summary>A map point on the ground (or on the flat plane), lifted by <paramref name="lift"/> units.</summary>
+        public Vector3 Ground(double x, double y, float lift)
+        {
+            Vector3 w = ToWorld(x, y);
+            if (_ground && terrain != null)
+                w.y = terrain.GroundAt(transform.TransformPoint(w)) - transform.position.y;
+            w.y += lift;
+            return w;
+        }
+
+        /// <summary>Lines that follow the ground: the points are spaced at most <paramref name="step"/> units apart.</summary>
+        private LineRenderer Drape(string name, IReadOnlyList<(double x, double y)> pts, bool closed, float width, Color c, float lift, float step = 0.5f)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(_root, false);
+            var lr = go.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false;
+            lr.loop = closed;
+            var path = new List<Vector3>();
+            int n = pts.Count;
+            int segs = closed ? n : n - 1;
+            for (int k = 0; k < segs; k++)
+            {
+                var a = pts[k];
+                var b = pts[(k + 1) % n];
+                double len = System.Math.Sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)) / MetresPerUnit;
+                int parts = System.Math.Max(1, (int)System.Math.Ceiling(len / step));
+                for (int j = 0; j < parts; j++)
+                {
+                    double t = (double)j / parts;
+                    path.Add(Ground(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, lift));
+                }
+            }
+            if (!closed && n > 0)
+                path.Add(Ground(pts[n - 1].x, pts[n - 1].y, lift));
+            lr.positionCount = path.Count;
+            lr.SetPositions(path.ToArray());
+            lr.startWidth = width;
+            lr.endWidth = width;
+            lr.numCapVertices = 2;
+            lr.numCornerVertices = 1;
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            lr.sharedMaterial = Mat(c);
+            return lr;
+        }
+
+        /// <summary>On the terrain: each district is its border, drawn just inside it in its holder's colour, so the
+        /// land shows through (the strategic map stays readable: ASSET_BIBLE.md §2).</summary>
+        private void BuildDraped(WorldMap map)
+        {
+            foreach (District d in map.Districts)
+            {
+                double cx = 0, cy = 0;
+                foreach (var p in d.Polygon)
+                {
+                    cx += p.x;
+                    cy += p.y;
+                }
+                cx /= d.Polygon.Count;
+                cy /= d.Polygon.Count;
+                var inset = new List<(double x, double y)>(d.Polygon.Count);
+                foreach (var p in d.Polygon)
+                    inset.Add((cx + (p.x - cx) * 0.985, cy + (p.y - cy) * 0.985));
+                Color c = new Color(0.85f, 0.85f, 0.8f);
+                MeshRenderer? fill = DrapedFill("Tint " + d.Id, inset);
+                if (fill != null)
+                    _fills[d.Id] = fill;
+                _districts[d.Id] = Drape("District " + d.Id + " " + d.Name, inset, true, 0.35f, c, 0.12f);
+                _districtBase[d.Id] = c;
+            }
+            foreach (var (name, cls, pts) in map.Roads)
+                Drape("Road " + name, pts, false, cls == "road" ? 0.45f : 0.3f,
+                    cls == "road" ? new Color(0.42f, 0.4f, 0.37f) : new Color(0.55f, 0.45f, 0.32f), 0.06f);
+        }
+
+        /// <summary>
+        /// The holder's tint inside a district on the terrain: a grid of cells (every <paramref name="step"/> units) whose
+        /// centres fall in the polygon, each corner on the ground, drawn in a transparent material. Null without one.
+        /// </summary>
+        private MeshRenderer? DrapedFill(string name, List<(double x, double y)> poly, float step = 1.5f)
+        {
+            if (overlayMaterial == null || poly.Count < 3)
+                return null;
+            double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
+            foreach (var p in poly)
+            {
+                minX = System.Math.Min(minX, p.x);
+                minY = System.Math.Min(minY, p.y);
+                maxX = System.Math.Max(maxX, p.x);
+                maxY = System.Math.Max(maxY, p.y);
+            }
+            double cell = step * MetresPerUnit;
+            int nx = (int)System.Math.Ceiling((maxX - minX) / cell), ny = (int)System.Math.Ceiling((maxY - minY) / cell);
+            var index = new Dictionary<long, int>();
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            int Vert(int i, int j)
+            {
+                long key = (long)i * 1_000_003 + j;
+                if (!index.TryGetValue(key, out int v))
+                {
+                    v = verts.Count;
+                    verts.Add(Ground(minX + i * cell, minY + j * cell, 0.15f));
+                    index[key] = v;
+                }
+                return v;
+            }
+            for (int j = 0; j < ny; j++)
+                for (int i = 0; i < nx; i++)
+                {
+                    if (!Inside(poly, minX + (i + 0.5) * cell, minY + (j + 0.5) * cell))
+                        continue;
+                    int a = Vert(i, j), b = Vert(i + 1, j), c = Vert(i + 1, j + 1), d = Vert(i, j + 1);
+                    // Seen from above (+y), with x east and z north: a, d, c and a, c, b wind clockwise.
+                    tris.Add(a); tris.Add(d); tris.Add(c);
+                    tris.Add(a); tris.Add(c); tris.Add(b);
+                }
+            if (tris.Count == 0)
+                return null;
+            var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var go = new GameObject(name);
+            go.transform.SetParent(_root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = new Material(overlayMaterial) { color = Color.clear };
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            return mr;
+        }
+
+        /// <summary>Whether a point lies inside a polygon (even-odd rule).</summary>
+        public static bool Inside(List<(double x, double y)> poly, double x, double y)
+        {
+            bool inside = false;
+            for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
+            {
+                var a = poly[i];
+                var b = poly[j];
+                if ((a.y > y) != (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x)
+                    inside = !inside;
+            }
+            return inside;
+        }
+
+        /// <summary>No heights (Costa Brava, the test map): the flat view, district meshes on a sea quad.</summary>
+        private void BuildFlat(WorldMap map)
+        {
             // The sea.
             var sea = GameObject.CreatePrimitive(PrimitiveType.Quad);
             sea.name = "Sea";
@@ -127,23 +342,6 @@ namespace Skyrunner.Client
                 lr.numCapVertices = 2;
             }
 
-            // The sites.
-            foreach (Site s in map.Sites)
-            {
-                PrimitiveType shape = s.Kind == SiteKind.Hq ? PrimitiveType.Cube : s.Kind == SiteKind.Town ? PrimitiveType.Cylinder : PrimitiveType.Sphere;
-                var go = GameObject.CreatePrimitive(shape);
-                go.name = "Site " + s.Id;
-                Destroy(go.GetComponent<Collider>());
-                go.transform.SetParent(_root, false);
-                float sc = s.Kind == SiteKind.Town ? 2.4f : s.Kind == SiteKind.Hq ? 2.0f : 1.5f;
-                go.transform.localPosition = ToWorld(s.X, s.Y, sc * 0.5f);
-                go.transform.localScale = new Vector3(sc, s.Kind == SiteKind.Town ? 0.4f : sc, sc);
-                go.GetComponent<MeshRenderer>().sharedMaterial = Mat(SiteColor(s));
-                _sites[s.Id] = go;
-            }
-            SyncParties(true);
-            SyncLoads(true);
-            Retint();
         }
 
         public static Color SiteColor(Site s)
@@ -195,7 +393,7 @@ namespace Skyrunner.Client
                     _parties[p.Id] = t;
                     snap = true;
                 }
-                Vector3 target = ToWorld(p.X, p.Y, 1.4f);
+                Vector3 target = Ground(p.X, p.Y, 1.4f);
                 t.localPosition = snap ? target : Vector3.Lerp(t.localPosition, target, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
             }
             var gone = new List<string>();
@@ -264,13 +462,24 @@ namespace Skyrunner.Client
                 Market? m = g.MarketIn(kv.Key);
                 Color c = _districtBase[kv.Key];
                 if (m != null && m.Holder.Length > 0)
-                    c = Color.Lerp(c, OrgColor(m.Holder), 0.45f);
+                    c = Color.Lerp(c, OrgColor(m.Holder), _ground ? 0.85f : 0.45f);
                 // A price war on this market (E4a) shows as a pulse toward the colour of whoever started it.
                 PriceWar? w = g.War;
                 if (w != null && w.District == kv.Key)
                     c = Color.Lerp(c, w.By.Length > 0 ? OrgColor(w.By) : new Color(0.95f, 0.95f, 0.95f), 0.25f + 0.2f * Mathf.PingPong(Time.unscaledTime, 1f));
                 kv.Value.sharedMaterial.color = c;
+                if (_fills.TryGetValue(kv.Key, out MeshRenderer fill))
+                {
+                    Color t = m != null && m.Holder.Length > 0 ? OrgColor(m.Holder) : Color.clear;
+                    t.a = m != null && m.Holder.Length > 0 ? tintAlpha : 0f;
+                    fill.sharedMaterial.color = t;
+                    fill.enabled = t.a > 0f;
+                }
             }
+            float hour = (float)g.HourOfDay;
+            bool night = DayNight.IsNight(hour);
+            foreach (Light lamp in _lamps)
+                lamp.intensity = night ? 2.2f : 0f;
         }
 
         public Vector3 PartyPosition(string id) =>

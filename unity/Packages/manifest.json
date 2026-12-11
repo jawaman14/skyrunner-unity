@@ -3,11 +3,13 @@
     "com.inkle.ink-unity-integration": "https://github.com/inkle/ink-unity-integration.git?path=/Packages/Ink#1.2.1",
     "com.skyrunner.sim": "file:../../sim/Skyrunner.Sim",
     "com.skyrunner.talk": "file:../../sim/Skyrunner.Talk",
-    "com.unity.render-pipelines.universal": "17.3.0",
     "com.unity.modules.imgui": "1.0.0",
     "com.unity.modules.jsonserialize": "1.0.0",
     "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.terrain": "1.0.0",
+    "com.unity.modules.terrainphysics": "1.0.0",
     "com.unity.modules.ui": "1.0.0",
-    "com.unity.modules.uielements": "1.0.0"
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.render-pipelines.universal": "17.3.0"
   }
 }
