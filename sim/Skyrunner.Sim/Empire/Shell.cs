@@ -115,7 +115,7 @@ namespace Skyrunner.Sim.Empire
         {
             if (Game.Pending != null && cmd != "fight" && cmd != "flee" && cmd != "bribe" && cmd != "surrender"
                 && cmd != "look" && cmd != "help" && cmd != "map" && cmd != "save")
-                return "An encounter is waiting: fight, flee, bribe or surrender.";
+                return "refused: an encounter is waiting: fight, flee, bribe or surrender";
             Party? main = Game.Main;
             string pid = main?.Id ?? "";
             switch (cmd)
@@ -131,7 +131,13 @@ namespace Skyrunner.Sim.Empire
                 case "orders": return OrdersList();
                 case "war": return Game.AnswerWar(Me, Arg(w, 1).ToLowerInvariant()).ToString();
                 case "goals": return Game.Objective();
-                case "log": return Log(w.Length > 1 ? (int)Num(w[1], 20) : 20);
+                case "log":
+                {
+                    long n = w.Length > 1 ? Num(w[1]) : 20;
+                    if (n <= 0 || n > 400)
+                        return "refused: log between 1 and 400 lines";
+                    return Log((int)n);
+                }
                 case "go": case "g":
                 {
                     Site s = FindSite(Rest(w, 1));
@@ -143,7 +149,7 @@ namespace Skyrunner.Sim.Empire
                 }
                 case "wait": case "run":
                 {
-                    double h = w.Length > 1 ? Num(w[1], 1) : 1;
+                    long h = w.Length > 1 ? Num(w[1]) : 1;
                     if (h <= 0 || h > 24 * 14)
                         return "refused: wait between 1 hour and two weeks";
                     Game.Wait(h);
@@ -420,7 +426,8 @@ namespace Skyrunner.Sim.Empire
             if (s.Def.Sells.Length > 0)
             {
                 string holder = Game.LandingHolder(s.Id);
-                if (holder.Length > 0)
+                // Only a lane's landing pays a fee: the customs house and other sellers without a lane charge none.
+                if (holder.Length > 0 && Array.Exists(s.Def.Sells, g => Game.SupplyTracked(s.Id, g)))
                     sb.Append("  The landing is held by ").Append(Game.Org(holder).Name).Append(holder == Me ? ": no fee for you" : ": a 15% fee to them").Append('\n');
                 sb.Append("  Wholesale $/lb:");
                 foreach (string g in s.Def.Sells)
@@ -779,13 +786,19 @@ namespace Skyrunner.Sim.Empire
             }
             if (!long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out long v))
                 throw new ArgumentException("not a number: " + w[i]);
+            if (v > MaxAmount / mul || v < -MaxAmount / mul)
+                throw new ArgumentException("too large: " + w[i]);
             return v * mul;
         }
 
-        private static double Num(string s, double dflt)
+        /// <summary>The largest amount the console takes (a trillion), so no sum or product of amounts can overflow.</summary>
+        public const long MaxAmount = 1_000_000_000_000;
+
+        /// <summary>A whole number, or a refusal: "wait 2.5" or "log abc" is refused, not read as the default.</summary>
+        private static long Num(string s)
         {
             if (!long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out long v))
-                return dflt;
+                throw new ArgumentException("not a whole number: " + s);
             return v;
         }
 

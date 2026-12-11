@@ -315,7 +315,7 @@ namespace Skyrunner.Sim.Empire
             Site? s = Here(p);
             if (s == null || Array.IndexOf(s.Def.Sells, good) < 0)
                 return Result.No("nobody sells " + Goods.Get(good).Name.ToLowerInvariant() + " here");
-            if (Cargo(p) + lb > MaxCapacity(p))
+            if (lb > MaxCapacity(p) - Cargo(p)) // never Cargo + lb: a huge lb would wrap round
                 return Result.No("no room: " + Cargo(p) + " lb aboard, room for " + MaxCapacity(p));
             bool tracked = SupplyTracked(s.Id, good);
             if (tracked)
@@ -454,6 +454,9 @@ namespace Skyrunner.Sim.Empire
             if (lb <= 0)
                 return Result.No("no room in the party");
             Stock.Move(Ledger.Stash(s.Id), Ledger.Party(p.Id), good, lb);
+            // What is stored counts net: taking the house's own stock out and putting it back delivers nothing.
+            if (actor == Orgs.Player)
+                Count("stored_" + good + "_" + s.Id, -lb);
             return Result.Done("took " + lb + " lb");
         }
 

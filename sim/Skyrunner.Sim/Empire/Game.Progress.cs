@@ -25,7 +25,7 @@ namespace Skyrunner.Sim.Empire
                 return PrologueText(PrologueStep);
             var parts = new List<string>();
             foreach (WeeklyGoal g in Goals)
-                parts.Add((g.Done ? "[x] " : "[ ] ") + g.Text + " (" + Math.Min(g.Progress, g.Target) + "/" + g.Target + ")");
+                parts.Add((g.Done ? "[x] " : "[ ] ") + g.Text + " (" + GoalAmount(g, Math.Min(g.Progress, g.Target)) + "/" + GoalAmount(g, g.Target) + ")");
             return string.Join("\n", parts);
         }
 
@@ -297,7 +297,7 @@ namespace Skyrunner.Sim.Empire
                 {
                     case "sell": g.Target = 150 * k; g.Text = "Sell " + g.Target + " lb on the streets yourself"; break;
                     case "launder": g.Target = 3000 * k; g.Text = "Launder " + Money(g.Target) + " through your fronts"; break;
-                    case "fights": g.Target = 1 + k / 2; g.Text = "Win " + g.Target + " fights"; break;
+                    case "fights": g.Target = 1 + k / 2; g.Text = "Win " + g.Target + (g.Target == 1 ? " fight" : " fights"); break;
                     case "hold": g.Target = 1 + tier / 2; g.Text = "Hold " + g.Target + (g.Target == 1 ? " district" : " districts") + " at the week's end"; break;
                     case "deposit": g.Target = 5000 * k; g.Text = "Bring " + Money(g.Target) + " home to the safe"; break;
                     default: g.Target = 120 * k; g.Text = "Your dealers move " + g.Target + " lb"; break;
@@ -307,6 +307,9 @@ namespace Skyrunner.Sim.Empire
             }
             Log(EventKind.Goal, "This week: " + Goals[0].Text + "; " + Goals[1].Text + "; " + Goals[2].Text + ".", true);
         }
+
+        /// <summary>A goal's progress or target as its text counts it: dollars for money goals, a plain number otherwise.</summary>
+        public static string GoalAmount(WeeklyGoal g, long n) => g.Kind == "deposit" || g.Kind == "launder" ? Money(n) : n.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         private long GoalCounter(string kind) => kind switch
         {

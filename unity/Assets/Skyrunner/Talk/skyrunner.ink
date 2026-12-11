@@ -53,6 +53,8 @@ VAR cap_men = 0
 VAR cap_names = ""
 VAR cap_payable = false
 VAR tino_free = true
+VAR order_more = ""
+VAR who_held = ""
 VAR houses = 0
 VAR who_id = ""
 VAR who_name = ""
@@ -97,7 +99,7 @@ Nando is counting last night's float behind the bar at {club_name}.
 
 = book(kind, pitch)
 "{pitch}" # speaker: Nando
-* [Book it.]
++ [Book it.]
     ~ temp answer = act("night " + club_id + " " + kind)
     {ok():
         "{answer}." # speaker: Nando
@@ -106,29 +108,29 @@ Nando is counting last night's float behind the bar at {club_name}.
         "Can't do it, boss. {answer}." # speaker: Nando
     }
     -> END
-* [Something else.]
++ [Something else.]
     -> pick
 
 // ------------------------------------------------------------------ the casino
 
 === casino ===
 {at != casino_town:
-    The Hotel Cielo is on Isla Soberana. You talk to the General's people there, not from here.
+    The Hotel Cielo is on Isla Soberana. You talk to the Family's people there, not from here.
     -> END
 }
 {not house_open:
     The doors of the Hotel Cielo are chained, and a man in a pressed uniform is reading a newspaper in front of them.
     -> END
 }
-Ochoa, the General's man at the cage, looks up from the ledger.
-{stake == 0: "A new face. The house is the General's, but he sells tenths to people he likes." | "Partner. You hold {stake} of the ten." } # speaker: Ochoa
+Ochoa, the Family's man at the cage, looks up from the ledger.
+{stake == 0: "A new face. The house is the Family's, but they sell tenths to people they like." | "Partner. You hold {stake} of the ten." } # speaker: Ochoa
 -> menu
 
 = menu
 + {stake < max_stake} [Buy a tenth of the house ({money(tenth_price)}).]
     ~ temp bought = act("stake 1")
     {ok():
-        "{bought}. The General sends his regards." # speaker: Ochoa
+        "{bought}. The Family sends its regards." # speaker: Ochoa
     - else:
         "Not today. {bought}." # speaker: Ochoa
     }
@@ -158,6 +160,10 @@ Ochoa, the General's man at the cage, looks up from the ledger.
     Nobody by that name answers to you.
     -> END
 }
+{who_held != "":
+    {who_name} is held by {who_held}. Pay the ransom or wait; see the prisoners.
+    -> END
+}
 {who_out:
     {who_name} is laid up and not taking visitors. Ask again when they are back on their feet.
     -> END
@@ -172,7 +178,9 @@ Ochoa, the General's man at the cage, looks up from the ledger.
     - who_loyalty >= 80: "Paid on time, fed, nobody's talking to the Cuervos. They'd walk into the sea for you." # speaker: {who_name}
     - who_loyalty >= 50: "They grumble. Men grumble. Nobody's going anywhere." # speaker: {who_name}
     - who_loyalty >= trouble_below: "Some of them are counting what they're owed. I'd keep the paydays coming." # speaker: {who_name}
-    - else: "You want the truth? Half of them would sell you for a week's wages. Me, I'm still here." A pause that goes on too long. # speaker: {who_name}
+    - else:
+        "You want the truth? Half of them would sell you for a week's wages. Me, I'm still here." # speaker: {who_name}
+        A pause that goes on too long.
     }
     -> ask
 + {who_loyalty < 95} [Here, for you. A bonus of {money(bonus_cost)} from the safe.]
@@ -361,7 +369,8 @@ A note under the club door, in pencil: {cap_holder} have {cap_names} of yours. {
 
 === week ===
 {prologue:
-    Tino is polishing Rafa's car. "Ask your uncle, kid. He gives the orders." # speaker: Tino
+    Tino is polishing Rafa's car.
+    "Ask your uncle, kid. He gives the orders." # speaker: Tino
     -> END
 }
 Tino has the week written on the back of a beer mat.
@@ -380,7 +389,7 @@ Tino has the week written on the back of a beer mat.
     {order_count == 0:
         "Nobody's asking. Sell on the street, or wait for a hotel to run dry." # speaker: Tino
     - else:
-        "{order_text}{order_count > 1: And {order_count - 1} more.}" # speaker: Tino
+        "{order_text}{order_more}" # speaker: Tino
         "Whoever gets the first load there has it. The rest of the island can watch." # speaker: Tino
     }
     -> ask

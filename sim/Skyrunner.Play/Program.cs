@@ -22,19 +22,26 @@ namespace Skyrunner.Play
         /// The talk commands sit here, not in <see cref="Shell"/>: the sim knows nothing of ink. <c>talk club|casino|&lt;lieutenant&gt;</c> opens a
         /// scene; <c>say N</c> takes its Nth choice. Anything else goes to the shell.
         /// </summary>
+        public const string TalkHelp = "Talk:     talk club | casino | rafa | tino | prisoners [id] | <lieutenant> | say <n> (pick an answer)";
+
         private static string Do(Shell shell, string line)
         {
             string[] w = line.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (w.Length == 0)
                 return shell.Do(line);
-            if (w[0] == "talk")
+            string verb = w[0].ToLowerInvariant(); // like every shell command, talk and say take any case
+            if ((verb == "talk" || verb == "say") && shell.Game.Pending != null)
+                return "refused: an encounter is waiting: fight, flee, bribe or surrender";
+            if (verb == "help" || verb == "?")
+                return shell.Do(line) + "\n" + TalkHelp;
+            if (verb == "talk")
             {
                 _story ??= CompileStory();
                 if (_story == null)
                     return "refused: can't find unity/Assets/Skyrunner/Talk/skyrunner.ink";
                 string knot = w.Length > 1 ? w[1].ToLowerInvariant() : "";
                 string who = "";
-                if (knot == "tino")
+                if (knot == "tino" && w.Length == 2) // "talk tino" is his week; "talk tino reyes" is the man himself
                     knot = "week";
                 if (knot == "prisoners" || knot == "captives")
                 {
@@ -51,8 +58,10 @@ namespace Skyrunner.Play
                 {
                     string q = string.Join(" ", w, 1, w.Length - 1).ToLowerInvariant();
                     Game g = shell.Game;
+                    // By id, the start of the full name, or the surname.
                     Person? p = q.Length == 0 ? null : g.People.Find(x => x.Alive && x.Org == Orgs.Player && !x.Boss && x.Id != g.PlayerPerson
-                                                                           && x.Name.ToLowerInvariant().StartsWith(q, StringComparison.Ordinal));
+                                                                           && (x.Id == q || x.Name.ToLowerInvariant().StartsWith(q, StringComparison.Ordinal)
+                                                                               || x.Name.ToLowerInvariant().EndsWith(" " + q, StringComparison.Ordinal)));
                     if (p == null)
                         return "refused: talk club | casino | rafa | tino | prisoners [id] | <lieutenant>";
                     knot = "lieutenant";
@@ -61,7 +70,7 @@ namespace Skyrunner.Play
                 _scene = new Scene(shell, _story, knot, 0, who);
                 return SceneText();
             }
-            if (w[0] == "say")
+            if (verb == "say")
             {
                 if (_scene == null || _scene.Done)
                     return "refused: nobody is talking to you (talk club | casino | rafa | tino | prisoners [id] | <lieutenant>)";
@@ -144,7 +153,7 @@ namespace Skyrunner.Play
                     case "--data": data = Next(); break;
                     case "-h":
                     case "--help":
-                        Console.WriteLine("skyrunner [--seed N] [--script file|-] [--saves dir] [--data dir]\n\n" + Shell.Help);
+                        Console.WriteLine("skyrunner [--seed N] [--script file|-] [--saves dir] [--data dir]\n\n" + Shell.Help + "\n" + TalkHelp);
                         return 0;
                     default:
                         Console.Error.WriteLine("unknown argument " + a);

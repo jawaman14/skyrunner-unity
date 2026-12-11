@@ -95,7 +95,7 @@ namespace Skyrunner.Sim.Empire
             new SupplyLane { Id = "selva-planes", Name = "Jungle strip planes", Source = "src-selva", Origin = "outside:connection",
                 Goods = new[] { "coke" }, Lb = new[] { 300L }, EveryDays = 3.5, Carrier = "the planes into La Selva", Guards = new[] { 1, 2, 0 } },
             new SupplyLane { Id = "cove-drop", Name = "The cove drop", Source = "src-cove", Origin = "outside:north",
-                Goods = new[] { "coke", "guns" }, Lb = new[] { 250L, 250L }, EveryDays = 7, Carrier = "the drop at the cove", Guards = new[] { 2, 3, 1 } },
+                Goods = new[] { "coke", "guns" }, Lb = new[] { 250L, 250L }, EveryDays = 7, Carrier = "the boats to the cove drop", Guards = new[] { 2, 3, 1 } },
             new SupplyLane { Id = "finca-crop", Name = "Finca Morales fields", Source = "src-finca", Origin = "outside:growers",
                 Goods = new[] { "grass" }, Lb = new[] { 350L }, Carrier = "the Finca Morales growers" },
             new SupplyLane { Id = "sierra-crop", Name = "Mesa del Aguila fields", Source = "src-sierra", Origin = "outside:growers",

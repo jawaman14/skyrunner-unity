@@ -74,6 +74,8 @@ namespace Skyrunner.Talk
             // the log lines the shell adds after it stay in Acts.
             string first = answer.Split('\n')[0];
             first = first.StartsWith("refused: ", StringComparison.Ordinal) ? first.Substring(9) : first.StartsWith("ok: ", StringComparison.Ordinal) ? first.Substring(4) : first;
+            // The story adds its own full stop, so the answer's is dropped ("...or surrender." would end in two).
+            first = first.TrimEnd('.');
             return first.Length > 0 ? char.ToUpperInvariant(first[0]) + first.Substring(1) : first;
         }
 
@@ -128,21 +130,22 @@ namespace Skyrunner.Talk
             {
                 if (!wg.Done)
                     left++;
-                list.Append(wg.Done ? "Done: " : "To do: ").Append(wg.Text).Append(" (").Append(Math.Min(wg.Progress, wg.Target)).Append(" of ")
-                    .Append(wg.Target).Append(").\n");
+                list.Append(wg.Done ? "Done: " : "To do: ").Append(wg.Text).Append(" (").Append(Game.GoalAmount(wg, Math.Min(wg.Progress, wg.Target))).Append(" of ")
+                    .Append(Game.GoalAmount(wg, wg.Target)).Append(").\n");
             }
             Set("goals", list.ToString().TrimEnd('\n'));
             Set("goals_left", left);
             Set("goals_count", g.Goals.Count);
             Set("order_count", g.BuyerOrders.Count);
             BuyerOrder? bo = g.BuyerOrders.Count > 0 ? g.BuyerOrders[0] : null;
-            Set("order_text", bo == null ? "" : (bo.Rush ? "A rush job: " + bo.Buyer : UpFirst(bo.Buyer)) + " in " + g.Site(bo.Town).Name + " want " + (bo.Lb - bo.Filled) + " lb of "
+            Set("order_more", g.BuyerOrders.Count > 1 ? " And " + (g.BuyerOrders.Count - 1) + " more." : "");
+            Set("order_text", bo == null ? "" : (bo.Rush ? "A rush job: " + bo.Buyer : UpFirst(bo.Buyer)) + " in " + g.Site(bo.Town).Name + " wants " + (bo.Lb - bo.Filled) + " lb of "
                 + Goods.Get(bo.Good).Name.ToLowerInvariant() + " within " + Game.TravelTime(Math.Max(0, bo.Due - g.T)) + ", "
-                + (int)Math.Round(bo.Premium * 100) + "% over the street. ");
+                + (int)Math.Round(bo.Premium * 100) + "% over the street.");
             PriceWar? war = g.War;
             Set("war_text", war == null ? "" : war.Kind == WarKind.Cut
                 ? "Somebody's choking the " + Goods.Get(war.Good).Name.ToLowerInvariant() + " off at the source. It costs more everywhere until it lifts."
-                : (war.By.Length > 0 ? g.Org(war.By).Name : "Somebody") + " are " + (war.Kind == WarKind.Flood ? "flooding " : "undercutting ")
+                : (war.By.Length > 0 ? g.Org(war.By).Name + " are " : "The Company is ") + (war.Kind == WarKind.Flood ? "flooding " : "undercutting ")
                   + g.Map.District(war.District).Name + " on " + Goods.Get(war.Good).Name.ToLowerInvariant() + ".");
             Captive? cap = Who.Length > 0 ? g.FindCaptive(Who) : null;
             bool open = cap != null && (cap.HeldBy == Orgs.Player || cap.From == Orgs.Player);
@@ -188,7 +191,13 @@ namespace Skyrunner.Talk
             Set("who_name", mine ? who!.Name : "");
             Set("who_loyalty", mine ? (int)Math.Round(who!.Loyalty * 100) : 0);
             Set("who_out", mine && who!.OutUntil > g.T);
-            Set("who_party", mine && who!.Party.Length > 0 ? g.FindParty(who.Party)?.Name ?? "" : "");
+            // A rider's place reads "with:<party>"; a man held by a rival is in nobody's party.
+            string whoParty = mine ? who!.Party : "";
+            if (whoParty.StartsWith("with:", StringComparison.Ordinal))
+                whoParty = whoParty.Substring(5);
+            Set("who_party", whoParty.Length > 0 ? g.FindParty(whoParty)?.Name ?? "" : "");
+            Captive? whoHeld = mine ? g.Captives.Find(c => c.Person == who!.Id) : null;
+            Set("who_held", whoHeld != null ? g.Org(whoHeld.HeldBy).Name : "");
             Set("who_wage", mine ? who!.Wage : 0);
             Set("bonus_cost", mine ? g.BonusCost(who!) : 0);
             Set("trouble_below", (int)Math.Round(g.Bal.TroubleBelow * 100));

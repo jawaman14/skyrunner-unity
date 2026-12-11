@@ -202,7 +202,7 @@ namespace Skyrunner.Sim.Empire
             if (c.Person.Length == 0)
                 Captives.Remove(c);
             ChangeRelation(actor, c.From, -5);
-            return Result.Done(men + " men join the garrison; wages are " + Money(DailyWages(actor)) + " a day now");
+            return Result.Done(men + (men == 1 ? " man joins" : " men join") + " the garrison; wages are " + Money(DailyWages(actor)) + " a day now");
         }
 
         /// <summary>The holder lets them go home: renown for the gesture, and a little goodwill.</summary>

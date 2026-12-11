@@ -119,5 +119,90 @@ namespace Skyrunner.Sim.Tests
             int houses = line.Substring(0, line.IndexOf(" went to")).Split(new[] { " and " }, System.StringSplitOptions.None).Length;
             Assert.That(line, Does.Contain(houses == 1 ? "with everything in it." : "with everything in them."));
         }
+            // ---- 9 December play test (bugs 15-33) ----
+
+        [Test]
+        public void A_save_only_loads_on_the_map_it_was_made_on()
+        {
+            Game g = Boss(7);
+            string save = g.Save();
+            Assert.That(save, Does.Contain(Game.MapKey(Map)));
+            Assert.That(Game.Load(Map, save, out string err), Is.Not.Null, err);
+            string other = save.Replace(Game.MapKey(Map), "1:0000000000000000");
+            Assert.That(Game.Load(Map, other, out err), Is.Null);
+            Assert.That(err, Does.Contain("another map"));
+            // An older save with no map key is still checked against the places it names.
+            var d = (GdDict)GdJson.Parse(save)!;
+            d.Erase("map");
+            string old = GdJson.Stringify(d, "", true, true).Replace("\"" + g.PlayerOrg.Hq + "\"", "\"nowhere-at-all\"");
+            Assert.That(Game.Load(Map, old, out err), Is.Null);
+            Assert.That(err, Does.Contain("nowhere-at-all"));
+        }
+
+        [Test]
+        public void Huge_amounts_are_refused_not_wrapped_round()
+        {
+            Game g = Boss(7);
+            Party p = g.Main!;
+            Site s = Map.Sites.First(x => x.Def.Sells.Length > 0);
+            p.At = s.Id;
+            p.State = PartyState.Idle;
+            Assert.That(g.Buy(Orgs.Player, p.Id, s.Def.Sells[0], long.MaxValue).Reason, Does.StartWith("no room"));
+            var sh = new Shell(g);
+            Assert.That(sh.Do("withdraw 9999999999999k"), Does.Contain("too large"));
+        }
+
+        [Test]
+        public void Whole_numbers_only_for_wait_and_log()
+        {
+            var sh = new Shell(Boss(7));
+            Assert.That(sh.Do("wait 2.5"), Does.Contain("not a whole number"));
+            Assert.That(sh.Do("log abc"), Does.Contain("not a whole number"));
+            Assert.That(sh.Do("log 0"), Does.Contain("between 1 and 400"));
+            Assert.That(sh.Do("log 5"), Does.Not.Contain("refused"));
+        }
+
+        [Test]
+        public void Taking_out_and_storing_again_delivers_nothing()
+        {
+            Game g = Game.New(Map, 7);
+            Assume.That(g.Phase, Is.EqualTo(Phase.Prologue));
+            g.Stash("w7")!.Owner = Orgs.Player;
+            g.Stock.Move("outside:start", Ledger.Stash("w7"), "grass", 150);
+            Party p = g.Main!;
+            p.At = "w7";
+            p.State = PartyState.Idle;
+            p.Path.Clear();
+            long before = g.Counter("stored_grass_w7");
+            Assert.That(g.Take(Orgs.Player, p.Id, "grass", 150).Ok, Is.True);
+            Assert.That(g.Store(Orgs.Player, p.Id, "grass", 150).Ok, Is.True);
+            Assert.That(g.Counter("stored_grass_w7"), Is.EqualTo(before));
+        }
+
+        [Test]
+        public void A_booking_after_eight_is_for_tomorrow()
+        {
+            Game g = Boss(2);
+            g.Ledger.Move(g.T, "outside:test", Ledger.Clean(Orgs.Player), 20000, "start", "test");
+            const string club = "b-tropicana";
+            while (g.HourOfDay < 21)
+                EmpireTests.Run(g, 1);
+            Result r = g.BookNight(Orgs.Player, club, "band");
+            Assert.That(r.Ok, Is.True, r.Reason);
+            Assert.That(r.Reason, Does.Contain("tomorrow at 20:00"));
+        }
+
+        [Test]
+        public void One_fight_is_one_fight()
+        {
+            Assert.That(Game.GoalAmount(new WeeklyGoal { Kind = "deposit" }, 5000), Is.EqualTo(Game.Money(5000)));
+            Assert.That(Game.GoalAmount(new WeeklyGoal { Kind = "fights" }, 1), Is.EqualTo("1"));
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                Game g = Boss(seed);
+                g.Advance(Game.Day * 8);
+                Assert.That(g.Goals.Select(x => x.Text), Has.None.Contain("Win 1 fights"));
+            }
+        }
     }
 }
