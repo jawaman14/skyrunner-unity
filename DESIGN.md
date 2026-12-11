@@ -60,7 +60,8 @@ direct injections (B-2) are gone, and every dollar moves through the ledger with
 |---|---|---|
 | Core | `Core/Ledger.cs`, `Inventory.cs`, `Streams.cs`, `Snapshot.cs` | money and stock with conservation checks; named seeded streams; save serialisation |
 | Data | `Data/Tables.cs` | goods, vehicles, crew tiers, orgs and their trust, fixed sites, business kinds and the fronts, names |
-| World | `World/WorldMap.cs` | the 13 districts and 9 airstrips from `godot/data/maps/costa_brava`, a travel graph (road, track, off-road, sea, air) and routes by travel time per vehicle |
+| World | `World/WorldMap.cs`, `MapCheck.cs` | a map folder (Costa Brava's 13 districts and 9 airstrips from `godot/data/maps/costa_brava`, or a generated map in `data/maps`), a travel graph (road, track, off-road, sea, air) and routes by travel time per vehicle; `MapCheck` lists what a map lacks for the game |
+| Map generator | `sim/Skyrunner.MapGen` (a tool, not shipped) | seeded relief, erosion, rivers, districts, sites by role, strips and roads, written as a map folder with a Unity height grid and a preview (`dotnet run --project sim/Skyrunner.MapGen`) |
 | State | `State/State.cs` | people, parties and their orders, orgs, stashes, markets, businesses, events, encounters, goals |
 | Game | `Game*.cs` | the clock and scheduler, commands (each returns `Result{Ok, Reason}`), travel and detection, encounters and combat, orders, the books, the AI, progress, saves; `Game.Market.cs` buyers' orders, price wars and the market board |
 

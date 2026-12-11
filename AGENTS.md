@@ -30,7 +30,8 @@ Human gates stay the owner's: "is the look worth it?" (now after the sim), the p
 ```
 git submodule update --init --depth 1        # once per clone, and after a pin bump
 dotnet test sim/Skyrunner.Sim.sln            # the sim's suite (.NET 10 SDK, global.json); seconds
-dotnet run --project sim/Skyrunner.Play      # the console client; --script <file|-> for a scripted playtest
+dotnet run --project sim/Skyrunner.Play      # the console client; --script <file|-> for a scripted playtest; --map fortuna
+dotnet run -c Release --project sim/Skyrunner.MapGen   # regenerate data/maps/fortuna (deterministic; commit the result)
 dotnet run --project sim/Skyrunner.Lab -c Release -- run --seeds 1-12 --days 60   # the headless soak report (tools/tune/README.md)
 python3 tools/tune/tune.py --study <name> --trials 150   # the Optuna balance search over the lab (tools/tune/requirements.txt)
 UNITY_EDITOR_DATA=<editor>/Editor/Data tools/unity_compile_check.sh   # the Unity scripts against the editor's assemblies
@@ -74,6 +75,8 @@ the rules: every action goes through `Game` or `Shell` commands.
   order (`godot/AGENTS.md`, Layout).
 - `sim/Skyrunner.Sim.Tests/`: NUnit, one file per system, plus `Repo` for paths and `SimPurityTests`.
 - `sim/Skyrunner.Play/`: the console client, over `Empire/Shell.cs`.
+- `sim/Skyrunner.MapGen/`: the map generator (a tool on .NET 10, never in the player). `data/maps/<id>/`: its output, a map
+  folder `WorldMap.LoadDir` reads. Costa Brava, the test map, stays in `godot/data/maps/costa_brava`.
 - `sim/Skyrunner.Lab/`: the headless game for balance work (campaigns over seeds, metrics, `serve` for the tuner). It
   reads the sim and never changes it; `tools/tune/` holds the Optuna search, its targets and its search spaces.
 - `sim/Skyrunner.Talk/`: the talk layer, ink scenes (`unity/Assets/Skyrunner/Talk/skyrunner.ink`) played against a game through the

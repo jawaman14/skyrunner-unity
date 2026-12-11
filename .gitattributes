@@ -12,3 +12,4 @@
 
 # shell scripts run on Linux: always LF
 *.sh text eol=lf
+*.r16 binary

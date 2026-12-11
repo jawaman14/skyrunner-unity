@@ -12,12 +12,30 @@ namespace Skyrunner.Sim.Empire
     {
         public static readonly string[] Prologue =
         {
-            "Rafa: \"Pick up 200 lb of grass from the growers at Finca Morales, up on the plain, and bring it to Warehouse 7 by the old port. Take cash from the safe if you need it.\"",
-            "Rafa: \"Now sell 100 lb on the street in San Telmo Centro. Mind the patrols.\"",
+            "Rafa: \"Pick up 200 lb of grass from the {src-finca}, and bring it to {w7} by the port. Take cash from the safe if you need it.\"",
+            "Rafa: \"Now sell 100 lb on the street in {D1}. Mind the patrols.\"",
             "Rafa: \"Bring $3,000 home to the club's safe. Then we talk about real work.\"",
         };
 
-        public string PrologueText(int step) => step < Prologue.Length ? Prologue[step] : "";
+        public string PrologueText(int step) => step < Prologue.Length ? Places(Prologue[step]) : "";
+
+        /// <summary>Fills {site-id} and {district-id} in a line with this map's names, so the story reads right on any island.</summary>
+        public string Places(string text)
+        {
+            int open = text.IndexOf('{');
+            while (open >= 0)
+            {
+                int close = text.IndexOf('}', open);
+                if (close < 0)
+                    break;
+                string id = text.Substring(open + 1, close - open - 1);
+                string name = Map.HasSite(id) ? Map.Site(id).Name
+                    : Map.Districts.Exists(d => d.Id == id) ? Map.District(id).Name : id;
+                text = text.Substring(0, open) + name + text.Substring(close + 1);
+                open = text.IndexOf('{', open + name.Length);
+            }
+            return text;
+        }
 
         public string Objective()
         {
@@ -360,7 +378,7 @@ namespace Skyrunner.Sim.Empire
             else
                 WeekStreak = 0;
             if (DistrictsHeld(Orgs.Player) >= 6)
-                Ending("Kingpin of Costa Brava: six districts answer to you.");
+                Ending("Kingpin of " + Map.Name + ": six districts answer to you.");
             if (Ledger.Balance(Ledger.Clean(Orgs.Player)) >= 500000)
                 Ending("Clean hands: half a million in the bank, every dollar laundered.");
             NewWeek();

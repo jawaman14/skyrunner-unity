@@ -1,0 +1,13 @@
+{
+	"version": 1,
+	"map_id": "fortuna",
+	"map_name": "Costa Brava",
+	"map_seed": 1987,
+	"size": 40000.0,
+	"note": "heights.r16: unsigned 16-bit little-endian, res x res, row 0 the south edge (Unity's RAW order), x east; metres = min + v / 65535 * (max - min). Sea level 0. The square runs from -size/2 to +size/2 on both axes.",
+	"file": "heights.r16",
+	"res": 1025,
+	"min": -257.0,
+	"max": 1002.0,
+	"sea_level": 0.0
+}

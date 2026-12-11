@@ -5,9 +5,6 @@ namespace Skyrunner.Sim.Empire
 {
     public sealed partial class Game
     {
-        /// <summary>Market towns' districts get a street market; the rest of the island is farms, jungle and hills.</summary>
-        public static readonly string[] MarketDistricts = { "D1", "D2", "D3", "D4", "D6", "D8", "D12", "D13" };
-
         /// <summary>A new game: 1980, Rafa's organisation, the nephew working for him (the prologue).</summary>
         public static Game New(WorldMap map, long seed) => New(map, seed, new Balance());
 
@@ -75,7 +72,7 @@ namespace Skyrunner.Sim.Empire
 
             foreach (District d in Map.Districts)
             {
-                if (Array.IndexOf(MarketDistricts, d.Id) < 0)
+                if (!d.Market)
                     continue;
                 var m = new Market { District = d.Id, Prosperity = d.Urban ? 0.55 : 0.45 };
                 foreach (Good good in Goods.All)
@@ -165,7 +162,7 @@ namespace Skyrunner.Sim.Empire
             cutter.Order = new Order { Kind = OrderKind.Patrol, Target = "sea" };
 
             RollForHire();
-            Log(EventKind.Story, "Costa Brava, 1980. Your uncle Rafa runs Costa Brava Air Services, the Club Tropicana and everything behind them. You work for him.", true);
+            Log(EventKind.Story, Map.Name + ", 1980. Your uncle Rafa runs Costa Brava Air Services, " + Map.Site("club").Name + " and everything behind them. You work for him.", true);
             Log(EventKind.Story, PrologueText(0), true);
         }
 

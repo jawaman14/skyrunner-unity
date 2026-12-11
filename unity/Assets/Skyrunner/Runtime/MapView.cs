@@ -88,7 +88,7 @@ namespace Skyrunner.Client
             sea.transform.SetParent(_root, false);
             sea.transform.localPosition = new Vector3(0, -0.05f, 0);
             sea.transform.localRotation = Quaternion.Euler(90, 0, 0);
-            float size = (float)(WorldMap.Size * 1.6 / MetresPerUnit);
+            float size = (float)(map.Size * 1.6 / MetresPerUnit);
             sea.transform.localScale = new Vector3(size, size, 1);
             sea.GetComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.08f, 0.22f, 0.33f));
 

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The map generator (U3a): a seeded, deterministic island (relief, erosion, rivers, districts, roads, strips and sites)
+    written as map data that WorldMap.Load reads, plus a 16-bit height grid for the Unity terrain and a preview image.
+    A build tool, not part of the game: it runs on .NET 10 and never ships in a player.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Skyrunner.MapGen</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Skyrunner.Sim/Skyrunner.Sim.csproj" />
+    <PackageReference Include="StbImageWriteSharp" Version="1.16.7" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,305 @@
+{
+	"version": 1,
+	"map_id": "fortuna",
+	"map_name": "Costa Brava",
+	"map_seed": 1987,
+	"size": 40000.0,
+	"note": "The game's places by role id (Tables.cs Sites.Fixed holds Costa Brava's): HQs, towns (ref: the district), sources, stashes, customs, the marina. Strips come from strips.json.",
+	"sites": [
+		{
+			"id": "club",
+			"name": "Club Tropicana",
+			"kind": "hq",
+			"x": 0.0,
+			"y": 11562.0,
+			"owner": "org",
+			"cap": 1500
+		},
+		{
+			"id": "t-centro",
+			"name": "San Telmo Centro",
+			"kind": "town",
+			"x": 0.0,
+			"y": 12344.0,
+			"ref": "D1",
+			"shops": [
+				"dealership"
+			]
+		},
+		{
+			"id": "customs",
+			"name": "Customs house",
+			"kind": "customs",
+			"x": 625.0,
+			"y": 10469.0,
+			"owner": "police",
+			"coastal": true,
+			"sells": [
+				"guns",
+				"groceries"
+			],
+			"price_mul": 1.0,
+			"shops": [
+				"marina"
+			]
+		},
+		{
+			"id": "w7",
+			"name": "Warehouse 7",
+			"kind": "stash",
+			"x": 1406.0,
+			"y": 10625.0,
+			"owner": "org",
+			"coastal": true,
+			"cap": 4000,
+			"upkeep": 150
+		},
+		{
+			"id": "t-docks",
+			"name": "The Docks",
+			"kind": "town",
+			"x": 1094.0,
+			"y": 9844.0,
+			"ref": "D3"
+		},
+		{
+			"id": "marina-centro",
+			"name": "Club marina",
+			"kind": "marina",
+			"x": 781.0,
+			"y": 12344.0,
+			"coastal": true,
+			"shops": [
+				"marina"
+			]
+		},
+		{
+			"id": "nido",
+			"name": "El Nido (Los Cuervos)",
+			"kind": "hq",
+			"x": -1719.0,
+			"y": 9375.0,
+			"owner": "cuervos",
+			"cap": 1500
+		},
+		{
+			"id": "t-chino",
+			"name": "Barrio Chino",
+			"kind": "town",
+			"x": -1719.0,
+			"y": 10156.0,
+			"ref": "D2"
+		},
+		{
+			"id": "lockup",
+			"name": "The lock-up",
+			"kind": "stash",
+			"x": -2188.0,
+			"y": 8750.0,
+			"owner": "cuervos",
+			"cap": 1000,
+			"upkeep": 40
+		},
+		{
+			"id": "t-airport",
+			"name": "Airport Coast",
+			"kind": "town",
+			"x": -625.0,
+			"y": 15625.0,
+			"coastal": true,
+			"ref": "D4"
+		},
+		{
+			"id": "t-este",
+			"name": "Costa Este",
+			"kind": "town",
+			"x": 5469.0,
+			"y": -10781.0,
+			"ref": "D8"
+		},
+		{
+			"id": "estate",
+			"name": "The Moretti estate",
+			"kind": "hq",
+			"x": 7344.0,
+			"y": -10156.0,
+			"owner": "moretti",
+			"coastal": true,
+			"cap": 1500
+		},
+		{
+			"id": "t-valle",
+			"name": "Valle Verde",
+			"kind": "town",
+			"x": 11406.0,
+			"y": 5938.0,
+			"ref": "D6"
+		},
+		{
+			"id": "t-cove",
+			"name": "Smuggler's Cove",
+			"kind": "town",
+			"x": -12500.0,
+			"y": 1250.0,
+			"coastal": true,
+			"ref": "D12"
+		},
+		{
+			"id": "t-cayo",
+			"name": "Cayo Largo",
+			"kind": "town",
+			"x": 14531.0,
+			"y": -11719.0,
+			"coastal": true,
+			"ref": "D13"
+		},
+		{
+			"id": "src-finca",
+			"name": "Finca Morales growers",
+			"kind": "source",
+			"x": -2812.0,
+			"y": 3594.0,
+			"sells": [
+				"grass"
+			],
+			"price_mul": 1.0
+		},
+		{
+			"id": "src-sierra",
+			"name": "Mesa del Aguila growers",
+			"kind": "source",
+			"x": 938.0,
+			"y": -4062.0,
+			"sells": [
+				"grass"
+			],
+			"price_mul": 0.8
+		},
+		{
+			"id": "src-selva",
+			"name": "La Selva lab",
+			"kind": "source",
+			"x": -7812.0,
+			"y": -7812.0,
+			"sells": [
+				"grass",
+				"coke"
+			],
+			"price_mul": 1.15
+		},
+		{
+			"id": "src-cove",
+			"name": "The cove connection",
+			"kind": "source",
+			"x": -13594.0,
+			"y": 2344.0,
+			"coastal": true,
+			"sells": [
+				"coke",
+				"guns"
+			],
+			"price_mul": 1.0
+		},
+		{
+			"id": "src-isla",
+			"name": "Isla Soberana boats",
+			"kind": "source",
+			"x": 4531.0,
+			"y": 16562.0,
+			"coastal": true,
+			"sells": [
+				"coke"
+			],
+			"price_mul": 0.75
+		},
+		{
+			"id": "barn",
+			"name": "The barn",
+			"kind": "stash",
+			"x": -3750.0,
+			"y": 6875.0,
+			"owner": "org",
+			"cap": 1500,
+			"upkeep": 60
+		},
+		{
+			"id": "shack",
+			"name": "Estuary shack",
+			"kind": "stash",
+			"x": 10469.0,
+			"y": -5625.0,
+			"owner": "org",
+			"coastal": true,
+			"cap": 400,
+			"upkeep": 20
+		},
+		{
+			"id": "camp",
+			"name": "Jungle camp",
+			"kind": "stash",
+			"x": -9688.0,
+			"y": -5469.0,
+			"owner": "cuervos",
+			"cap": 1200,
+			"upkeep": 30
+		},
+		{
+			"id": "quarry",
+			"name": "Quarry shed",
+			"kind": "stash",
+			"x": 13438.0,
+			"y": -2031.0,
+			"cap": 1500,
+			"upkeep": 50
+		},
+		{
+			"id": "boathouse",
+			"name": "Cay boathouse",
+			"kind": "stash",
+			"x": 15156.0,
+			"y": -9062.0,
+			"owner": "moretti",
+			"coastal": true,
+			"cap": 1200,
+			"upkeep": 50
+		},
+		{
+			"id": "villa",
+			"name": "Hillside villa",
+			"kind": "stash",
+			"x": 156.0,
+			"y": 7031.0,
+			"cap": 2000,
+			"upkeep": 90
+		},
+		{
+			"id": "freight",
+			"name": "Freight shed",
+			"kind": "stash",
+			"x": 0.0,
+			"y": 16094.0,
+			"coastal": true,
+			"cap": 800,
+			"upkeep": 40
+		},
+		{
+			"id": "tobacco",
+			"name": "Tobacco barn",
+			"kind": "stash",
+			"x": 10312.0,
+			"y": 6406.0,
+			"cap": 800,
+			"upkeep": 40
+		},
+		{
+			"id": "cottage",
+			"name": "Cove cottage",
+			"kind": "stash",
+			"x": -12656.0,
+			"y": 469.0,
+			"coastal": true,
+			"cap": 800,
+			"upkeep": 40
+		}
+	]
+}

@@ -547,17 +547,18 @@ namespace Skyrunner.Sim.Empire
         {
             const int cols = 64, rows = 32;
             var grid = new char[rows, cols];
-            double cw = WorldMap.Size / cols, ch = WorldMap.Size / rows;
+            // Row 0 is the north edge, as the map is drawn everywhere else.
+            double half = _map.Half, cw = _map.Size / cols, ch = _map.Size / rows;
             for (int r = 0; r < rows; r++)
                 for (int c = 0; c < cols; c++)
                 {
                     // North up: the map's y points north (the map files and MapGen agree), so the first row is the northern edge.
-                    District? d = _map.DistrictAt(-WorldMap.Half + (c + 0.5) * cw, WorldMap.Half - (r + 0.5) * ch);
+                    District? d = _map.DistrictAt(-half + (c + 0.5) * cw, half - (r + 0.5) * ch);
                     grid[r, c] = d == null ? '~' : DistrictChar(d);
                 }
             void Put(double x, double y, char ch2, bool offMapToo = true)
             {
-                long c = Gd.Floori((x + WorldMap.Half) / cw), r = Gd.Floori((WorldMap.Half - y) / ch);
+                long c = Gd.Floori((x + half) / cw), r = Gd.Floori((half - y) / ch);
                 if (!offMapToo && (c < 0 || c >= cols || r < 0 || r >= rows))
                     return; // a load still beyond the frame isn't drawn on its edge, where it would sit on land
                 grid[(int)Gd.Clampi(r, 0, rows - 1), (int)Gd.Clampi(c, 0, cols - 1)] = ch2;
