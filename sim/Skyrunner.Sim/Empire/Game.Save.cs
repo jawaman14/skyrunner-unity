@@ -42,6 +42,7 @@ namespace Skyrunner.Sim.Empire
             d["businesses"] = Snapshot.ToVar(Businesses);
             d["parked"] = Snapshot.ToVar(Parked);
             d["events"] = Snapshot.ToVar(Events);
+            d["events_logged"] = EventsLogged;
             d["pending"] = Snapshot.ToVar(Pending);
             d["goals"] = Snapshot.ToVar(Goals);
             d["endings"] = Snapshot.ToVar(Endings);
@@ -128,6 +129,7 @@ namespace Skyrunner.Sim.Empire
             g.Businesses = Snapshot.From<List<BusinessState>>(d["businesses"]);
             g.Parked = Snapshot.From<List<string>>(d["parked"]);
             g.Events = Snapshot.From<List<GameEvent>>(d["events"]);
+            g.EventsLogged = d.Has("events_logged") ? (long)(double)d["events_logged"]! : g.Events.Count;
             g.Pending = Snapshot.From<Encounter?>(d["pending"]);
             g.Goals = Snapshot.From<List<WeeklyGoal>>(d["goals"]);
             g.Endings = Snapshot.From<List<string>>(d["endings"]);

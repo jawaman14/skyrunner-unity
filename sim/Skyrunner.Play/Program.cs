@@ -180,6 +180,11 @@ namespace Skyrunner.Play
                 string p = Path.Combine(saves, Safe(name) + ".json");
                 return File.Exists(p) ? File.ReadAllText(p) : null;
             };
+            if (script != null && script != "-" && !File.Exists(script))
+            {
+                Console.Error.WriteLine("Can't read the script " + script + ": no such file.");
+                return 1;
+            }
             if (script != null)
                 return RunScript(shell, script == "-" ? Console.In : new StreamReader(script));
             Console.WriteLine("SKYRUNNER: Costa Brava, 1980. Type help for the commands, quit to stop.\n");

@@ -14,7 +14,8 @@ namespace Skyrunner.Sim.Empire
     {
         public Game Game { get; private set; }
         private readonly WorldMap _map;
-        private int _seen;
+        /// <summary>How many of the game's events the player has been shown (<see cref="Game.EventsLogged"/>).</summary>
+        private long _seen;
 
         /// <summary>Reads and writes save files: the console client gives it the disk; null means saves are off.</summary>
         public Func<string, string?>? ReadFile;
@@ -261,7 +262,7 @@ namespace Skyrunner.Sim.Empire
                     if (g == null)
                         return "refused: " + error;
                     Game = g;
-                    _seen = g.Events.Count;
+                    _seen = g.EventsLogged;
                     return "Loaded " + name + ".\n" + Status();
                 }
             }
@@ -454,7 +455,7 @@ namespace Skyrunner.Sim.Empire
             StashState? st = Game.Stash(s.Id);
             if (st != null)
             {
-                sb.Append("  Stash: ").Append(st.Owner.Length > 0 ? Orgs.Get(st.Owner).Name + "'s" : "empty, for sale");
+                sb.Append("  Stash: ").Append(st.Owner.Length > 0 ? Game.Possessive(Orgs.Get(st.Owner).Name) : "empty, for sale");
                 if (st.Owner == Me)
                 {
                     sb.Append(", ").Append(Game.Stock.Weight(Ledger.Stash(s.Id))).Append('/').Append(Game.StoreCap(s.Id)).Append(" lb");
@@ -507,9 +508,11 @@ namespace Skyrunner.Sim.Empire
         private string News()
         {
             var sb = new StringBuilder();
-            for (; _seen < Game.Events.Count; _seen++)
+            int from = Game.EventIndexAfter(_seen);
+            _seen = Game.EventsLogged;
+            for (int i = from; i < Game.Events.Count; i++)
             {
-                GameEvent e = Game.Events[_seen];
+                GameEvent e = Game.Events[i];
                 if (!e.Player || (Game.Pending != null && e.Text == Game.Pending.Text))
                     continue;
                 sb.Append(Stamp(e.T)).Append(e.Text).Append('\n');
@@ -604,6 +607,8 @@ namespace Skyrunner.Sim.Empire
 
         private string SitesList(string filter)
         {
+            if (filter.Length > 0 && !Array.Exists(Enum.GetNames(typeof(SiteKind)), k => k.ToLowerInvariant().StartsWith(filter.ToLowerInvariant(), StringComparison.Ordinal)))
+                return "refused: no kind of site called " + filter + " (" + string.Join(", ", Array.ConvertAll(Enum.GetNames(typeof(SiteKind)), k => k.ToLowerInvariant())) + ")";
             var sb = new StringBuilder();
             Party? p = Game.Main;
             foreach (Site s in _map.Sites)
@@ -631,7 +636,7 @@ namespace Skyrunner.Sim.Empire
             {
                 if (x.Org != Me || !x.Alive)
                     continue;
-                sb.Append(x.Id.PadRight(8)).Append(x.Name.PadRight(20)).Append(x.Boss ? "boss " : "lt.  ")
+                sb.Append(x.Id.PadRight(8)).Append(x.Name.PadRight(20)).Append(' ').Append(x.Boss ? "boss " : "lt.  ")
                     .Append("lead ").Append(x.Leadership).Append(" tac ").Append(x.Tactics).Append(" trade ").Append(x.Trade).Append(" stealth ").Append(x.Stealth)
                     .Append(" | loyal ").Append(Gd.Format("%.2f", x.Loyalty)).Append(" | ");
                 Party? led = Game.FindParty(x.Party);
@@ -763,7 +768,7 @@ namespace Skyrunner.Sim.Empire
             if (p != null)
                 foreach (Party q in Game.Parties)
                     if (q.Org != Me && WorldMap.Dist(p.X, p.Y, q.X, q.Y) < 4000)
-                        sb.Append(' ').Append(q.Name).Append(" [").Append(q.Id).Append("] ").Append(q.Heads()).Append(" men;");
+                        sb.Append(' ').Append(q.Name).Append(" [").Append(q.Id).Append("] ").Append(q.Heads()).Append(q.Heads() == 1 ? " man;" : " men;");
             return sb.ToString();
         }
 

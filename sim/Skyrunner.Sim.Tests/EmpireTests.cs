@@ -150,7 +150,7 @@ namespace Skyrunner.Sim.Tests
             Assert.That(g.Buy(me, party, "grass", 100).Reason, Does.Contain("nobody sells"));
             Assert.That(g.Sell(me, party, "grass", 10).Reason, Does.Contain("street market"));
             Assert.That(g.BuyBusiness(me, "b-caribe").Reason, Does.Contain("Rafa"));
-            Assert.That(g.MoveTo(me, party, "t-cayo").Reason, Does.Contain("boat or plane"));
+            Assert.That(g.MoveTo(me, party, "t-cayo").Reason, Does.Contain("go by boat"));
             Party crows = g.Parties.First(p => p.Org == Orgs.Cuervos);
             Assert.That(g.MoveTo(me, crows.Id, "club").Reason, Does.Contain("not yours"));
         }

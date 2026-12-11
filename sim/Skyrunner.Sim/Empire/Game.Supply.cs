@@ -249,7 +249,7 @@ namespace Skyrunner.Sim.Empire
                         Shipments.RemoveAt(i--);
                         Count("supply_seized", 1);
                         if (sh.For.Length > 0)
-                            Log(EventKind.Law, "The law took " + Org(sh.For).Name + "'s load offshore: " + sh.Lb + " lb of " + sh.Good + " that never reached " + Site(sh.To).Def.Name + ".", sh.For == Orgs.Player);
+                            Log(EventKind.Law, "The law took " + Possessive(Org(sh.For).Name) + " load offshore: " + sh.Lb + " lb of " + sh.Good + " that never reached " + Site(sh.To).Def.Name + ".", sh.For == Orgs.Player);
                         else
                         {
                             Log(EventKind.Law, Capitalise(l.Carrier) + " were taken offshore; " + Site(l.Source).Def.Name + " will be short.", true);
@@ -370,7 +370,7 @@ namespace Skyrunner.Sim.Empire
             string where = sh.Landed
                 ? "unloading at " + dest
                 : (l.Sea ? "at sea" : "in the air") + ", due at " + dest + " in " + Gd.Format("%.0f", Math.Max(0, sh.Due - T) / Hour) + " h";
-            string name = sh.For.Length > 0 ? Org(sh.For).Name + "'s import" : l.Name;
+            string name = sh.For.Length > 0 ? Possessive(Org(sh.For).Name) + " import" : l.Name;
             return name + " [" + sh.Id + "]: " + string.Join(", ", parts) + ", " + GuardMen(sh) + " riders, " + where + (sh.Late ? " (held back by the weather)" : "");
         }
 
@@ -471,7 +471,7 @@ namespace Skyrunner.Sim.Empire
                 Standing(actor, l.Origin, -StandingOf(actor, l.Origin) / 2);
             }
             p.SafeUntil = T + Hour * 0.5;
-            string what = sh.For.Length > 0 ? Org(sh.For).Name + "'s import" : l.Name.ToLowerInvariant();
+            string what = sh.For.Length > 0 ? Possessive(Org(sh.For).Name) + " import" : l.Name.ToLowerInvariant();
             string text = Org(actor).Name + " hit " + what + tally + ": "
                 + (took.Count > 0 ? "took " + string.Join(" and ", took) : "no room to take anything") + "; " + Site(dest).Def.Name + " will be short.";
             Log(EventKind.Fight, text, true);

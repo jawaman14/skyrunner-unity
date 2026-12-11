@@ -196,7 +196,8 @@ namespace Skyrunner.Sim.Empire
                 if (route == null)
                 {
                     why = mode == Mode.Land
-                        ? (seatWhy.Length > 0 ? seatWhy : dest.Name + " can't be reached by land: go by boat or plane")
+                        ? (seatWhy.Length > 0 ? seatWhy : dest.Name + " can't be reached by land: "
+                            + (dest.Kind == SiteKind.Strip ? "fly in from another strip" : dest.Def.Coastal ? "go by boat" : "go by boat or plane"))
                         : "no " + ModeName(mode) + " route";
                     continue;
                 }

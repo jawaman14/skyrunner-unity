@@ -204,5 +204,52 @@ namespace Skyrunner.Sim.Tests
                 Assert.That(g.Goals.Select(x => x.Text), Has.None.Contain("Win 1 fights"));
             }
         }
+            // ---- 9 December long runs (bugs 34-40) ----
+
+        [Test]
+        public void News_keeps_coming_after_the_log_is_full_and_after_a_load()
+        {
+            Game g = Boss(7);
+            var sh = new Shell(g);
+            sh.Do("look");
+            for (int i = 0; i < Game.EventsMax + 50; i++)
+                g.Log(EventKind.Info, "filler " + i, true);
+            Assert.That(sh.Do("look"), Does.Contain("filler " + (Game.EventsMax + 49)));
+            g.Log(EventKind.Info, "one more", true);
+            Assert.That(sh.Do("look"), Does.Contain("one more").And.Not.Contain("filler"));
+            Game back = Game.Load(Map, g.Save(), out string err)!;
+            Assert.That(back, Is.Not.Null, err);
+            Assert.That(back.EventsLogged, Is.EqualTo(g.EventsLogged));
+            Assert.That(back.Save(), Is.EqualTo(g.Save()));
+        }
+
+        [Test]
+        public void The_law_never_pays_wages_it_does_not_have()
+        {
+            Game g = Boss(3);
+            g.Bal.PoliceBudget = 0;
+            string bank = Ledger.Clean(Orgs.Police);
+            g.Ledger.MoveUpTo(g.T, bank, "outside:test", g.Ledger.Balance(bank), "start", "test");
+            g.Advance(Game.Day * 3);
+            Assert.That(g.Ledger.Balance(bank), Is.GreaterThanOrEqualTo(0));
+            EmpireTests.AssertBooks(g);
+        }
+
+        [Test]
+        public void Console_wording_from_the_long_runs()
+        {
+            Game g = Boss(7);
+            var sh = new Shell(g);
+            Assert.That(sh.Do("sites xyz"), Does.StartWith("refused: no kind of site called xyz"));
+            Assert.That(sh.Do("sites str"), Does.Contain("s-isl"));
+            Assert.That(sh.Do("log -5"), Does.StartWith("refused"));
+            Person lt = g.People.First(p => p.Org == Orgs.Player && !p.Boss && p.Alive);
+            lt.Name = "Twentycharacter Name";
+            Assert.That(lt.Name.Length, Is.EqualTo(20));
+            Assert.That(sh.Do("crew"), Does.Contain("Twentycharacter Name lt."));
+            Assert.That(Game.Possessive("Los Cuervos"), Is.EqualTo("Los Cuervos'"));
+            Assert.That(Game.Possessive("The Quintero organisation"), Is.EqualTo("The Quintero organisation's"));
+            Assert.That(sh.Do("go s-isl"), Does.Not.Contain("boat"));
+        }
     }
 }

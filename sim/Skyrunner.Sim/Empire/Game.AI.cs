@@ -406,7 +406,8 @@ namespace Skyrunner.Sim.Empire
             if (law.Destroyed)
                 return;
             long budget = Ledger.Balance(Ledger.Clean(Orgs.Police));
-            if (law.Garrison[1] < 12 && budget > 4000)
+            // Hire only while the daily budget still covers the whole force's payroll, patrols included.
+            if (law.Garrison[1] < 12 && budget > 4000 && DailyWages(Orgs.Police) + 2 * TierWage(1) <= Bal.PoliceBudget)
                 RecruitAtHq(Orgs.Police, 1, 2);
             double maxHeat = 0;
             foreach (OrgState o in OrgList)

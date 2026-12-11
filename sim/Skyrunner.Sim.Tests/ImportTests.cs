@@ -141,7 +141,7 @@ namespace Skyrunner.Sim.Tests
             p.At = g.DestOf(sh);
             Result r = g.Hijack(Orgs.Player, p.Id, sh.Id);
             Assert.That(r.Ok, Is.True, r.Reason);
-            Assert.That(r.Reason, Does.Contain("Los Cuervos's import").And.Contain("took 300 lb"));
+            Assert.That(r.Reason, Does.Contain("Los Cuervos' import").And.Contain("took 300 lb"));
             Assert.That(g.StandingOf(Orgs.Player, Connection), Is.EqualTo(2000));
             Assert.That(g.Shipments.Count(s => s.For.Length == 0), Is.EqualTo(lanes), "no extra lane load scheduled");
             EmpireTests.AssertBooks(g);

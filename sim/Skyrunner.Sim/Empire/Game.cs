@@ -59,6 +59,12 @@ namespace Skyrunner.Sim.Empire
         /// <summary>Vehicles left at a site: "site|org|kind".</summary>
         public List<string> Parked = new List<string>();
         public List<GameEvent> Events = new List<GameEvent>();
+        /// <summary>Every event ever logged, trimmed ones included: a reader keeps this count, not a list position,
+        /// because the list drops its oldest entries at <see cref="EventsMax"/>.</summary>
+        public long EventsLogged;
+
+        /// <summary>Where in <see cref="Events"/> the first event after <paramref name="logged"/> sits (0 if it was trimmed).</summary>
+        public int EventIndexAfter(long logged) => (int)Math.Max(0, Math.Min(Events.Count, Events.Count - (EventsLogged - logged)));
         public Encounter? Pending;
 
         public string PlayerPerson = "";
@@ -140,9 +146,13 @@ namespace Skyrunner.Sim.Empire
             return (v < 0 ? "-$" : "$") + sb;
         }
 
+        /// <summary>An outfit's name as an owner: "Los Cuervos'" and "The Morettis'", "The Quintero organisation's".</summary>
+        public static string Possessive(string name) => name.EndsWith("s", StringComparison.Ordinal) ? name + "'" : name + "'s";
+
         public void Log(EventKind kind, string text, bool player)
         {
             Events.Add(new GameEvent { T = T, Kind = kind, Text = text, Player = player });
+            EventsLogged++;
             if (Events.Count > EventsMax)
                 Events.RemoveRange(0, Events.Count - EventsMax);
         }
