@@ -668,6 +668,12 @@ namespace Skyrunner.MapGen
             if (Has("D13"))
                 Site("boathouse", "Cay boathouse", SiteKind.Stash, Place("boathouse", k => In(k, "D13") && Coastal(k), k => 0), Orgs.Morettis, cap: 1200, upkeep: 50);
             Site("villa", "Hillside villa", SiteKind.Stash, Place("villa", k => Rural(k) && _h.V[k] > 100 && _h.V[k] < 400, k => -D(k, cap) / 10000), cap: 2000, upkeep: 90);
+            // An empty house in every market town that has none, so each market can be won and held with guards (the lab's
+            // "guarded houses hold ground"; the same ids as Costa Brava's in Tables.cs). The Wharf already has Warehouse 7.
+            int airport = Cell(Sites.Find(x => x.Id == "t-airport")!), valle = Cell(Sites.Find(x => x.Id == "t-valle")!);
+            Site("freight", "Freight shed", SiteKind.Stash, Place("freight", k => In(k, "D4") && Coastal(k) && OnMain(k), k => Near(k, airport)), cap: 800, upkeep: 40);
+            Site("tobacco", "Tobacco barn", SiteKind.Stash, Place("tobacco", k => In(k, "D6") && OnMain(k) && !Coastal(k), k => -Math.Abs(D(k, valle) - 1200)), cap: 800, upkeep: 40);
+            Site("cottage", "Cove cottage", SiteKind.Stash, Place("cottage", k => In(k, "D12") && Coastal(k) && OnMain(k), k => -Math.Abs(D(k, cove) - 800)), cap: 800, upkeep: 40);
         }
 
         // ---------------------------------------------------------------- 4. strips
