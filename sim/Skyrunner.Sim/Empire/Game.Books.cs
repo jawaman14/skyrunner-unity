@@ -217,6 +217,7 @@ namespace Skyrunner.Sim.Empire
             }
             foreach (StashState st in Stashes)
                 st.Heat = Math.Max(0, st.Heat - Bal.StashHeatDaily * GuardCoolFactor(st));
+            PushbackDaily(); // on yesterday's holders, before today's count
             UpdateControl();
             if (DayIndex % 3 == 0)
                 RollForHire();

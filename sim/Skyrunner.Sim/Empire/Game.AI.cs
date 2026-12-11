@@ -10,7 +10,10 @@ namespace Skyrunner.Sim.Empire
     /// </summary>
     public sealed partial class Game
     {
-        private int TargetMen(OrgState o) => o.Kind == OrgKind.Gang ? 20 : 14;
+        /// <summary>Street crews a rival keeps: one, and more as the player's reach grows (pushback).</summary>
+        private int CrewsWanted(OrgState o) => 1 + (int)Math.Floor(Bal.PushbackCrews * PushbackArmShare(o));
+
+        private int TargetMen(OrgState o) => (int)Gd.Round((o.Kind == OrgKind.Gang ? 20 : 14) * PushbackArm(o));
 
         private Party? PartyWithOrder(string org, OrderKind kind)
         {
@@ -186,12 +189,15 @@ namespace Skyrunner.Sim.Empire
                 if (p.Org == org && p.Order.Kind == OrderKind.Collect && p.At == o.Hq && p.State == PartyState.Idle && tills < 500)
                     StandDown(p);
 
-            // 5. Muscle: one street crew on patrol at home; a gang at war goes raiding.
-            Party? crew = PartyWithOrder(org, OrderKind.Patrol) ?? PartyWithOrder(org, OrderKind.Raid);
+            // 5. Muscle: a street crew on patrol at home (more of them against a player who holds much of the island, the
+            // pushback); a gang at war goes raiding.
+            List<Party> crews = Parties.FindAll(q => q.Org == org && q.Order.Kind == OrderKind.Patrol);
+            crews.AddRange(Parties.FindAll(q => q.Org == org && q.Order.Kind == OrderKind.Raid));
+            Party? crew = crews.Count > 0 ? crews[0] : null;
             // Supply comes first: the street crew takes a lieutenant only once a run is going (or two are free), and
             // never the boat the runs need.
             bool supplied = PartyWithOrder(org, OrderKind.SupplyRun) != null || FreeLieutenants(org).Count >= 2;
-            if (crew == null && supplied && o.Garrison[0] + o.Garrison[1] + o.Garrison[2] >= 6)
+            if (crews.Count < CrewsWanted(o) && supplied && o.Garrison[0] + o.Garrison[1] + o.Garrison[2] >= 6)
             {
                 string? lt = FreeLieutenant(o);
                 if (lt != null)
@@ -211,15 +217,21 @@ namespace Skyrunner.Sim.Empire
                     if (Muster(org, o.Hq, lt, take, vs, 0, out string pid).Ok)
                     {
                         SetOrder(org, pid, new Order { Kind = OrderKind.Patrol, Target = Site(o.Hq).District });
-                        crew = FindParty(pid);
-                        Note(o, "muster", "no crew on the street");
+                        Party? fresh = FindParty(pid);
+                        if (fresh != null)
+                            crews.Add(fresh);
+                        crew ??= fresh;
+                        Note(o, "muster", crews.Count > 1 ? "the player holds too much of the island" : "no crew on the street");
                     }
                 }
             }
-            if (crew != null && crew.Order.Kind == OrderKind.Patrol && T >= RaidGrace)
+            foreach (Party c in crews)
             {
+                if (c.Order.Kind != OrderKind.Patrol || T < RaidGrace || !Parties.Contains(c))
+                    continue;
                 // A raid on the weakest stash of the outfit they hate most, if the crew clearly outguns it. A bigger name
-                // draws more of them (infamy, D-102): the same single draw, against odds scaled by the enemy's tier.
+                // draws more of them (infamy, D-102), and so does a player who holds much of the island (pushback): the same
+                // single draw, against odds scaled by the enemy's tier and reach.
                 string? enemy = null;
                 double worst = -20;
                 foreach (OrgState other in OrgList)
@@ -228,7 +240,7 @@ namespace Skyrunner.Sim.Empire
                         worst = Relation(org, other.Id);
                         enemy = other.Id;
                     }
-                double odds = def.Aggression * 0.5 * (enemy != null ? InfamyHeat(enemy) : 1);
+                double odds = def.Aggression * 0.5 * (enemy != null ? InfamyHeat(enemy) * PushbackRaidOdds(enemy) : 1);
                 if (Rng.AI.Random() >= odds)
                     enemy = null;
                 if (enemy != null)
@@ -240,7 +252,7 @@ namespace Skyrunner.Sim.Empire
                         Site s = Site(st.Site);
                         if (st.Owner != enemy || s.Kind != SiteKind.Stash)
                             continue;
-                        if (!Map.IsMainland(s.X, s.Y) && crew.TravelMode == Mode.Land)
+                        if (!Map.IsMainland(s.X, s.Y) && c.TravelMode == Mode.Land)
                             continue;
                         double str = Strength(st.Guards, null, false);
                         foreach (Party q in Parties)
@@ -252,10 +264,11 @@ namespace Skyrunner.Sim.Empire
                             target = s.Id;
                         }
                     }
-                    if (target != null && Strength(crew) > weakest * 1.4 + 2)
+                    if (target != null && Strength(c) > weakest * PushbackEdge(enemy) + 2)
                     {
-                        SetOrder(org, crew.Id, new Order { Kind = OrderKind.Raid, Target = target });
+                        SetOrder(org, c.Id, new Order { Kind = OrderKind.Raid, Target = target });
                         Note(o, "raid", "at war with " + Org(enemy).Name + "; " + Site(target).Name + " is weak");
+                        Count("raids_on:" + enemy, 1);
                     }
                 }
             }
