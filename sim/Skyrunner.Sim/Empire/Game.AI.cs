@@ -58,9 +58,18 @@ namespace Skyrunner.Sim.Empire
             o.LastAiWhy = why;
         }
 
+        /// <summary>
+        /// For the lab: the player's outfit runs on the rivals' AI, with <see cref="AutoPlayerDef"/>'s temper, as a stand-in
+        /// for a player who builds and fights for ground. Off in every real game; it is never saved.
+        /// </summary>
+        public bool AutoPlayerOn = false;
+
+        /// <summary>The temper the AI plays the player's outfit with when <see cref="AutoPlayerOn"/>: a gang's.</summary>
+        private static readonly OrgDef AutoPlayerDef = new OrgDef { Id = Orgs.Player, Kind = OrgKind.Player, Hq = "club", Reserve = 6000, Aggression = 0.8, Business = 0.2 };
+
         private void OrgAi(OrgState o)
         {
-            OrgDef def = Orgs.Get(o.Id);
+            OrgDef def = o.Kind == OrgKind.Player ? AutoPlayerDef : Orgs.Get(o.Id);
             string org = o.Id;
             long safe = Ledger.Balance(Ledger.Dirty(org));
             int[] men = MenOf(org);
@@ -240,7 +249,7 @@ namespace Skyrunner.Sim.Empire
                         worst = Relation(org, other.Id);
                         enemy = other.Id;
                     }
-                double odds = def.Aggression * 0.5 * (enemy != null ? InfamyHeat(enemy) * PushbackRaidOdds(enemy) : 1);
+                double odds = def.Aggression * Bal.RaidOdds * (enemy != null ? InfamyHeat(enemy) * PushbackRaidOdds(enemy) : 1);
                 if (Rng.AI.Random() >= odds)
                     enemy = null;
                 if (enemy != null)
@@ -264,7 +273,7 @@ namespace Skyrunner.Sim.Empire
                             target = s.Id;
                         }
                     }
-                    if (target != null && Strength(c) > weakest * PushbackEdge(enemy) + 2)
+                    if (target != null && Strength(c) > weakest * PushbackEdge(enemy) + Bal.RaidMargin)
                     {
                         SetOrder(org, c.Id, new Order { Kind = OrderKind.Raid, Target = target });
                         Note(o, "raid", "at war with " + Org(enemy).Name + "; " + Site(target).Name + " is weak");

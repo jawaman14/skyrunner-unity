@@ -50,6 +50,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--start", default="boss", choices=["boss", "prologue"])
     p.add_argument("--answer", default="flee", choices=["flee", "fight", "bribe", "surrender"])
     p.add_argument("--script", help="a player script for every campaign (see sim/README.md, the lab)")
+    p.add_argument("--stake", type=int, default=0, help="money the player starts with on top (half bank, half safe)")
+    p.add_argument("--also", action="append", default=[], metavar="TARGETS[,script=F][,stake=N][,set=KNOB=V]...",
+                   help="another scenario scored in every trial, with its own targets file, player script, stake and "
+                        "pinned knobs; the trial's score is the sum (e.g. an expanding player beside the idle one)")
     p.add_argument("--jobs", type=int, default=0, help="campaigns at once inside the lab (0: one per core)")
     p.add_argument("--map", help="map directory (default: godot/data/maps/costa_brava)")
     p.add_argument("--sampler-seed", type=int, default=1, help="TPE's own seed, so a study can be repeated")
@@ -166,12 +170,58 @@ def fixed(space: dict[str, dict]) -> dict[str, float]:
     return {name: r["value"] for name, r in space.items() if "value" in r}
 
 
-def request(args: argparse.Namespace, seeds: str, knobs: dict[str, float], script: str | None) -> dict:
-    knobs = {**FIXED, **knobs}
+def request(args: argparse.Namespace, seeds: str, knobs: dict[str, float], script: str | None,
+            stake: int = 0, pins: dict[str, float] | None = None) -> dict:
+    knobs = {**FIXED, **knobs, **(pins or {})}
     req = {"seeds": seeds, "days": args.days, "start": args.start, "answer": args.answer, "knobs": knobs}
     if script:
         req["script"] = script
+    if stake:
+        req["stake"] = stake
     return req
+
+
+class Scenario:
+    """One way of playing the campaigns (a targets file, a player script, a stake, pinned knobs) and its lab."""
+
+    def __init__(self, name: str, lab: "Lab", script: str | None, stake: int, pins: dict[str, float]):
+        self.name, self.lab, self.script, self.stake, self.pins = name, lab, script, stake, pins
+
+
+def parse_also(spec: str) -> tuple[str, str | None, int, dict[str, float]]:
+    parts = spec.split(",")
+    targets, script, stake, pins = parts[0], None, 0, {}
+    for p in parts[1:]:
+        key, _, value = p.partition("=")
+        if key == "script":
+            script = value
+        elif key == "stake":
+            stake = int(value)
+        elif key == "set":
+            name, _, v = value.partition("=")
+            pins[name] = float(v)
+        else:
+            sys.exit(f"--also {spec}: unknown part {p} (script=, stake=, set=)")
+    return targets, script, stake, pins
+
+
+def ask_all(args: argparse.Namespace, scenarios: list[Scenario], seeds: str, values: dict[str, float]) -> dict:
+    """Plays every scenario and sums their scores: one answer, its targets named after their scenario."""
+    total = {"ok": True, "seconds": 0.0, "score": {"score": 0.0, "max": 0.0, "valid": True, "why": "", "targets": []}}
+    for sc in scenarios:
+        a = sc.lab.ask(request(args, seeds, values, sc.script, sc.stake, sc.pins))
+        if not a.get("ok"):
+            return a
+        s = a["score"]
+        total["seconds"] += a.get("seconds", 0)
+        total["score"]["score"] += s["score"]
+        total["score"]["max"] += s["max"]
+        total["score"]["valid"] = total["score"]["valid"] and s["valid"]
+        if s.get("why"):
+            total["score"]["why"] += ("; " if total["score"]["why"] else "") + sc.name + ": " + s["why"]
+        prefix = sc.name + ": " if len(scenarios) > 1 else ""
+        total["score"]["targets"] += [dict(t, name=prefix + t["name"]) for t in s["targets"]]
+    return total
 
 
 def describe(answer: dict) -> str:
@@ -207,11 +257,16 @@ def main(argv: list[str]) -> int:
         study.enqueue_trial(defaults_in_range(space), user_attrs={"baseline": True})
 
     lab = Lab(args.lab, args.targets, args.jobs, args.map)
+    scenarios = [Scenario("main", lab, script, args.stake, {})]
+    for spec in args.also:
+        targets, sc_script, stake, pins = parse_also(spec)
+        scenarios.append(Scenario(Path(targets).stem, Lab(args.lab, targets, args.jobs, args.map),
+                                  Path(sc_script).read_text() if sc_script else None, stake, pins))
     t0 = time.time()
 
     def objective(trial: optuna.Trial) -> float:
         values = suggest(trial, space)
-        answer = lab.ask(request(args, args.seeds, values, script))
+        answer = ask_all(args, scenarios, args.seeds, values)
         if not answer.get("ok"):
             raise RuntimeError("the lab refused trial %d: %s" % (trial.number, answer.get("error")))
         s = answer["score"]
@@ -230,7 +285,8 @@ def main(argv: list[str]) -> int:
 
     done = [t for t in study.trials if t.value is not None and t.state == optuna.trial.TrialState.COMPLETE]
     if not done:
-        lab.close()
+        for sc in scenarios:
+            sc.lab.close()
         sys.exit("no trial finished")
     baseline = next((t for t in done if t.user_attrs.get("baseline")), None)
     top = sorted(done, key=lambda t: t.value, reverse=True)[: max(1, args.top)]
@@ -239,9 +295,10 @@ def main(argv: list[str]) -> int:
 
     rows = []
     for t in top:
-        held = lab.ask(request(args, args.holdout, t.params, script)) if args.holdout else None
+        held = ask_all(args, scenarios, args.holdout, t.params) if args.holdout else None
         rows.append((t, held))
-    lab.close()
+    for sc in scenarios:
+        sc.lab.close()
 
     def held_score(row):
         return row[1]["score"]["score"] if row[1] and row[1].get("ok") else row[0].value
@@ -274,6 +331,7 @@ def main(argv: list[str]) -> int:
                     "targets": held["score"]["targets"]} if held and held.get("ok") else None,
         "days": args.days,
         "targets": os.path.relpath(args.targets, ROOT),
+        "also": args.also,
         "space": os.path.relpath(args.space, ROOT),
         "importance": {k: round(v, 4) for k, v in importance.items()},
     }

@@ -44,7 +44,21 @@ namespace Skyrunner.Sim.Empire
         /// <summary>One man walks off for every this many dollars a payday comes up short.</summary>
         public double UnpaidPerMan = 63.4;
 
+        // Holding the island
+        /// <summary>An outfit holds a market with half the control (a running average of its share of the presence there)
+        /// and at least this much presence: a man in the district counts 1, a police officer half.</summary>
+        public double HoldPresence = 8;
+        /// <summary>The presence a stash house gives its owner in its district, on top of its guards and dealers.</summary>
+        public double StashPresence = 3;
+
         // The outfits' minds
+        /// <summary>A rival crew on patrol raids its worst enemy's weakest house on a draw under aggression times this
+        /// (times infamy and pushback), once a day.</summary>
+        public double RaidOdds = 0.5;
+        /// <summary>How many times the house's strength a crew wants before it raids (pushback lowers it, never below 1).</summary>
+        public double RaidEdge = 1.4;
+        /// <summary>The strength a crew wants on top of that edge.</summary>
+        public double RaidMargin = 2;
         /// <summary>An outfit lies low (no new supply runs) above this heat, and adds no dealers.</summary>
         public double LieLowHeat = 49.6;
         /// <summary>Below this many men an outfit rebuilds from the street, on <see cref="RebuildRunway"/> days of wages.</summary>

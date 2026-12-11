@@ -59,6 +59,9 @@ namespace Skyrunner.Lab
         public string Start = "boss";
         /// <summary>How the player answers an encounter; refused answers fall back to fight, then surrender.</summary>
         public Game.Choice Answer = Game.Choice.Flee;
+        /// <summary>Money given to the player at the start, half in the bank and half in the safe (ledger reason "start"): a
+        /// stake for a scripted player who expands, which the takeover's thin books can't pay for.</summary>
+        public long Stake;
         public IReadOnlyDictionary<string, double> Knobs = new Dictionary<string, double>();
         /// <summary>The scripted player's commands; empty: the player stays home and only answers encounters.</summary>
         public IReadOnlyList<ScriptLine> Script = Array.Empty<ScriptLine>();
@@ -95,6 +98,11 @@ namespace Skyrunner.Lab
                     g.Takeover();
                 else if (spec.Start != "prologue")
                     throw new ArgumentException("start is boss or prologue, not " + spec.Start);
+                if (spec.Stake > 0) // before the probe, so the stake isn't counted as income: half in the bank, half in the safe
+                {
+                    g.Ledger.Move(g.T, "outside:stake", Ledger.Clean(Sim.Empire.Orgs.Player), spec.Stake / 2, "start", "lab");
+                    g.Ledger.Move(g.T, "outside:stake", Ledger.Dirty(Sim.Empire.Orgs.Player), spec.Stake - spec.Stake / 2, "start", "lab");
+                }
                 probe = new Probe(g);
                 var shell = spec.Script.Count > 0 ? new Shell(g) : null;
                 int next = 0;
@@ -187,6 +195,14 @@ namespace Skyrunner.Lab
             m["raids.law.per_week"] = (p.LawRaidsStash + p.LawRaidsHq) / weeks;
             m["raids.gang"] = p.GangRaids;
             m["raids.gang.per_week"] = p.GangRaids / weeks;
+            foreach (string id in p.OrgIds)
+            {
+                // Raids the AI launched on each outfit (Game.AI's raids_on:<org> counter).
+                m["markets." + Probe.Name(id) + ".end"] = g.HeldShare(id);
+                m["markets." + Probe.Name(id) + ".max"] = p.ShareMax.TryGetValue(id, out double sm) ? sm : 0;
+                m["raids_on." + Probe.Name(id)] = g.Counter("raids_on:" + id);
+                m["raids_on." + Probe.Name(id) + ".per_week"] = g.Counter("raids_on:" + id) / weeks;
+            }
             m["supply.scarce.share"] = p.ShelfHours > 0 ? p.ScarceShelfHours / (double)p.ShelfHours : 0;
             m["supply.mul.mean"] = p.ShelfHours > 0 ? p.ScarcitySum / p.ShelfHours : 1;
             m["loyalty.rivals.low.share"] = p.Hours > 0 ? p.RivalLoyaltyLowHours / (double)p.Hours : 0;

@@ -1,0 +1,34 @@
+# An expanding player for the pushback runs (D-124): Tino's crew takes the rivals' town houses one by one, and the boss
+# follows with soldiers from the club to guard each one and put dealers in. Needs money the takeover leaves no room for:
+#   dotnet run --project sim/Skyrunner.Lab -c Release -- run --stake 80000 --script tools/tune/scripts/expander.txt
+hqrecruit soldier 16
+muster tino 0 8
+send tino raid w7
+guard 0 -6
+@1 go w7
+@1:2 guard 0 3
+@1:2 dealers 2
+@1:2 go club
+@4 send tino raid lockup
+@5 go lockup
+@5:2 guard 0 3
+@5:2 dealers 2
+@5:2 go club
+@7 hqrecruit soldier 8
+@7 guard 0 -6
+@8 go w7
+@8:2 guard 0 3
+@8:2 go lockup
+@8:4 guard 0 3
+@8:4 go club
+@12 send tino raid camp
+@14 hqrecruit soldier 8
+@14 guard 0 -6
+@15 go w7
+@15:2 guard 0 3
+@15:2 go lockup
+@15:4 guard 0 3
+@15:4 go club
+@21 hqrecruit soldier 8
+@28 hqrecruit soldier 8
+@35 hqrecruit soldier 8
