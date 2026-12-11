@@ -271,7 +271,7 @@ namespace Skyrunner.Sim.Empire
         {
             if (!WarsOn || Phase != Phase.Boss || War != null || T < WarQuietUntil || DayIndex < WarsFromDay)
                 return;
-            if (Rng.Wars.Random() >= WarChance)
+            if (Rng.Wars.Random() >= Math.Min(1, WarChance * PushbackWarOdds()))
                 return;
             List<(string district, string good)> targets = UndercutTargets();
             var kinds = new List<WarKind>();

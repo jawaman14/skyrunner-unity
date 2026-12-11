@@ -66,7 +66,10 @@ namespace Skyrunner.Sim.Empire
             return price;
         }
 
-        public string CaptiveText(Captive c)
+        public string CaptiveText(Captive c) => CaptiveNames(c) + " of " + Org(c.From).Name;
+
+        /// <summary>Who is held, without the outfit ("4 men and Tino Reyes"), for lines that name the outfit already.</summary>
+        public string CaptiveNames(Captive c)
         {
             var parts = new List<string>();
             if (c.Men() > 0)
@@ -74,7 +77,17 @@ namespace Skyrunner.Sim.Empire
             Person? l = FindPerson(c.Person);
             if (l != null)
                 parts.Add(l.Name);
-            return string.Join(" and ", parts) + " of " + Org(c.From).Name;
+            return string.Join(" and ", parts);
+        }
+
+        /// <summary>Whether the captives' own outfit can pay their ransom now (an AI outfit keeps its reserve back).</summary>
+        public bool RansomPayable(Captive c)
+        {
+            if (Org(c.From).Destroyed)
+                return false;
+            long have = Ledger.Balance(Ledger.Dirty(c.From));
+            long keep = c.From == Orgs.Player ? 0 : Orgs.Get(c.From).Reserve;
+            return have - RansomPrice(c) >= keep;
         }
 
         /// <summary>Called when a gang routs another gang's party: takes a third of the survivors (none from three or fewer).</summary>
@@ -156,7 +169,8 @@ namespace Skyrunner.Sim.Empire
             {
                 long reserve = Orgs.Get(c.From).Reserve;
                 if (have - price < reserve)
-                    return Result.No(Org(c.From).Name + " won't pay " + Money(price) + ": their safe holds " + Money(have));
+                    return Result.No(Org(c.From).Name + " won't pay " + Money(price) + ": their safe holds " + Money(have) + " and they keep "
+                        + Money(reserve) + " back");
             }
             else if (have < price)
             {
@@ -188,7 +202,7 @@ namespace Skyrunner.Sim.Empire
             if (c.Person.Length == 0)
                 Captives.Remove(c);
             ChangeRelation(actor, c.From, -5);
-            return Result.Done(men + " men join the garrison; wages are " + Money(DailyWages(actor)) + " a day now");
+            return Result.Done(men + (men == 1 ? " man joins" : " men join") + " the garrison; wages are " + Money(DailyWages(actor)) + " a day now");
         }
 
         /// <summary>The holder lets them go home: renown for the gesture, and a little goodwill.</summary>

@@ -17,6 +17,7 @@ namespace Skyrunner.Sim.Empire
         {
             var d = new GdDict();
             d["version"] = (long)SaveVersion;
+            d["map"] = MapKey(Map);
             d["seed"] = Seed;
             d["t"] = Snapshot.Bits(T);
             d["acc"] = Snapshot.Bits(_acc);
@@ -41,6 +42,7 @@ namespace Skyrunner.Sim.Empire
             d["businesses"] = Snapshot.ToVar(Businesses);
             d["parked"] = Snapshot.ToVar(Parked);
             d["events"] = Snapshot.ToVar(Events);
+            d["events_logged"] = EventsLogged;
             d["pending"] = Snapshot.ToVar(Pending);
             d["goals"] = Snapshot.ToVar(Goals);
             d["endings"] = Snapshot.ToVar(Endings);
@@ -98,6 +100,11 @@ namespace Skyrunner.Sim.Empire
                 error = "unknown save version " + version;
                 return null;
             }
+            if (d.Has("map") && (string)d["map"]! != MapKey(map))
+            {
+                error = "this save was made on another map: start the game on the map it was made on";
+                return null;
+            }
             var g = new Game(map, (long)(double)d["seed"]!);
             g.T = Snapshot.Dbl(d["t"]);
             g._acc = Snapshot.Dbl(d["acc"]);
@@ -122,6 +129,7 @@ namespace Skyrunner.Sim.Empire
             g.Businesses = Snapshot.From<List<BusinessState>>(d["businesses"]);
             g.Parked = Snapshot.From<List<string>>(d["parked"]);
             g.Events = Snapshot.From<List<GameEvent>>(d["events"]);
+            g.EventsLogged = d.Has("events_logged") ? (long)(double)d["events_logged"]! : g.Events.Count;
             g.Pending = Snapshot.From<Encounter?>(d["pending"]);
             g.Goals = Snapshot.From<List<WeeklyGoal>>(d["goals"]);
             g.Endings = Snapshot.From<List<string>>(d["endings"]);
@@ -161,7 +169,50 @@ namespace Skyrunner.Sim.Empire
                         state[i] = s[i] is double x && i < s.Count - 2 ? (object)(long)x : s[i]!;
                     g.Rng[name].SetState(state);
                 }
+            // Saves from before the map was recorded: refuse one that names places this map doesn't have.
+            string? missing = g.MissingSite();
+            if (missing != null)
+            {
+                error = "this save was made on another map (it names " + missing + ", which this map doesn't have)";
+                return null;
+            }
             return g;
+        }
+
+        /// <summary>A fingerprint of a map's places, written into every save so a save is only loaded onto its own map.</summary>
+        public static string MapKey(WorldMap map)
+        {
+            var ids = new List<string>();
+            foreach (Site s in map.Sites)
+                ids.Add(s.Id);
+            ids.Sort(string.CompareOrdinal);
+            ulong h = 14695981039346656037UL; // FNV-1a over the ids, so the key is the same on every machine
+            foreach (string id in ids)
+            {
+                foreach (char ch in id)
+                    h = (h ^ ch) * 1099511628211UL;
+                h = (h ^ ',') * 1099511628211UL;
+            }
+            return ids.Count + ":" + h.ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>The first place the state names that the map doesn't have, or null.</summary>
+        private string? MissingSite()
+        {
+            foreach (OrgState o in OrgList)
+                if (o.Hq.Length > 0 && !Map.HasSite(o.Hq))
+                    return o.Hq;
+            foreach (StashState st in Stashes)
+                if (!Map.HasSite(st.Site))
+                    return st.Site;
+            foreach (Party p in Parties)
+            {
+                if (p.At.Length > 0 && !Map.HasSite(p.At))
+                    return p.At;
+                if (p.Dest.Length > 0 && !Map.HasSite(p.Dest))
+                    return p.Dest;
+            }
+            return null;
         }
 
         /// <summary>A short fingerprint of the state, for tests that check two runs agree.</summary>

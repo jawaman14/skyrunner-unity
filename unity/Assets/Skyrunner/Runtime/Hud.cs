@@ -54,7 +54,7 @@ namespace Skyrunner.Client
         private string _supplyFrom = "";
         private string _supplyTo = "";
         private string _supplyGood = "grass";
-        private int _seenEvents;
+        private long _seenEvents;
         private readonly List<string> _feed = new List<string>();
         private GUIStyle? _small, _title, _box;
         private bool _focusedOnce;
@@ -97,9 +97,11 @@ namespace Skyrunner.Client
             Game? g = G;
             if (g == null)
                 return;
-            for (; _seenEvents < g.Events.Count; _seenEvents++)
+            int from = g.EventIndexAfter(_seenEvents);
+            _seenEvents = g.EventsLogged;
+            for (int i = from; i < g.Events.Count; i++)
             {
-                GameEvent e = g.Events[_seenEvents];
+                GameEvent e = g.Events[i];
                 if (e.Player)
                     _feed.Add(e.Text);
             }

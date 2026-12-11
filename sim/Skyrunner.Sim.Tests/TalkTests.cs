@@ -270,6 +270,40 @@ namespace Skyrunner.Sim.Tests
         }
 
         [Test]
+        public void A_rival_who_cant_spare_the_ransom_doesnt_offer_it()
+        {
+            Shell sh = Started(2);
+            Game g = sh.Game;
+            Captive c = Take(g, Orgs.Player, Orgs.Cuervos, 3);
+            long have = g.Ledger.Balance(Ledger.Dirty(Orgs.Cuervos));
+            long keep = Orgs.Get(Orgs.Cuervos).Reserve + g.RansomPrice(c) - 1;
+            if (have > keep)
+                g.Ledger.Move(g.T, Ledger.Dirty(Orgs.Cuervos), "outside:test", have - keep, "start", "test");
+            Assert.That(g.RansomPayable(c), Is.False);
+            Assert.That(g.Ransom(Orgs.Player, c.Id).Reason, Does.Contain("they keep " + Game.Money(Orgs.Get(Orgs.Cuervos).Reserve) + " back"));
+            var s = new Scene(sh, Json.Value, "captives", who: c.Id);
+            Assert.That(s.Text, Does.Contain("They want 3 men back, but").And.Not.Contain("of Los Cuervos back"));
+            Assert.That(s.Choices, Has.None.StartsWith("Take the money"));
+        }
+
+        [Test]
+        public void When_Tino_is_the_one_held_the_boss_handles_the_note()
+        {
+            Shell sh = Started(2);
+            Game g = sh.Game;
+            Person tino = g.People.First(x => x.Name == "Tino Reyes");
+            var c = new Captive { Id = "held-tino", HeldBy = Orgs.Cuervos, From = Orgs.Player, Person = tino.Id, Since = g.T };
+            g.Captives.Add(c);
+            tino.Party = "";
+            tino.OutUntil = double.MaxValue;
+            var s = new Scene(sh, Json.Value, "captives", who: c.Id);
+            Assert.That(s.Text, Does.Contain("have Tino Reyes of yours."));
+            s.Choose(Pick(s, "Not yet"));
+            Assert.That(s.Text, Does.Contain("You fold the note").And.Not.Contain("Tino folds"));
+            Assert.That(sh.Do("crew"), Does.Contain("held by " + g.Org(Orgs.Cuervos).Name + " (held-tino)"));
+        }
+
+        [Test]
         public void Tino_reads_the_weeks_list_and_the_buyers()
         {
             Shell sh = Started(2);
@@ -286,5 +320,72 @@ namespace Skyrunner.Sim.Tests
             var early = new Scene(new Shell(Game.New(Map, 2)), Json.Value, "week");
             Assert.That(early.Text, Does.Contain("Ask your uncle"));
         }
-}
+        // ---- 9 December play test (bugs 15-33) ----
+
+        [Test]
+        public void A_lieutenant_riding_out_is_found_with_the_crew_and_a_held_one_is_held()
+        {
+            Shell sh = Started(2);
+            Game g = sh.Game;
+            Person lalo = g.People.First(x => x.Name == "Lalo Medina");
+            lalo.Loyalty = 0.9;
+            Assume.That(lalo.Party, Is.EqualTo("with:" + g.Main!.Id));
+            var s = new Scene(sh, Json.Value, "lieutenant", who: lalo.Id);
+            Assert.That(s.Text, Does.Contain("You find Lalo Medina with " + g.Main!.Name + "."), s.Text);
+            lalo.Party = "";
+            var c = new Captive { Id = "held-lalo", HeldBy = Orgs.Cuervos, From = Orgs.Player, Person = lalo.Id, Since = g.T };
+            g.Captives.Add(c);
+            var held = new Scene(sh, Json.Value, "lieutenant", who: lalo.Id);
+            Assert.That(held.Text, Does.Contain("Lalo Medina is held by " + g.Org(Orgs.Cuervos).Name));
+            Assert.That(held.Done, Is.True);
+        }
+
+        [Test]
+        public void A_pause_is_narration_not_a_line_of_speech()
+        {
+            Shell sh = Started(2);
+            Game g = sh.Game;
+            Person lt = g.People.First(p => p.Alive && p.Org == Orgs.Player && !p.Boss && p.Id != g.PlayerPerson);
+            lt.Loyalty = 0.3;
+            var s = new Scene(sh, Json.Value, "lieutenant", who: lt.Id);
+            s.Choose(Pick(s, "How are the men?"));
+            Assert.That(s.Text, Does.Contain("A pause that goes on too long."));
+            Assert.That(s.Text, Does.Not.Contain("still here.\" A pause"));
+            var early = new Scene(new Shell(Game.New(Map, 2)), Json.Value, "week");
+            Assert.That(early.Text, Does.Not.Contain("Tino: Tino is polishing"));
+        }
+
+        [Test]
+        public void Nando_can_be_asked_for_something_else_more_than_once()
+        {
+            Shell sh = Started(2);
+            var s = new Scene(sh, Json.Value, "club");
+            for (int i = 0; i < 2; i++)
+            {
+                s.Choose(Pick(s, "A band"));
+                s.Choose(Pick(s, "Something else"));
+            }
+            Pick(s, "A band");
+        }
+
+        [Test]
+        public void The_casino_is_the_Familys_and_Tino_reads_orders_and_wars_plainly()
+        {
+            // The house and its tenths are the Family's; only the cage's 10% cut is the General's (Game.CageGeneralCut).
+            Assert.That(File.ReadAllText(InkPath), Does.Not.Contain("the General's").And.Not.Contain("General sends"));
+            Shell sh = Started(2);
+            Game g = sh.Game;
+            g.BuyerOrders.Clear();
+            for (int i = 0; i < 2; i++)
+                g.BuyerOrders.Add(new BuyerOrder { Id = "o" + i, Buyer = "a hotel buyer", Town = "t-centro", Good = "coke", Lb = 40, Premium = 0.3, Due = g.T + Game.Day });
+            District d = g.Map.Districts[0];
+            g.War = new PriceWar { Kind = WarKind.Flood, By = "", District = d.Id, Good = "grass", Start = g.T, Until = g.T + Game.Day };
+            var s = new Scene(sh, Json.Value, "week");
+            s.Choose(Pick(s, "Anyone buying?"));
+            Assert.That(s.Text, Does.Contain("A hotel buyer in " + g.Site("t-centro").Name + " wants 40 lb of"));
+            Assert.That(s.Text, Does.Contain("over the street. And 1 more.\""));
+            s.Choose(Pick(s, "What's going on with the prices?"));
+            Assert.That(s.Text, Does.Contain("The Company is flooding " + d.Name + " on grass."));
+        }
+    }
 }
