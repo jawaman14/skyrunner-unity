@@ -448,13 +448,15 @@ namespace Skyrunner.Client
             bool near = cam != null && cam.distance < 160;
             foreach (Site s in runner.Map.Sites)
             {
-                bool always = s.Kind == SiteKind.Town || s.Kind == SiteKind.Hq;
+                string hqOf = g.OwnerOfHq(s.Id);
+                bool always = s.Kind == SiteKind.Town || s.Kind == SiteKind.Hq || hqOf.Length > 0;
                 if (!always && !near && s.Id != _selectedSite)
                     continue;
                 Vector3 sp = c.WorldToScreenPoint(At(s.X, s.Y, 1.5f));
                 if (sp.z <= 0)
                     continue;
-                string text = s.Id == _selectedSite ? "<b>" + s.Name + "</b>" : s.Name;
+                string name = hqOf.Length > 0 && s.Kind != SiteKind.Hq ? s.Name + " (HQ)" : s.Name;
+                string text = s.Id == _selectedSite ? "<b>" + name + "</b>" : name;
                 GUI.Label(new Rect(sp.x - 80, Screen.height - sp.y - 26, 160, 20), text, Centered());
                 // A buyer's order waiting here (E4a): what, how much and how long.
                 foreach (BuyerOrder o in g.BuyerOrders)
