@@ -368,7 +368,7 @@ namespace Skyrunner.Sim.Empire
                 }
             }
             // Else, now and then, an empty house in a town someone else holds or no one does.
-            if (target == null && Rng.AI.Random() < Bal.ExpandOdds * def.Aggression)
+            if (target == null && Rng.Houses.Random() < Bal.ExpandOdds * def.Aggression)
             {
                 long funds = Ledger.Balance(Ledger.Clean(org)); // houses are bought from the bank
                 double nearest = double.PositiveInfinity;
