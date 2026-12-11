@@ -50,6 +50,14 @@ namespace Skyrunner.Sim.Empire
         public double HoldPresence = 8;
         /// <summary>The presence a stash house gives its owner in its district, on top of its guards and dealers.</summary>
         public double StashPresence = 3;
+        /// <summary>Men an outfit's mind keeps on guard at each of its stash houses in a town (owner, 11 December 2026:
+        /// markets are won and held through guarded houses).</summary>
+        public int StashGuards = 4;
+        /// <summary>Men the headquarters keeps back when the mind posts guards to its houses.</summary>
+        public int HqKeep = 6;
+        /// <summary>The daily chance, times the outfit's aggression, that its mind sends a crew to buy an empty house in a
+        /// town it does not hold, when the bank can pay for it on top of the reserve.</summary>
+        public double ExpandOdds = 0.15;
 
         // The outfits' minds
         /// <summary>A rival crew on patrol raids its worst enemy's weakest house on a draw under aggression times this
