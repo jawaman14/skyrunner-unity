@@ -357,6 +357,8 @@ namespace Skyrunner.Sim.Empire
                 .Append("   heat ").Append(Gd.Format("%.0f", o.Heat)).Append('\n');
             if (Game.Phase != Phase.Prologue)
                 sb.Append("  The name: ").Append(Game.InfamyLine(Me)).Append('\n');
+            if (Game.Phase != Phase.Prologue && Me == Orgs.Player)
+                sb.Append("  The reach: ").Append(Game.PushbackLine()).Append('\n');
             sb.Append("Bank ").Append(Game.Money(Game.Ledger.Balance(Ledger.Clean(Me))))
                 .Append("   safe ").Append(Game.Money(Game.Ledger.Balance(Ledger.Dirty(Me))))
                 .Append("   districts held ").Append(Game.DistrictsHeld(Me)).Append('\n');
