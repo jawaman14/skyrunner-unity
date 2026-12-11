@@ -615,6 +615,12 @@ namespace Skyrunner.Client
                 case Panel.Crew:
                 case Panel.Empire:
                 case Panel.Help:
+                    // What the name is worth (infamy, D-102) and how hard the rivals push back (D-124), as the console's status says it.
+                    if (_panel == Panel.Empire && g.Phase != Phase.Prologue)
+                    {
+                        GUILayout.Label("<b>The name:</b> " + g.InfamyLine(Orgs.Player), _small);
+                        GUILayout.Label("<b>The reach:</b> " + g.PushbackLine(), _small);
+                    }
                     _panelScroll = GUILayout.BeginScrollView(_panelScroll);
                     GUILayout.Label(_panel == Panel.Help ? HelpText : Sh!.Do(_panel == Panel.Crew ? "crew" : "empire"), _small);
                     GUILayout.EndScrollView();
