@@ -338,12 +338,8 @@
 					-4844.0
 				],
 				[
-					-12500.0,
-					-1250.0
-				],
-				[
 					-12344.0,
-					-1094.0
+					469.0
 				],
 				[
 					-12500.0,
@@ -578,7 +574,7 @@
 		},
 		{
 			"id": "T11",
-			"name": "Track to The Company's contact",
+			"name": "Track to The cove connection",
 			"class": "track",
 			"points": [
 				[
@@ -712,6 +708,36 @@
 		},
 		{
 			"id": "T17",
+			"name": "Track to Freight shed",
+			"class": "track",
+			"points": [
+				[
+					0.0,
+					16094.0
+				],
+				[
+					-625.0,
+					15625.0
+				]
+			]
+		},
+		{
+			"id": "T18",
+			"name": "Track to Cove cottage",
+			"class": "track",
+			"points": [
+				[
+					-12656.0,
+					469.0
+				],
+				[
+					-12344.0,
+					469.0
+				]
+			]
+		},
+		{
+			"id": "T19",
 			"name": "Track to San Telmo Intl strip",
 			"class": "track",
 			"points": [
@@ -730,7 +756,7 @@
 			]
 		},
 		{
-			"id": "T18",
+			"id": "T20",
 			"name": "Track to Costa Este strip",
 			"class": "track",
 			"points": [
@@ -745,7 +771,7 @@
 			]
 		},
 		{
-			"id": "T19",
+			"id": "T21",
 			"name": "Track to Valle Verde strip",
 			"class": "track",
 			"points": [
@@ -764,7 +790,7 @@
 			]
 		},
 		{
-			"id": "T20",
+			"id": "T22",
 			"name": "Track to The Farm Plain strip",
 			"class": "track",
 			"points": [
@@ -779,7 +805,7 @@
 			]
 		},
 		{
-			"id": "T21",
+			"id": "T23",
 			"name": "Track to La Selva strip",
 			"class": "track",
 			"points": [
@@ -814,7 +840,7 @@
 			]
 		},
 		{
-			"id": "T22",
+			"id": "T24",
 			"name": "Track to Old Quarry strip",
 			"class": "track",
 			"points": [

@@ -189,7 +189,7 @@
 		},
 		{
 			"id": "src-cove",
-			"name": "The Company's contact",
+			"name": "The cove connection",
 			"kind": "source",
 			"x": -13594.0,
 			"y": 2344.0,
@@ -271,6 +271,35 @@
 			"y": 7031.0,
 			"cap": 2000,
 			"upkeep": 90
+		},
+		{
+			"id": "freight",
+			"name": "Freight shed",
+			"kind": "stash",
+			"x": 0.0,
+			"y": 16094.0,
+			"coastal": true,
+			"cap": 800,
+			"upkeep": 40
+		},
+		{
+			"id": "tobacco",
+			"name": "Tobacco barn",
+			"kind": "stash",
+			"x": 10312.0,
+			"y": 6406.0,
+			"cap": 800,
+			"upkeep": 40
+		},
+		{
+			"id": "cottage",
+			"name": "Cove cottage",
+			"kind": "stash",
+			"x": -12656.0,
+			"y": 469.0,
+			"coastal": true,
+			"cap": 800,
+			"upkeep": 40
 		}
 	]
 }
