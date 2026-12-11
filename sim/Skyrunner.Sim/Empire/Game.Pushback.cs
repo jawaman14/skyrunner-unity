@@ -46,9 +46,9 @@ namespace Skyrunner.Sim.Empire
         /// <summary>The multiplier on a rival's odds of raiding <paramref name="target"/> (1 unless it is the player).</summary>
         private double PushbackRaidOdds(string target) => target == Orgs.Player ? 1 + Bal.PushbackRaid * Pushback() : 1;
 
-        /// <summary>How much a rival's crew must outgun a house of <paramref name="target"/> before it goes (1.4, less against a big player).</summary>
+        /// <summary>How much a rival's crew must outgun a house of <paramref name="target"/> before it goes (Balance.RaidEdge, less against a big player).</summary>
         private double PushbackEdge(string target) =>
-            Math.Max(1.0, AiRaidEdge - (target == Orgs.Player ? Bal.PushbackNerve * Pushback() : 0));
+            Math.Max(1.0, Bal.RaidEdge - (target == Orgs.Player ? Bal.PushbackNerve * Pushback() : 0));
 
         /// <summary>The multiplier on the men a rival keeps.</summary>
         private double PushbackArm(OrgState o) => 1 + Bal.PushbackArm * PushbackArmShare(o);
@@ -59,8 +59,6 @@ namespace Skyrunner.Sim.Empire
         /// <summary>The multiplier on the daily odds of a price war (the rivals' wars on the player's trade).</summary>
         private double PushbackWarOdds() => 1 + Bal.PushbackWar * Pushback();
 
-        /// <summary>The edge a rival crew wants over a house before it raids it.</summary>
-        public const double AiRaidEdge = 1.4;
 
         /// <summary>Each morning every rival likes the player a little less, the more the player holds (relation down to -100).</summary>
         private void PushbackDaily()

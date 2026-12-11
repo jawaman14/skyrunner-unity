@@ -1,0 +1,51 @@
+{
+  "name": "e3e-expander",
+  "about": "Guarded houses (owner, 11 December 2026): markets are won and held through guarded stash houses, and a good expanding player should reach about a third of the island's markets before the rivals' pushback (D-124) stops him. Played with the lab's AI player (AutoPlayerOn) and a $40,000 stake. Scored beside targets_e3d.json (the idle player) with tune.py --also.",
+  "targets": [
+    {
+      "name": "An expanding player reaches about a third of the markets at his best",
+      "metric": "markets.player.max",
+      "agg": "mean",
+      "lo": 0.25,
+      "hi": 0.45,
+      "scale": 0.15
+    },
+    {
+      "name": "and still holds a good part of them at the end",
+      "metric": "markets.player.end",
+      "agg": "mean",
+      "lo": 0.2,
+      "hi": 0.4,
+      "scale": 0.15
+    },
+    {
+      "name": "but never takes the island: pushback bites above a third",
+      "metric": "markets.player.max",
+      "agg": "max",
+      "hi": 0.625,
+      "scale": 0.25
+    },
+    {
+      "name": "The rivals come for his houses",
+      "metric": "raids_on.player.per_week",
+      "agg": "mean",
+      "lo": 0.5,
+      "hi": 2.5,
+      "scale": 0.5
+    },
+    {
+      "name": "Los Cuervos survive him",
+      "metric": "standing.cuervos",
+      "agg": "share",
+      "lo": 0.75,
+      "scale": 0.5
+    },
+    {
+      "name": "The Morettis survive him",
+      "metric": "standing.moretti",
+      "agg": "share",
+      "lo": 0.75,
+      "scale": 0.5
+    }
+  ]
+}

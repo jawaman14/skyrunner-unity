@@ -28,6 +28,10 @@ namespace Skyrunner.Sim.Empire
             List<Person> free = FreeLieutenants(o.Id);
             if (free.Count > 0)
                 return free[0].Id;
+            // The bonus is cash: the bank tops up the safe, as for recruits.
+            long shortBy = 1500 - Ledger.Balance(Ledger.Dirty(o.Id));
+            if (shortBy > 0 && o.Garrison[2] > 0 && Ledger.Balance(Ledger.Clean(o.Id)) >= shortBy + 1000)
+                Ledger.Move(T, Ledger.Clean(o.Id), Ledger.Dirty(o.Id), shortBy, "withdraw", o.Id);
             Result r = PromoteLieutenant(o.Id, out string id);
             return r.Ok ? id : null;
         }
@@ -58,9 +62,18 @@ namespace Skyrunner.Sim.Empire
             o.LastAiWhy = why;
         }
 
+        /// <summary>
+        /// For the lab: the player's outfit runs on the rivals' AI, with <see cref="AutoPlayerDef"/>'s temper, as a stand-in
+        /// for a player who builds and fights for ground. Off in every real game; it is never saved.
+        /// </summary>
+        public bool AutoPlayerOn = false;
+
+        /// <summary>The temper the AI plays the player's outfit with when <see cref="AutoPlayerOn"/>: a gang's.</summary>
+        private static readonly OrgDef AutoPlayerDef = new OrgDef { Id = Orgs.Player, Kind = OrgKind.Player, Hq = "club", Reserve = 6000, Aggression = 0.8, Business = 0.2 };
+
         private void OrgAi(OrgState o)
         {
-            OrgDef def = Orgs.Get(o.Id);
+            OrgDef def = o.Kind == OrgKind.Player ? AutoPlayerDef : Orgs.Get(o.Id);
             string org = o.Id;
             long safe = Ledger.Balance(Ledger.Dirty(org));
             int[] men = MenOf(org);
@@ -166,6 +179,8 @@ namespace Skyrunner.Sim.Empire
                     Note(o, "dealers", "stock at " + Site(st.Site).Name + " with too few selling it");
             }
 
+            HousesAi(o, def);
+
             // 4. Couriers: bring the tills home.
             long tills = 0;
             foreach (StashState st in Stashes)
@@ -240,7 +255,7 @@ namespace Skyrunner.Sim.Empire
                         worst = Relation(org, other.Id);
                         enemy = other.Id;
                     }
-                double odds = def.Aggression * 0.5 * (enemy != null ? InfamyHeat(enemy) * PushbackRaidOdds(enemy) : 1);
+                double odds = def.Aggression * Bal.RaidOdds * (enemy != null ? InfamyHeat(enemy) * PushbackRaidOdds(enemy) : 1);
                 if (Rng.AI.Random() >= odds)
                     enemy = null;
                 if (enemy != null)
@@ -264,7 +279,7 @@ namespace Skyrunner.Sim.Empire
                             target = s.Id;
                         }
                     }
-                    if (target != null && Strength(c) > weakest * PushbackEdge(enemy) + 2)
+                    if (target != null && Strength(c) > weakest * PushbackEdge(enemy) + Bal.RaidMargin)
                     {
                         SetOrder(org, c.Id, new Order { Kind = OrderKind.Raid, Target = target });
                         Note(o, "raid", "at war with " + Org(enemy).Name + "; " + Site(target).Name + " is weak");
@@ -302,6 +317,95 @@ namespace Skyrunner.Sim.Empire
                     continue;
                 if (Relation(org, other.Id) < -60 && Rng.AI.Random() < 0.1)
                     SetRelation(org, other.Id, Relation(org, other.Id) + 20);
+            }
+        }
+
+        /// <summary>
+        /// Houses (owner, 11 December 2026: markets are won and held through guarded stash houses): a crew walks men out to
+        /// each town house short of <see cref="Balance.StashGuards"/> and leaves them on guard, and now and then a crew
+        /// goes to buy an empty house in a town the outfit does not hold. One such crew at a time, on a Garrison order;
+        /// at the house it buys (if empty) and leaves its men, then goes home to stand down.
+        /// </summary>
+        private void HousesAi(OrgState o, OrgDef def)
+        {
+            string org = o.Id;
+            Party? crew = PartyWithOrder(org, OrderKind.Garrison);
+            if (crew != null)
+            {
+                if (crew.At != crew.Order.Target || crew.State != PartyState.Idle)
+                    return;
+                StashState? st = Stash(crew.At);
+                if (st != null && st.Owner.Length == 0)
+                {
+                    if (BuyStash(org, crew.Id).Ok)
+                        Note(o, "house", "bought " + Site(st.Site).Name);
+                }
+                if (st != null && st.Owner == org)
+                {
+                    int[] leave = (int[])crew.Troops.Clone();
+                    if (Guard(org, crew.Id, leave).Ok)
+                        Note(o, "guards", "men on guard at " + Site(st.Site).Name);
+                }
+                crew.Order = new Order { Kind = OrderKind.Move, Target = o.Hq };
+                return;
+            }
+            int home = o.Garrison[0] + o.Garrison[1] + o.Garrison[2];
+            if (home <= Bal.HqKeep || T < RaidGrace)
+                return;
+            // A house of ours in a town short of guards, the emptiest first.
+            string? target = null;
+            int need = 0;
+            foreach (StashState st in Stashes)
+            {
+                Site s = Site(st.Site);
+                if (st.Owner != org || s.Kind != SiteKind.Stash || IsHq(s) || MarketIn(s.District) == null || !Map.IsMainland(s.X, s.Y))
+                    continue;
+                int short1 = Bal.StashGuards - (st.Guards[0] + st.Guards[1] + st.Guards[2]);
+                if (short1 > need)
+                {
+                    need = short1;
+                    target = s.Id;
+                }
+            }
+            // Else, now and then, an empty house in a town someone else holds or no one does.
+            if (target == null && Rng.Houses.Random() < Bal.ExpandOdds * def.Aggression)
+            {
+                long funds = Ledger.Balance(Ledger.Clean(org)); // houses are bought from the bank
+                double nearest = double.PositiveInfinity;
+                Site hq = Site(o.Hq);
+                foreach (StashState st in Stashes)
+                {
+                    Site s = Site(st.Site);
+                    Market? m = MarketIn(s.District);
+                    if (st.Owner.Length > 0 || s.Kind != SiteKind.Stash || m == null || m.Holder == org || !Map.IsMainland(s.X, s.Y))
+                        continue;
+                    if (funds < StashPrice(s.Id) + def.Reserve + 7 * DailyWages(org))
+                        continue;
+                    double d = WorldMap.Dist(hq.X, hq.Y, s.X, s.Y);
+                    if (d < nearest)
+                    {
+                        nearest = d;
+                        target = s.Id;
+                    }
+                }
+                need = Bal.StashGuards;
+            }
+            if (target == null || need <= 0)
+                return;
+            string? lt = FreeLieutenant(o);
+            if (lt == null)
+                return;
+            var take = new int[Tiers.Count];
+            int room = Math.Min(need, home - Bal.HqKeep);
+            for (int t = 0; t < Tiers.Count && room > 0; t++)
+            {
+                take[t] = Math.Min(o.Garrison[t], room);
+                room -= take[t];
+            }
+            if (Muster(org, o.Hq, lt, take, Array.Empty<string>(), 0, out string pid).Ok)
+            {
+                SetOrder(org, pid, new Order { Kind = OrderKind.Garrison, Target = target });
+                Note(o, "garrison", "men to " + Site(target).Name);
             }
         }
 

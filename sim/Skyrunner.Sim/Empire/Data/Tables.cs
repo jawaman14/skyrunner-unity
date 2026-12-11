@@ -245,6 +245,12 @@ namespace Skyrunner.Sim.Empire
             new SiteDef { Id = "quarry", Name = "Quarry shed", Kind = SiteKind.Stash, X = 9750, Y = 650, Owner = "", Cap = 1500, Upkeep = 50 },
             new SiteDef { Id = "boathouse", Name = "Cay boathouse", Kind = SiteKind.Stash, X = 13350, Y = -12700, Owner = Orgs.Morettis, Coastal = true, Cap = 1200, Upkeep = 50 },
             new SiteDef { Id = "villa", Name = "Hillside villa", Kind = SiteKind.Stash, X = -5500, Y = 5500, Owner = "", Cap = 2000, Upkeep = 90 },
+            // Empty houses in the market towns that had none, so every town can be won and held through a guarded house
+            // (owner, 11 December 2026: markets are won and held through guarded stash houses).
+            new SiteDef { Id = "netloft", Name = "The net loft", Kind = SiteKind.Stash, X = -3300, Y = -11000, Owner = "", Coastal = true, Cap = 800, Upkeep = 40 },
+            new SiteDef { Id = "freight", Name = "Freight shed", Kind = SiteKind.Stash, X = -6200, Y = -10600, Owner = "", Coastal = true, Cap = 800, Upkeep = 40 },
+            new SiteDef { Id = "tobacco", Name = "Tobacco barn", Kind = SiteKind.Stash, X = 4900, Y = -5200, Owner = "", Cap = 800, Upkeep = 40 },
+            new SiteDef { Id = "cottage", Name = "Cove cottage", Kind = SiteKind.Stash, X = 11100, Y = -9700, Owner = "", Coastal = true, Cap = 800, Upkeep = 40 },
             new SiteDef { Id = "marina-centro", Name = "Club marina", Kind = SiteKind.Marina, X = -3600, Y = -12200, Coastal = true, Shops = new[] { "marina" } },
         };
 

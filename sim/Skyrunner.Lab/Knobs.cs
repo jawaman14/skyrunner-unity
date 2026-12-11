@@ -67,6 +67,13 @@ namespace Skyrunner.Lab
             object? game0 = null;
             foreach (FieldInfo f in game.GetFields(BindingFlags.Public | BindingFlags.Instance).OrderBy(f => f.MetadataToken))
             {
+                if (f.FieldType == typeof(double) && !f.IsInitOnly && f.Name.StartsWith("Pinned", StringComparison.Ordinal))
+                {
+                    // A test hook the sim reads instead of measuring (Game.PinnedShare: the share the rivals see), -1 = measured.
+                    game0 ??= game == typeof(Game) ? null : Activator.CreateInstance(game);
+                    all.Add(new Knob { Name = f.Name, Group = "pin", Kind = "double", Default = game0 != null ? ToDouble(f.GetValue(game0)!) : double.NaN, Field = f });
+                    continue;
+                }
                 if (f.FieldType != typeof(bool) || f.IsInitOnly || !f.Name.EndsWith("On", StringComparison.Ordinal))
                     continue;
                 // A switch's default is whatever a new game holds; read it off a bare instance when the type allows.
@@ -82,7 +89,7 @@ namespace Skyrunner.Lab
         public void ReadSwitchDefaults(Game g)
         {
             foreach (Knob k in All)
-                if (k.Group == "switch" && k.Field.DeclaringType == typeof(Game))
+                if ((k.Group == "switch" || k.Group == "pin") && k.Field.DeclaringType == typeof(Game))
                     k.Default = ToDouble(k.Field.GetValue(g)!);
         }
 
@@ -151,6 +158,8 @@ namespace Skyrunner.Lab
                 Knob k = Find(kv.Key)!;
                 if (k.Group == "switch" && k.Field.DeclaringType == typeof(Game))
                     k.Field.SetValue(g, kv.Value != 0);
+                else if (k.Group == "pin" && k.Field.DeclaringType == typeof(Game))
+                    k.Field.SetValue(g, kv.Value);
             }
             return g;
         }

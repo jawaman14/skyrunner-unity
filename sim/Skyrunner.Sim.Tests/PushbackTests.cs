@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using Skyrunner.Sim;
 using Skyrunner.Sim.Empire;
 
 namespace Skyrunner.Sim.Tests
@@ -9,9 +10,9 @@ namespace Skyrunner.Sim.Tests
     {
         private static WorldMap Map => EmpireTests.Map;
 
-        private static Game Boss(long seed, bool on)
+        private static Game Boss(long seed, bool on, Balance? bal = null)
         {
-            Game g = Game.New(Map, seed);
+            Game g = Game.New(Map, seed, bal ?? new Balance());
             g.Takeover();
             g.PushbackOn = on;
             return g;
@@ -36,7 +37,7 @@ namespace Skyrunner.Sim.Tests
             Hold(g, n);
             Assert.That(g.HeldShare(Orgs.Player), Is.EqualTo(1));
             Assert.That(g.Pushback(), Is.EqualTo(1));
-            Assert.That(g.PushbackLine(), Does.Contain("push back").And.Contain("raids x2.00"));
+            Assert.That(g.PushbackLine(), Does.Contain("push back").And.Contain("raids x" + Gd.Format("%.2f", 1 + g.Bal.PushbackRaid)));
             Hold(g, n / 2 + (int)(n * g.Bal.PushbackFrom) / 2);
             Assert.That(g.Pushback(), Is.GreaterThan(0).And.LessThan(1));
             g.PushbackOn = false;
@@ -61,12 +62,15 @@ namespace Skyrunner.Sim.Tests
         public void Holding_the_island_brings_the_rivals_down_on_you()
         {
             // The rivals see a player who holds the whole island. They come to hate him, the backers fill their safes, they
-            // hire, field a second crew, and come for his houses sooner than they would otherwise.
-            long firstOn = 0, firstOff = 0, menOn = 0, menOff = 0;
+            // hire, field a second crew, and come for his houses sooner and more often than they would otherwise. (The idle
+            // player's two town houses fall within days either way, so the first raid alone hits its floor.)
+            long firstOn = 0, firstOff = 0, menOn = 0, menOff = 0, raidsOn = 0, raidsOff = 0;
             foreach (long seed in new long[] { 1, 2, 3 })
                 foreach (bool on in new[] { true, false })
                 {
-                    Game g = Boss(seed, on);
+                    // The rivals' houses AI off: with it on, both sides reach the player's houses on the first day the grace
+                    // allows, and the timing says nothing about pushback.
+                    Game g = Boss(seed, on, new Balance { StashGuards = 0, ExpandOdds = 0 });
                     g.PinnedShare = 1;
                     int first = 30;
                     for (int d = 0; d < 30; d++)
@@ -83,16 +87,20 @@ namespace Skyrunner.Sim.Tests
                     {
                         firstOn += first;
                         menOn += men;
+                        raidsOn += g.Counter("raids_on:" + Orgs.Player);
                     }
                     else
                     {
                         firstOff += first;
                         menOff += men;
+                        raidsOff += g.Counter("raids_on:" + Orgs.Player);
                     }
                 }
-            TestContext.Progress.WriteLine($"first raid on the player, days summed over 3 seeds: {firstOn} vs {firstOff}; rival men {menOn} vs {menOff}");
+            TestContext.Progress.WriteLine($"first raid on the player, days summed over 3 seeds: {firstOn} vs {firstOff}; raids {raidsOn} vs {raidsOff}; rival men {menOn} vs {menOff}");
             Assert.That(menOn, Is.GreaterThan(menOff * 1.2), "the rivals arm");
-            Assert.That(firstOn, Is.LessThan(firstOff), "and come sooner");
+            // The idle player has only a couple of houses to lose, so either the first raid or the count can sit at its floor.
+            Assert.That(firstOn, Is.LessThanOrEqualTo(firstOff), "and come no later");
+            Assert.That(firstOn < firstOff || raidsOn > raidsOff, Is.True, "and sooner, or more often");
         }
 
         [Test]

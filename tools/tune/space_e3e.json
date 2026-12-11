@@ -1,0 +1,199 @@
+{
+  "name": "e3e",
+  "about": "e3e (guarded houses, 11 Dec 2026): the e3d space plus market holding, the outfits' house-keeping and raid minds, and pushback. Scored on targets_e3d.json (idle player) plus targets_e3e_expander.json (AI-played player, $40k stake) via --also.",
+  "knobs": {
+    "HeatDecay": {
+      "low": 1,
+      "high": 6
+    },
+    "DealHeat": {
+      "low": 0.1,
+      "high": 0.5
+    },
+    "StashDealHeat": {
+      "low": 0.5,
+      "high": 3
+    },
+    "StashHeatDecay": {
+      "low": 0.02,
+      "high": 0.6
+    },
+    "RaidStashHeat": {
+      "low": 20,
+      "high": 50
+    },
+    "RaidChanceDiv": {
+      "low": 60,
+      "high": 400,
+      "log": true
+    },
+    "Suspicion": {
+      "low": 0.1,
+      "high": 0.5
+    },
+    "BribeBase": {
+      "low": 150,
+      "high": 600
+    },
+    "BribeHeat": {
+      "low": 20,
+      "high": 80
+    },
+    "BribeShare": {
+      "low": 0.02,
+      "high": 0.1
+    },
+    "PoliceBudget": {
+      "low": 2000,
+      "high": 6000
+    },
+    "DealerCut": {
+      "low": 0.7,
+      "high": 1.0
+    },
+    "FrontRevenue": {
+      "low": 0.8,
+      "high": 3.0
+    },
+    "UnpaidPerMan": {
+      "low": 30,
+      "high": 120
+    },
+    "LieLowHeat": {
+      "low": 20,
+      "high": 60
+    },
+    "RebuildFloor": {
+      "low": 4,
+      "high": 12
+    },
+    "RebuildRunway": {
+      "low": 3,
+      "high": 10
+    },
+    "HireRunway": {
+      "low": 4,
+      "high": 20
+    },
+    "DismissDays": {
+      "low": 1,
+      "high": 4
+    },
+    "WageScale": {
+      "low": 0.4,
+      "high": 1.2
+    },
+    "StashHeatDaily": {
+      "low": 0,
+      "high": 4
+    },
+    "TroubleBelow": {
+      "low": 0.2,
+      "high": 0.6
+    },
+    "TroubleChance": {
+      "low": 0.05,
+      "high": 0.4
+    },
+    "PaidLoyalty": {
+      "low": 0.0,
+      "high": 0.05
+    },
+    "BonusLoyalty": {
+      "low": 0.05,
+      "high": 0.2
+    },
+    "GriefLoyalty": {
+      "low": 0.0,
+      "high": 0.15
+    },
+    "SupplyScale": {
+      "low": 0.4,
+      "high": 1.5
+    },
+    "SupplyNormalDays": {
+      "low": 2,
+      "high": 8
+    },
+    "SupplyCapX": {
+      "low": 1.5,
+      "high": 4
+    },
+    "ScarcityMin": {
+      "low": 0.7,
+      "high": 1.0
+    },
+    "ScarcityMax": {
+      "low": 1.5,
+      "high": 3.0
+    },
+    "SeizeSea": {
+      "low": 0.0,
+      "high": 0.15
+    },
+    "SeizeAir": {
+      "low": 0.0,
+      "high": 0.1
+    },
+    "SupplyOn": {
+      "value": 1
+    },
+    "HoldPresence": {
+      "low": 5,
+      "high": 10
+    },
+    "StashPresence": {
+      "low": 2,
+      "high": 6
+    },
+    "StashGuards": {
+      "low": 2,
+      "high": 8
+    },
+    "HqKeep": {
+      "low": 3,
+      "high": 10
+    },
+    "ExpandOdds": {
+      "low": 0.05,
+      "high": 1.0,
+      "log": true
+    },
+    "RaidOdds": {
+      "low": 0.2,
+      "high": 1.0
+    },
+    "RaidEdge": {
+      "low": 1.0,
+      "high": 2.5
+    },
+    "RaidMargin": {
+      "low": 0,
+      "high": 5
+    },
+    "PushbackFrom": {
+      "low": 0.15,
+      "high": 0.45
+    },
+    "PushbackRaid": {
+      "low": 0.3,
+      "high": 2
+    },
+    "PushbackNerve": {
+      "low": 0,
+      "high": 0.6
+    },
+    "PushbackArm": {
+      "low": 0.2,
+      "high": 1.2
+    },
+    "PushbackCrews": {
+      "low": 0.5,
+      "high": 3
+    },
+    "PushbackBacking": {
+      "low": 500,
+      "high": 4000
+    }
+  }
+}

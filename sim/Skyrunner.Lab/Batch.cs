@@ -43,7 +43,7 @@ namespace Skyrunner.Lab
                 CampaignSpec c = spec.Campaign;
                 var one = new CampaignSpec
                 {
-                    Seed = spec.Seeds[i], Days = c.Days, Start = c.Start, Answer = c.Answer, Knobs = c.Knobs, Script = c.Script, KeepDays = c.KeepDays,
+                    Seed = spec.Seeds[i], Days = c.Days, Start = c.Start, Answer = c.Answer, Stake = c.Stake, Knobs = c.Knobs, Script = c.Script, KeepDays = c.KeepDays,
                 };
                 runs[i] = Campaign.Run(map, knobs, one);
             });
@@ -138,6 +138,7 @@ namespace Skyrunner.Lab
             w.WriteNumber("days", c.Days);
             w.WriteString("start", c.Start);
             w.WriteString("answer", c.Answer.ToString().ToLowerInvariant());
+            w.WriteNumber("stake", c.Stake);
             w.WriteString("script", b.Spec.ScriptName);
             w.WriteStartObject("knobs");
             foreach (var kv in c.Knobs.OrderBy(k => k.Key, StringComparer.Ordinal))

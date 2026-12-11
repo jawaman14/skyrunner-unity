@@ -60,6 +60,8 @@ namespace Skyrunner.Lab
         public long ShelfHours;
         public long ScarceShelfHours;
         public double ScarcitySum;
+        /// <summary>The largest share of the island's markets each outfit held at any hour (Game.HeldShare).</summary>
+        public readonly Dictionary<string, double> ShareMax = new Dictionary<string, double>(StringComparer.Ordinal);
         /// <summary>Hours in which some rival lieutenant's loyalty sat below the trouble line.</summary>
         public int RivalLoyaltyLowHours;
 
@@ -137,6 +139,7 @@ namespace Skyrunner.Lab
             {
                 HeatSum[o.Id] += o.Heat;
                 HeatMax[o.Id] = Math.Max(HeatMax[o.Id], o.Heat);
+                ShareMax[o.Id] = Math.Max(ShareMax.TryGetValue(o.Id, out double sm) ? sm : 0, _g.HeldShare(o.Id));
                 foreach (int n in o.Garrison)
                     GarrisonSum[o.Id] += n;
                 bool fell = o.Destroyed || (o.Id == Sim.Empire.Orgs.Player && _g.OrgFallen);

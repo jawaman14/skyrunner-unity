@@ -70,6 +70,7 @@ namespace Skyrunner.Lab
             public int Days = 60;
             public string Start = "boss";
             public Game.Choice Answer = Game.Choice.Flee;
+            public long Stake;
             public readonly Dictionary<string, double> Knobs = new Dictionary<string, double>(StringComparer.Ordinal);
             public string? Script;
             public string? Targets;
@@ -93,6 +94,7 @@ namespace Skyrunner.Lab
                     case "--days": o.Days = int.Parse(Next(), CultureInfo.InvariantCulture); break;
                     case "--start": o.Start = Next(); break;
                     case "--answer": o.Answer = ParseChoice(Next()); break;
+                    case "--stake": o.Stake = long.Parse(Next(), CultureInfo.InvariantCulture); break;
                     case "--knobs":
                         foreach (var kv in Batch.ParseKnobs(File.ReadAllText(Next())))
                             o.Knobs[kv.Key] = kv.Value;
@@ -154,7 +156,7 @@ namespace Skyrunner.Lab
                 Seeds = Batch.ParseSeeds(o.Seeds), Jobs = o.Jobs, ScriptName = o.Script != null ? Path.GetFileName(o.Script) : "",
                 Campaign = new CampaignSpec
                 {
-                    Days = o.Days, Start = o.Start, Answer = o.Answer, Knobs = o.Knobs, KeepDays = true,
+                    Days = o.Days, Start = o.Start, Answer = o.Answer, Stake = o.Stake, Knobs = o.Knobs, KeepDays = true,
                     Script = o.Script != null ? ScriptLine.Parse(File.ReadAllText(o.Script)) : new List<ScriptLine>(),
                 },
             };
@@ -272,6 +274,7 @@ namespace Skyrunner.Lab
                             Days = req.TryGetProperty("days", out var d) ? d.GetInt32() : 60,
                             Start = req.TryGetProperty("start", out var st) ? st.GetString() ?? "boss" : "boss",
                             Answer = req.TryGetProperty("answer", out var an) ? ParseChoice(an.GetString() ?? "") : Game.Choice.Flee,
+                            Stake = req.TryGetProperty("stake", out var sk) ? sk.GetInt64() : 0,
                             Knobs = knobValues,
                             KeepDays = false,
                             Script = req.TryGetProperty("script", out var sc) ? ScriptLine.Parse(sc.GetString() ?? "") : new List<ScriptLine>(),

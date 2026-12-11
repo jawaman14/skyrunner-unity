@@ -225,6 +225,9 @@ namespace Skyrunner.Sim.Empire
             SupplyDaily();
             TradeDay();
             foreach (OrgState o in OrgList)
+            {
+                if (AutoPlayerOn && o.Kind == OrgKind.Player && !o.Destroyed && !OrgFallen)
+                    OrgAi(o);
                 if (!o.Destroyed && o.Kind != OrgKind.Player && o.Kind != OrgKind.Law)
                 {
                     OrgAi(o);
@@ -233,6 +236,7 @@ namespace Skyrunner.Sim.Empire
                     NightsAi(o);
                     CasinoAi(o);
                 }
+            }
             LawAi();
             CaptivesDaily();
             CasinoDaily();
@@ -353,7 +357,7 @@ namespace Skyrunner.Sim.Empire
                     int guards = 0;
                     foreach (int g in IsHq(Site(st.Site)) ? Org(st.Owner).Garrison : st.Guards)
                         guards += g;
-                    presence[st.Owner] += 3 + guards + st.Dealers;
+                    presence[st.Owner] += Bal.StashPresence + guards + st.Dealers;
                 }
                 foreach (BusinessState b in Businesses)
                     if (b.Owner.Length > 0 && Site(b.Def.Town).District == m.District)
@@ -370,7 +374,7 @@ namespace Skyrunner.Sim.Empire
                     double share = total > 0 ? presence[o.Id] / total : 0;
                     double old = m.Control.TryGetValue(o.Id, out double v) ? v : 0;
                     m.Control[o.Id] = 0.5 * old + 0.5 * share;
-                    if (m.Control[o.Id] >= 0.5 && presence[o.Id] >= 8)
+                    if (m.Control[o.Id] >= 0.5 && presence[o.Id] >= Bal.HoldPresence)
                         holder = o.Id;
                 }
                 if (holder != m.Holder)

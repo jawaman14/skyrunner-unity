@@ -42,6 +42,16 @@ namespace Skyrunner.Sim.Tests
         }
 
         [Test]
+        public void A_stake_is_the_players_to_spend_and_not_counted_as_income()
+        {
+            CampaignResult bare = Campaign.Run(Map, SimKnobs(), new CampaignSpec { Seed = 3, Days = 3 });
+            CampaignResult staked = Campaign.Run(Map, SimKnobs(), new CampaignSpec { Seed = 3, Days = 3, Stake = 10000 });
+            Assert.That(staked.Error, Is.Null);
+            Assert.That(staked.Metrics.ContainsKey("in.player.start"), Is.False, "the stake is paid before the probe watches");
+            Assert.That(staked.Metrics["cash.player.end"] - bare.Metrics["cash.player.end"], Is.GreaterThan(9000).And.LessThanOrEqualTo(10000), "an idle player keeps most of it (the books spend a little of a bigger bank)");
+        }
+
+        [Test]
         public void The_probe_only_watches_a_probed_campaign_plays_like_the_bare_game()
         {
             CampaignResult r = Campaign.Run(Map, SimKnobs(), new CampaignSpec { Seed = 4, Days = 5 });
@@ -109,6 +119,7 @@ namespace Skyrunner.Sim.Tests
             public bool OrdersOn = true;
             public bool OrgFallen = false;
             public double NotASwitchOn = 0;
+            public double PinnedShare = -1;
         }
 
         [Test]
@@ -116,7 +127,7 @@ namespace Skyrunner.Sim.Tests
         {
             var k = new Knobs(typeof(FakeBalance), typeof(FakeGame));
             Assert.That(k.All.Select(x => x.Name + ":" + x.Group + ":" + x.Kind + ":" + x.Default),
-                Is.EqualTo(new[] { "Heat:balance:double:1.5", "Floor:balance:int:8", "Budget:balance:long:3500", "Strict:balance:bool:0", "OrdersOn:switch:bool:1" }));
+                Is.EqualTo(new[] { "Heat:balance:double:1.5", "Floor:balance:int:8", "Budget:balance:long:3500", "Strict:balance:bool:0", "OrdersOn:switch:bool:1", "PinnedShare:pin:double:-1" }));
             Assert.That(k.HasBalance, Is.False, "Game.New takes no FakeBalance");
             Assert.That(k.Find("heat")!.Name, Is.EqualTo("Heat"), "names match without case");
         }
