@@ -265,7 +265,7 @@ Tino Reyes is still in his driving gloves. There is glass in his hair.
 -> ask
 
 = ask
-+ [Who do we have left?]
+* [Who do we have left?]
     "{men} men who stayed, {houses} {houses == 1: house|houses} they didn't take, and the safe. They never touched the safe." # speaker: Tino
     -> ask
 + [Send word to Los Cuervos. A truce.]

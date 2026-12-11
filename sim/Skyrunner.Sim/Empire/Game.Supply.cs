@@ -557,7 +557,7 @@ namespace Skyrunner.Sim.Empire
             foreach (SupplyLane l in LiveLanes())
                 foreach (string g in l.Goods)
                     if (seen.Add(l.Source + "|" + g))
-                        parts.Add(Site(l.Source).Def.Name + " " + g + " " + SourceOnHand(l.Source, g) + "/" + SupplyNormal(l.Source, g));
+                        parts.Add(Site(l.Source).Def.Name + " " + g + " " + SourceOnHand(l.Source, g) + " lb (normal " + SupplyNormal(l.Source, g) + ")");
             return string.Join(", ", parts);
         }
     }
