@@ -115,15 +115,21 @@ namespace Skyrunner.Sim.Tests
             g.StartSupply();
             Site isla = g.Site("src-isla");
             g.Stock.Move(Game.SourcePlace("src-isla"), "outside:test", "coke", g.SourceOnHand("src-isla", "coke") - 100);
-            long thin = g.WholesaleCents(isla, "coke", null);
-            long landed = g.Counter("supply_landed");
-            while (g.Counter("supply_landed") == landed)
-                EmpireTests.Run(g, 6);
-            // The go-fasts may not be the lane that landed; run until Isla's shelf has grown.
-            for (int i = 0; i < 40 && g.SourceOnHand("src-isla", "coke") <= 100; i++)
-                EmpireTests.Run(g, 6);
-            Assert.That(g.SourceOnHand("src-isla", "coke"), Is.GreaterThan(100));
-            Assert.That(g.WholesaleCents(isla, "coke", null), Is.LessThan(thin));
+            // Hour by hour until a load lands on Isla's shelf (buyers draw it down in between, so compare the hour of the
+            // landing with the hour before it).
+            bool grew = false;
+            for (int i = 0; i < 40 * 6 && !grew; i++)
+            {
+                long before = g.SourceOnHand("src-isla", "coke");
+                long thin = g.WholesaleCents(isla, "coke", null);
+                EmpireTests.Run(g, 1);
+                if (g.SourceOnHand("src-isla", "coke") > before + 50)
+                {
+                    grew = true;
+                    Assert.That(g.WholesaleCents(isla, "coke", null), Is.LessThan(thin));
+                }
+            }
+            Assert.That(grew, Is.True, "a load lands on Isla's shelf");
         }
 
         [Test]
@@ -316,8 +322,10 @@ namespace Skyrunner.Sim.Tests
         [Test]
         public void Gangs_go_after_loads_and_the_books_still_balance()
         {
+            // Six seeds: with men on guard at their houses (E3e/E3f) the Cuervos have a crew on the street less often, so a
+            // hit comes about once in two 40-day runs.
             long hits = 0, cuervos = 0;
-            for (int seed = 1; seed <= 3; seed++)
+            for (int seed = 1; seed <= 6; seed++)
             {
                 Game g = Started(seed);
                 EmpireTests.Run(g, 40 * 24);

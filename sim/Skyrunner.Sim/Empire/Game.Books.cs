@@ -361,7 +361,7 @@ namespace Skyrunner.Sim.Empire
                 }
                 foreach (BusinessState b in Businesses)
                     if (b.Owner.Length > 0 && Site(b.Def.Town).District == m.District)
-                        presence[b.Owner] += 3;
+                        presence[b.Owner] += Bal.FrontPresence;
                 double total = 0;
                 foreach (OrgState o in OrgList)
                     if (o.Id != Orgs.Police)
