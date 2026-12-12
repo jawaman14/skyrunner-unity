@@ -10,72 +10,74 @@ namespace Skyrunner.Sim.Empire
     {
         // Heat
         /// <summary>An outfit's heat lost each morning.</summary>
-        public double HeatDecay = 3.51;
+        public double HeatDecay = 5.85;
         /// <summary>Outfit heat per lb of a good's heat that its dealers sell.</summary>
-        public double DealHeat = 0.266;
+        public double DealHeat = 0.225;
         /// <summary>Stash heat per lb of a good's heat sold there.</summary>
-        public double StashDealHeat = 2.05;
+        public double StashDealHeat = 2.5;
         /// <summary>Stash heat lost each morning, on top of <see cref="StashHeatDecay"/> each hour.</summary>
-        public double StashHeatDaily = 3.39;
+        public double StashHeatDaily = 0.788;
         /// <summary>Stash heat lost each hour.</summary>
-        public double StashHeatDecay = 0.0415;
+        public double StashHeatDecay = 0.2;
 
         // The law
         /// <summary>The stash heat at which the law knows the address and may raid.</summary>
-        public double RaidStashHeat = 30.5;
+        public double RaidStashHeat = 37.2;
         /// <summary>Raid chance per day: (stash heat - 20) / this.</summary>
-        public double RaidChanceDiv = 83.1;
+        public double RaidChanceDiv = 215;
         /// <summary>The chance a patrol pulls over a party it sees, before heat, crew size and night.</summary>
-        public double Suspicion = 0.165;
+        public double Suspicion = 0.137;
         /// <summary>A bribe: this, plus heat times <see cref="BribeHeat"/>, plus a share of the street value carried.</summary>
-        public double BribeBase = 484;
-        public double BribeHeat = 35.3;
-        public double BribeShare = 0.063;
+        public double BribeBase = 310;
+        public double BribeHeat = 62.3;
+        public double BribeShare = 0.0636;
         /// <summary>The law's budget each morning.</summary>
-        public long PoliceBudget = 2875;
+        public long PoliceBudget = 4456;
 
         // Money
         /// <summary>What dealers get of the street price.</summary>
-        public double DealerCut = 0.973;
+        public double DealerCut = 1;
         /// <summary>Scales every man's and dealer's daily wage (the tiers in Tables.cs, $40 a dealer).</summary>
-        public double WageScale = 0.662;
+        public double WageScale = 0.682;
         /// <summary>A front's revenue multiplier.</summary>
-        public double FrontRevenue = 2.25;
+        public double FrontRevenue = 1.73;
         /// <summary>One man walks off for every this many dollars a payday comes up short.</summary>
-        public double UnpaidPerMan = 88.9;
+        public double UnpaidPerMan = 107;
 
         // Holding the island
         /// <summary>An outfit holds a market with half the control (a running average of its share of the presence there)
         /// and at least this much presence: a man in the district counts 1, a police officer half.</summary>
-        public double HoldPresence = 5;
+        public double HoldPresence = 6.37;
         /// <summary>The presence a stash house gives its owner in its district, on top of its guards and dealers.</summary>
         public double StashPresence = 4;
+        /// <summary>The presence a front (a business) gives its owner in its town's district.</summary>
+        public double FrontPresence = 1.05;
         /// <summary>Men an outfit's mind keeps on guard at each of its stash houses in a town (owner, 11 December 2026:
         /// markets are won and held through guarded houses).</summary>
-        public int StashGuards = 2;
+        public int StashGuards = 6;
         /// <summary>Men the headquarters keeps back when the mind posts guards to its houses.</summary>
-        public int HqKeep = 10;
+        public int HqKeep = 4;
         /// <summary>The daily chance, times the outfit's aggression, that its mind sends a crew to buy an empty house in a
         /// town it does not hold, when the bank can pay for it on top of the reserve.</summary>
-        public double ExpandOdds = 0.679;
+        public double ExpandOdds = 0.206;
 
         // The outfits' minds
         /// <summary>A rival crew on patrol raids its worst enemy's weakest house on a draw under aggression times this
         /// (times infamy and pushback), once a day.</summary>
-        public double RaidOdds = 0.469;
+        public double RaidOdds = 0.476;
         /// <summary>How many times the house's strength a crew wants before it raids (pushback lowers it, never below 1).</summary>
-        public double RaidEdge = 2.48;
+        public double RaidEdge = 1.41;
         /// <summary>The strength a crew wants on top of that edge.</summary>
-        public double RaidMargin = 4.23;
+        public double RaidMargin = 0.336;
         /// <summary>An outfit lies low (no new supply runs) above this heat, and adds no dealers.</summary>
-        public double LieLowHeat = 23.3;
+        public double LieLowHeat = 26.9;
         /// <summary>Below this many men an outfit rebuilds from the street, on <see cref="RebuildRunway"/> days of wages.</summary>
-        public int RebuildFloor = 12;
-        public double RebuildRunway = 5.06;
+        public int RebuildFloor = 11;
+        public double RebuildRunway = 5.58;
         /// <summary>Days of wages an outfit keeps in hand when it hires.</summary>
-        public double HireRunway = 16.6;
+        public double HireRunway = 14.8;
         /// <summary>An outfit lets men go when it holds less than this many days of wages.</summary>
-        public double DismissDays = 2.82;
+        public double DismissDays = 1.39;
 
         // E4c, lieutenant loyalty (Game.Loyalty.cs). Untuned: the E4c defaults.
         /// <summary>Below this loyalty a lieutenant may make trouble each morning.</summary>
@@ -93,32 +95,32 @@ namespace Skyrunner.Sim.Empire
 
         // Supply v1 (Game.Supply.cs), with SupplyOn. Untuned: the reference bible's numbers.
         /// <summary>Multiplies every lane's pounds (shipments and harvests).</summary>
-        public double SupplyScale = 0.619;
+        public double SupplyScale = 0.564;
         /// <summary>Days of inflow a source holds when normally stocked; it holds at most <see cref="SupplyCapX"/> that.</summary>
-        public double SupplyNormalDays = 3.18;
-        public double SupplyCapX = 2.77;
+        public double SupplyNormalDays = 2.98;
+        public double SupplyCapX = 2.93;
         /// <summary>The scarcity multiplier on wholesale, sqrt(normal / stock), is held between these.</summary>
-        public double ScarcityMin = 0.892;
-        public double ScarcityMax = 2.45;
+        public double ScarcityMin = 0.933;
+        public double ScarcityMax = 2.7;
         /// <summary>Chance a sea or an air load is taken offshore (doubled in a crackdown).</summary>
-        public double SeizeSea = 0.0312;
-        public double SeizeAir = 0.0815;
+        public double SeizeSea = 0.103;
+        public double SeizeAir = 0.0241;
 
         // Pushback (Game.Pushback.cs), with PushbackOn: the rivals harden as the player takes the island. Untuned first cut.
         /// <summary>The share of the markets the player can hold before the rivals push back.</summary>
-        public double PushbackFrom = 0.396;
+        public double PushbackFrom = 0.438;
         /// <summary>A rival's raid odds on the player rise by this much at full pushback (x2 with 1).</summary>
-        public double PushbackRaid = 1.44;
+        public double PushbackRaid = 0.536;
         /// <summary>The edge a rival crew wants over a player's house shrinks by this much at full pushback (from 1.4, not below 1).</summary>
-        public double PushbackNerve = 0.588;
+        public double PushbackNerve = 0.514;
         /// <summary>Rivals keep this much more men at full pushback (x1.5 with 0.5).</summary>
-        public double PushbackArm = 0.377;
+        public double PushbackArm = 0.423;
         /// <summary>Street crews a rival keeps beyond the first: floor(this x pushback) (a second at full pushback with 1).</summary>
-        public double PushbackCrews = 0.982;
+        public double PushbackCrews = 1.9;
         /// <summary>The daily odds of a price war rise by this much at full pushback.</summary>
         public double PushbackWar = 1.0;
         /// <summary>Dollars a day the underworld beyond the island puts in each rival's safe at full pushback (reason backing).</summary>
-        public double PushbackBacking = 1960;
+        public double PushbackBacking = 2610;
         /// <summary>Relation every rival loses with the player each morning at full pushback.</summary>
         public double PushbackHate = 6;
     }

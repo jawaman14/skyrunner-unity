@@ -46,6 +46,13 @@
       "agg": "share",
       "lo": 0.75,
       "scale": 0.5
+    },
+    {
+      "name": "and no rival takes half the island while he expands",
+      "metric": "markets.moretti.max",
+      "agg": "max",
+      "hi": 0.375,
+      "scale": 0.25
     }
   ]
 }
