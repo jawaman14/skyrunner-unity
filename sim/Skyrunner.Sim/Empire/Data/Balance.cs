@@ -123,5 +123,30 @@ namespace Skyrunner.Sim.Empire
         public double PushbackBacking = 2610;
         /// <summary>Relation every rival loses with the player each morning at full pushback.</summary>
         public double PushbackHate = 6;
+
+        // Rival pushback (Game.Pushback.cs), with RivalPushbackOn: the outfits push back on each other as they spread too
+        // (owner, 12 December 2026). Untuned first cut.
+        /// <summary>The share of the markets a rival can hold before the other outfits push back on it.</summary>
+        public double RivalPushbackFrom = 0.25;
+        /// <summary>How hard the outfits push back on a rival, against the player's pushback (1: as hard, with the same numbers).</summary>
+        public double RivalPushback = 1.0;
+
+        // Hits on the boss (Game.Hits.cs), with HitsOn: a big name draws rare, warned hits (owner, 12 December 2026).
+        /// <summary>The renown tier from which an outfit's boss can be marked (3: Feared).</summary>
+        public int HitFromTier = 3;
+        /// <summary>The daily chance a rival who hates the outfit marks its boss, at the first tier (and this much more a tier above).</summary>
+        public double HitOdds = 0.01;
+        /// <summary>Days between the word on the street and the hit.</summary>
+        public double HitWarnDays = 3;
+        /// <summary>The chance a hit lands on a boss with nobody around him; men around him cut it (see <see cref="HitGuardMen"/>).</summary>
+        public double HitKill = 0.6;
+        /// <summary>Men around the boss that halve the chance a hit lands (party, and the garrison at headquarters).</summary>
+        public double HitGuardMen = 6;
+        /// <summary>The share of landed hits that kill the boss; the rest wound him.</summary>
+        public double HitDeadly = 0.5;
+        /// <summary>Days a wounded boss is out.</summary>
+        public double HitOutDays = 5;
+        /// <summary>Days after a hit, landed or not, before the same boss can be marked again.</summary>
+        public double HitCoolDays = 30;
     }
 }

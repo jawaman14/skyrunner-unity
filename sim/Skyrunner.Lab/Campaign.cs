@@ -202,6 +202,11 @@ namespace Skyrunner.Lab
                 m["markets." + Probe.Name(id) + ".max"] = p.ShareMax.TryGetValue(id, out double sm) ? sm : 0;
                 m["raids_on." + Probe.Name(id)] = g.Counter("raids_on:" + id);
                 m["raids_on." + Probe.Name(id) + ".per_week"] = g.Counter("raids_on:" + id) / weeks;
+                // Hits on the boss (Game.Hits' counters): landed and killed, landed and wounded, failed; and the name's tier.
+                m["hits.killed." + Probe.Name(id)] = g.Counter("hits_killed:" + id);
+                m["hits.wounded." + Probe.Name(id)] = g.Counter("hits_wounded:" + id);
+                m["hits.failed." + Probe.Name(id)] = g.Counter("hits_failed:" + id);
+                m["tier." + Probe.Name(id)] = Game.RenownTier(g.Org(id).Renown);
             }
             m["supply.scarce.share"] = p.ShelfHours > 0 ? p.ScarceShelfHours / (double)p.ShelfHours : 0;
             m["supply.mul.mean"] = p.ShelfHours > 0 ? p.ScarcitySum / p.ShelfHours : 1;
