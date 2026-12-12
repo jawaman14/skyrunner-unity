@@ -43,38 +43,79 @@ namespace Skyrunner.Sim.Empire
             return Gd.Clampf((share - from) / (1 - from), 0, 1);
         }
 
-        /// <summary>The multiplier on a rival's odds of raiding <paramref name="target"/> (1 unless it is the player).</summary>
-        private double PushbackRaidOdds(string target) => target == Orgs.Player ? 1 + Bal.PushbackRaid * Pushback() : 1;
+        /// <summary>Switch for the lab and the tests: off, the outfits take no notice of how much a rival holds.</summary>
+        public bool RivalPushbackOn = true;
 
-        /// <summary>How much a rival's crew must outgun a house of <paramref name="target"/> before it goes (Balance.RaidEdge, less against a big player).</summary>
-        private double PushbackEdge(string target) =>
-            Math.Max(1.0, Bal.RaidEdge - (target == Orgs.Player ? Bal.PushbackNerve * Pushback() : 0));
+        /// <summary>
+        /// How hard the other outfits push back on <paramref name="org"/> (owner, 12 December 2026: the rivals push back on
+        /// each other as they spread): the player's own measure for the player; for a rival, its share above
+        /// <see cref="Balance.RivalPushbackFrom"/>, times <see cref="Balance.RivalPushback"/>. 0 for the law.
+        /// </summary>
+        public double PushbackAgainst(string org)
+        {
+            if (org == Orgs.Player)
+                return Pushback();
+            if (!PushbackOn || !RivalPushbackOn || !HasOrg(org))
+                return 0;
+            OrgState o = Org(org);
+            if (o.Destroyed || o.Kind == OrgKind.Law || o.Kind == OrgKind.Player)
+                return 0;
+            double from = Gd.Clampf(Bal.RivalPushbackFrom, 0, 0.99);
+            return Gd.Clampf((HeldShare(org) - from) / (1 - from), 0, 1) * Math.Max(0, Bal.RivalPushback);
+        }
+
+        /// <summary>The multiplier on an outfit's odds of raiding <paramref name="target"/>: up as the target spreads.</summary>
+        private double PushbackRaidOdds(string target) => 1 + Bal.PushbackRaid * PushbackAgainst(target);
+
+        /// <summary>How much a crew must outgun a house of <paramref name="target"/> before it goes (Balance.RaidEdge, less against an outfit that has spread).</summary>
+        private double PushbackEdge(string target) => Math.Max(1.0, Bal.RaidEdge - Bal.PushbackNerve * PushbackAgainst(target));
 
         /// <summary>The multiplier on the men a rival keeps.</summary>
         private double PushbackArm(OrgState o) => 1 + Bal.PushbackArm * PushbackArmShare(o);
 
-        /// <summary>The pushback as a rival feels it (0 for the player and the law).</summary>
-        private double PushbackArmShare(OrgState o) => o.Kind == OrgKind.Player || o.Kind == OrgKind.Law ? 0 : Pushback();
+        /// <summary>The pushback as a rival feels it: against the player, or against whichever other rival has spread most (0 for the player and the law).</summary>
+        private double PushbackArmShare(OrgState o)
+        {
+            if (o.Kind == OrgKind.Player || o.Kind == OrgKind.Law)
+                return 0;
+            double p = Pushback();
+            foreach (OrgState other in OrgList)
+                if (other.Id != o.Id && other.Kind != OrgKind.Player)
+                    p = Math.Max(p, PushbackAgainst(other.Id));
+            return p;
+        }
 
         /// <summary>The multiplier on the daily odds of a price war (the rivals' wars on the player's trade).</summary>
         private double PushbackWarOdds() => 1 + Bal.PushbackWar * Pushback();
 
 
-        /// <summary>Each morning every rival likes the player a little less, the more the player holds (relation down to -100).</summary>
+        /// <summary>
+        /// Each morning every rival likes a big outfit a little less, the more it holds (relation down to -100), and the
+        /// underworld beyond the island, which would rather it stayed divided, bankrolls the others' war chests. Against the
+        /// player this is the pushback; against a rival that has spread, the rival pushback. An outfit is backed once a
+        /// day, for the biggest outfit it faces.
+        /// </summary>
         private void PushbackDaily()
         {
-            double p = Pushback();
-            if (p <= 0)
-                return;
             foreach (OrgState o in OrgList)
-                if (!o.Destroyed && o.Kind != OrgKind.Player && o.Kind != OrgKind.Law)
+            {
+                if (o.Destroyed || o.Kind == OrgKind.Player || o.Kind == OrgKind.Law)
+                    continue;
+                double most = 0;
+                foreach (OrgState big in OrgList)
                 {
-                    SetRelation(o.Id, Orgs.Player, Relation(o.Id, Orgs.Player) - Bal.PushbackHate * p);
-                    // The rest of the underworld would rather the island stayed divided: it bankrolls the rivals' war chest.
-                    long backing = (long)Gd.Round(Bal.PushbackBacking * p);
-                    if (backing > 0)
-                        Ledger.Move(T, "outside:backers", Ledger.Dirty(o.Id), backing, "backing", o.Id);
+                    if (big.Id == o.Id || big.Destroyed || big.Kind == OrgKind.Law)
+                        continue;
+                    double p = PushbackAgainst(big.Id);
+                    if (p <= 0)
+                        continue;
+                    SetRelation(o.Id, big.Id, Relation(o.Id, big.Id) - Bal.PushbackHate * p);
+                    most = Math.Max(most, p);
                 }
+                long backing = (long)Gd.Round(Bal.PushbackBacking * most);
+                if (backing > 0)
+                    Ledger.Move(T, "outside:backers", Ledger.Dirty(o.Id), backing, "backing", o.Id);
+            }
         }
 
         /// <summary>One line on how the rivals see the player's reach, for the console and the HUD.</summary>

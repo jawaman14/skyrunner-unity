@@ -23,6 +23,7 @@ namespace Skyrunner.Sim.Empire
             "nights", // E4e: what happens on a club night (a fight, a famous face)
             "casino", // E4e-2: the task force's raid on the Hotel Cielo
             "houses", // E3e: whether an outfit's mind goes to buy an empty house today
+            "hits", // hits on the boss: who marks a big name, whether the hit lands, whether it kills
         };
 
         private readonly Dictionary<string, PyRandom> _rng = new Dictionary<string, PyRandom>(StringComparer.Ordinal);
@@ -55,5 +56,6 @@ namespace Skyrunner.Sim.Empire
         public PyRandom Nights => _rng["nights"];
         public PyRandom Casino => _rng["casino"];
         public PyRandom Houses => _rng["houses"];
+        public PyRandom Hits => _rng["hits"];
     }
 }
